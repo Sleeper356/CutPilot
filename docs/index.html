@@ -3,9 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CutPilot</title>
+<title>CutPilot: Cutting List Calculator for Steel, Tube and Wood</title>
 <meta name="claude:search" content="Landing and download page for CutPilot, a Windows cutting calculator for metal and wood shops. Shows the bar cutting plan and sheet nesting, lists features, and gives a download button with install steps. Similar to a product homepage for a shop tool.">
-<meta name="description" content="CutPilot: a Windows cutting calculator for metal and wood, free for 14 days. Bar cutting lists, parts per sheet, order list by Outlook, shop calculator, inch and mm.">
+<meta name="description" content="Cutting list calculator and cut optimizer for steel bar, tube, angle, sheet and lumber. Works out how many bars or sheets to buy, where to cut with blade kerf, and the offcut. Inch and mm. Windows and phone. Free 14-day trial.">
+<meta name="keywords" content="cutting list calculator, cut list optimizer, linear cutting calculator, steel bar cutting calculator, tube cutting list, lumber cut list, sheet nesting calculator, parts per sheet, kerf calculator, metal fabrication software">
+<link rel="canonical" href="https://cutpilotpro.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cutpilotpro.com/">
+<meta property="og:title" content="CutPilot: Cutting List Calculator for Steel, Tube and Wood">
+<meta property="og:description" content="Enter your stock and parts. CutPilot tells you how many bars or sheets to buy, where to cut and what is left over.">
+<meta property="og:image" content="https://cutpilotpro.com/shot-bars.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -101,6 +109,8 @@ footer a{color:#cfd5da}
 @media(max-width:600px){.cmp{font-size:14px}.cmp th,.cmp td{padding:10px 6px}.cmp td:nth-child(n+2),.cmp th:nth-child(n+2){width:62px}.cmp thead th{font-size:18px}}
 @media(max-width:700px){.sg{grid-template-columns:minmax(0,1fr)}nav a.l{display:none}.bar .p small{display:none}}
 </style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "CutPilot", "url": "https://cutpilotpro.com/", "applicationCategory": "BusinessApplication", "operatingSystem": "Windows 10, Windows 11, Web browser", "description": "Cutting list calculator and cut optimizer for steel bar, tube, angle, sheet and lumber, with blade kerf, parts per sheet, order lists and inch/mm.", "image": "https://cutpilotpro.com/shot-bars.jpg", "downloadUrl": "https://github.com/Sleeper356/CutPilot/raw/main/releases/Cut-Calc-Setup.exe", "offers": {"@type": "Offer", "price": "39.00", "priceCurrency": "USD", "description": "Full license per PC per year, 14-day free trial"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I work out how many bars of steel I need?", "acceptedAnswer": {"@type": "Answer", "text": "Enter the bar length (for example 20 ft or 240 inches), your saw blade thickness and the list of part lengths with quantities. CutPilot packs the parts onto as few bars as possible and shows how many bars to buy and the offcut left on each one."}}, {"@type": "Question", "name": "Does the cutting list include saw kerf?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. You enter the blade thickness, a start trim to square the bar and an end drop for what the vise has to hold. Every cut is accounted for, so the parts really fit."}}, {"@type": "Question", "name": "Can it calculate how many parts fit on a sheet?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Enter the sheet size and the part size, and CutPilot draws the layout, tries rotated parts and tells you how many sheets you need."}}, {"@type": "Question", "name": "Does it work in inches and millimeters?", "acceptedAnswer": {"@type": "Answer", "text": "Both. You can type feet, inches and fractions like 36 1/2, or switch to mm. A shop calculator and inch to mm converter are built in."}}, {"@type": "Question", "name": "Does it work on my phone?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Open the browser version on any phone and add it to your home screen. The Windows program adds Outlook order emails and updates itself."}}, {"@type": "Question", "name": "What does CutPilot cost?", "acceptedAnswer": {"@type": "Answer", "text": "Every feature is free for 14 days. After that a license key is needed: Full is $39 a year per PC and Shop covers 5 PCs."}}]}]}</script>
+<style>.faq{max-width:760px;margin-top:18px}.faq details{border-top:1px solid var(--line);padding:14px 0}.faq details:last-child{border-bottom:1px solid var(--line)}.faq summary{cursor:pointer;font-weight:600;font-size:18px;min-height:28px}.faq p{margin:10px 0 0;color:var(--mute);max-width:65ch}</style>
 </head>
 <body>
 <nav aria-label="Main">
@@ -109,13 +119,14 @@ footer a{color:#cfd5da}
   <a class="l" href="#compare">Simple vs Full</a>
   <a class="l" href="#pricing">Pricing</a>
   <a class="l" href="#install">Install</a>
+  <a class="l" href="#faq">FAQ</a>
   <a class="l" href="https://github.com/Sleeper356/CutPilot">GitHub</a>
 </nav>
 
 <header class="hero band" id="top">
   <div class="wrap">
-    <h1>Cut lists and sheet layouts in seconds.</h1>
-    <p class="lead">CutPilot is a Windows program for metal and wood shops. Enter your stock and your parts, and it tells you how many bars or sheets to order, where to cut, and how much is left over. Try every feature free for 14 days.</p>
+    <h1>Cutting list calculator for steel, tube and wood.</h1>
+    <p class="lead">CutPilot makes cut lists and sheet layouts in seconds, for metal and wood shops. Enter your stock and your parts, and it tells you how many bars or sheets to order, where to cut, and how much is left over. Try every feature free for 14 days.</p>
     <div class="btns">
       <a class="btn main" id="dl" href="https://github.com/Sleeper356/CutPilot/raw/main/releases/Cut-Calc-Setup.exe">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>
@@ -216,6 +227,20 @@ footer a{color:#cfd5da}
           <p><b>On a phone or a Mac?</b> Use the <a href="app/">browser version</a>.</p>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap">
+    <h2>Questions shops ask.</h2>
+    <div class="faq">
+      <details><summary>How do I work out how many bars of steel I need?</summary><p>Enter the bar length (for example 20 ft or 240 inches), your saw blade thickness and the list of part lengths with quantities. CutPilot packs the parts onto as few bars as possible and shows how many bars to buy and the offcut left on each one.</p></details>
+      <details><summary>Does the cutting list include saw kerf?</summary><p>Yes. You enter the blade thickness, a start trim to square the bar and an end drop for what the vise has to hold. Every cut is accounted for, so the parts really fit.</p></details>
+      <details><summary>Can it calculate how many parts fit on a sheet?</summary><p>Yes. Enter the sheet size and the part size, and CutPilot draws the layout, tries rotated parts and tells you how many sheets you need.</p></details>
+      <details><summary>Does it work in inches and millimeters?</summary><p>Both. You can type feet, inches and fractions like 36 1/2, or switch to mm. A shop calculator and inch to mm converter are built in.</p></details>
+      <details><summary>Does it work on my phone?</summary><p>Yes. Open the browser version on any phone and add it to your home screen. The Windows program adds Outlook order emails and updates itself.</p></details>
+      <details><summary>What does CutPilot cost?</summary><p>Every feature is free for 14 days. After that a license key is needed: Full is $39 a year per PC and Shop covers 5 PCs.</p></details>
     </div>
   </div>
 </section>
