@@ -1,0 +1,2 @@
+{"name":"CutPilot","short_name":"CutPilot","description":"Bar cutting list, parts per sheet and mm/inch converter for the workshop","start_url":"./","scope":"./","display":"standalone","background_color":"#15181c","theme_color":"#15181c",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"},{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}
