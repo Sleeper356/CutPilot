@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CutPilot</title>
-<meta name="claude:search" content="Landing and download page for CutPilot, a free Windows cutting calculator for metal and wood shops. Shows the bar cutting plan and sheet nesting, lists features, and gives a download button with install steps. Similar to a product homepage for a shop tool.">
-<meta name="description" content="CutPilot: a free Windows cutting calculator for metal and wood. Bar cutting lists, parts per sheet, order list by Outlook, shop calculator, inch and mm.">
+<meta name="claude:search" content="Landing and download page for CutPilot, a Windows cutting calculator for metal and wood shops. Shows the bar cutting plan and sheet nesting, lists features, and gives a download button with install steps. Similar to a product homepage for a shop tool.">
+<meta name="description" content="CutPilot: a Windows cutting calculator for metal and wood, free for 14 days. Bar cutting lists, parts per sheet, order list by Outlook, shop calculator, inch and mm.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -88,7 +88,7 @@ footer a{color:#cfd5da}
 .bill button{min-height:44px;padding:0 18px;border:0;border-radius:9px;background:none;color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
 .bill button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .bill button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px;max-width:820px}
 .plan{background:var(--bg);border-radius:18px;padding:26px;display:flex;flex-direction:column;border:2px solid transparent}
 .plan.hot{border-color:var(--acc)}
 .plan h3{font-size:28px}.plan .tag{font-size:14px;color:var(--acc2);font-weight:600;min-height:21px}
@@ -115,7 +115,7 @@ footer a{color:#cfd5da}
 <header class="hero band" id="top">
   <div class="wrap">
     <h1>Cut lists and sheet layouts in seconds.</h1>
-    <p class="lead">CutPilot is a free Windows program for metal and wood shops. Enter your stock and your parts, and it tells you how many bars or sheets to order, where to cut, and how much is left over.</p>
+    <p class="lead">CutPilot is a Windows program for metal and wood shops. Enter your stock and your parts, and it tells you how many bars or sheets to order, where to cut, and how much is left over. Try every feature free for 14 days.</p>
     <div class="btns">
       <a class="btn main" id="dl" href="https://github.com/Sleeper356/CutPilot/raw/main/releases/Cut-Calc-Setup.exe">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>
@@ -172,11 +172,11 @@ footer a{color:#cfd5da}
 
 <section class="band" id="compare">
   <div class="wrap">
-    <h2>Simple or Full: what you get.</h2>
-    <p style="color:var(--mute);max-width:62ch;margin:10px 0 0">Simple is for the saw: stock length, parts, done. Full adds everything the person ordering material needs: exact sizes, metals, weights, saw setups and wood.</p>
+    <h2>Simple or Full: two views, one license.</h2>
+    <p style="color:var(--mute);max-width:62ch;margin:10px 0 0">Every license includes both. Switch any time. Simple is for the saw: stock length, parts, done. Full adds everything the person ordering material needs: exact sizes, metals, weights, saw setups and wood.</p>
     <table class="cmp">
       <thead><tr><th>Feature</th><th>Simple</th><th>Full</th></tr></thead>
-      <tbody><tr class="grp"><td colspan="3">Cutting</td></tr><tr><td>Parts per job<small>Pieces in one bar or sheet calculation</small></td><td>500</td><td class="y">Unlimited</td></tr><tr><td>Bar cutting list<small>Cut in order or best fit, every bar drawn to scale</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Blade thickness, start trim and end drop</td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Parts per sheet<small>Layout drawing, rotated parts, sheets needed</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Shop calculator and inch ↔ mm<small>Feet, inches and fractions</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr class="grp"><td colspan="3">Ordering</td></tr><tr><td>Order list emailed through Outlook<small>With the order file attached</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Order file the buyer can open and change<small>Change stock length, quantities update</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Material on the order list<small>Simple: you type it. Full: picked from lists</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr class="grp"><td colspan="3">Full only</td></tr><tr><td>Material picker<small>Square, rect and round tube, DOM, square, round and flat bar, angle, plus your own shapes</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Standard size lists<small>Sizes, tube walls and sheet gauges, or type your own like 11 ga</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Metals and weight per foot<small>Steel, stainless, aluminum, brass, copper, bronze, titanium, plus your own</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Saw templates<small>Save each saw with its blade, trim and drop, pick it with one click</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Wood mode<small>Dimensional lumber, boards, dowels, species and sheet goods, kept apart from metal jobs</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Grade or note on each material<small>e.g. A500, 304 SS</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr></tbody>
+      <tbody><tr class="grp"><td colspan="3">Cutting</td></tr><tr><td>Bar cutting list<small>Cut in order or best fit, every bar drawn to scale</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Blade thickness, start trim and end drop</td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Parts per sheet<small>Layout drawing, rotated parts, sheets needed</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Shop calculator and inch ↔ mm<small>Feet, inches and fractions</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr class="grp"><td colspan="3">Ordering</td></tr><tr><td>Order list emailed through Outlook<small>With the order file attached</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Order file the buyer can open and change<small>Change stock length, quantities update</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Material on the order list<small>Simple: you type it. Full: picked from lists</small></td><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr><tr class="grp"><td colspan="3">Full only</td></tr><tr><td>Material picker<small>Square, rect and round tube, DOM, square, round and flat bar, angle, plus your own shapes</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Standard size lists<small>Sizes, tube walls and sheet gauges, or type your own like 11 ga</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Metals and weight per foot<small>Steel, stainless, aluminum, brass, copper, bronze, titanium, plus your own</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Saw templates<small>Save each saw with its blade, trim and drop, pick it with one click</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Wood mode<small>Dimensional lumber, boards, dowels, species and sheet goods, kept apart from metal jobs</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr><tr><td>Grade or note on each material<small>e.g. A500, 304 SS</small></td><td class="n" aria-label="No">–</td><td class="y" aria-label="Yes">✓</td></tr></tbody>
     </table>
   </div>
 </section>
@@ -184,16 +184,13 @@ footer a{color:#cfd5da}
 <section class="band shots" id="pricing">
   <div class="wrap">
     <h2>Pricing</h2>
-    <p class="draft">Coming soon. Until then, every feature is free.</p><br>
+    <p class="draft">Every download starts with a 14-day free trial of everything. After that, CutPilot needs a license key. Buying online is coming soon.</p><br>
     <div class="bill" role="group" aria-label="Billing">
       <button id="bm" aria-pressed="false">Monthly</button><button id="by" aria-pressed="true">Yearly, save 35%</button>
     </div>
     <div class="plans">
-      <div class="plan"><div class="tag"></div><h3>Simple</h3><div class="price">$0</div><div class="per">free forever</div>
-        <ul><li>Up to 500 parts per job</li><li>Bar cutting lists</li><li>Parts per sheet</li><li>Order list and Outlook email</li><li>Shop calculator</li></ul>
-        <a class="btn" href="https://github.com/Sleeper356/CutPilot/raw/main/releases/Cut-Calc-Setup.exe">Download free</a></div>
       <div class="plan hot"><div class="tag">Most shops pick this</div><h3>Full</h3><div class="price" data-m="4.99" data-y="39"><span class="pv">$39</span> <small class="pu">/ year</small></div><div class="per" data-m="per PC, cancel any time" data-y="per PC, that's $3.25 a month">per PC, that's $3.25 a month</div>
-        <ul><li>Everything in Simple</li><li><b>Unlimited parts</b></li><li>Material picker and size lists</li><li>Metals and weight per foot</li><li>Saw templates</li><li>Wood mode</li></ul>
+        <ul><li>Simple and Full views</li><li><b>Unlimited parts</b></li><li>Material picker and size lists</li><li>Metals and weight per foot</li><li>Saw templates</li><li>Wood mode</li></ul>
         <span class="btn soon" aria-disabled="true">Coming soon</span></div>
       <div class="plan"><div class="tag"></div><h3>Shop</h3><div class="price" data-m="12.99" data-y="99"><span class="pv">$99</span> <small class="pu">/ year</small></div><div class="per" data-m="up to 5 PCs" data-y="up to 5 PCs">up to 5 PCs</div>
         <ul><li>Full on 5 PCs</li><li>One bill for the shop</li><li>Order files shared between office and saw</li></ul>
@@ -225,15 +222,15 @@ footer a{color:#cfd5da}
 
 <section class="band cta">
   <div class="wrap">
-    <h2>Free to download today.</h2>
-    <p>Every feature is free until paid plans start. Share this page with anyone who cuts steel, aluminum or wood.</p>
+    <h2>Try it free for 14 days.</h2>
+    <p>Download CutPilot and use every feature for 14 days. After that you need a license key. Share this page with anyone who cuts steel, aluminum or wood.</p>
     <a class="btn main" href="https://github.com/Sleeper356/CutPilot/raw/main/releases/Cut-Calc-Setup.exe">Download CutPilot</a>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>CutPilot · free cutting calculator for metal and wood shops</span>
+    <span>CutPilot · cutting calculator for metal and wood shops</span>
     <span><a href="https://github.com/Sleeper356/CutPilot">Source on GitHub</a></span>
   </div>
 </footer>
