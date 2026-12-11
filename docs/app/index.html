@@ -323,6 +323,20 @@ nav a[aria-current=page]{color:var(--acc2)}
   </div>
 </div>
 
+<div id="auth-box" hidden style="position:fixed;inset:0;background:var(--bg);z-index:49;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="max-width:420px;width:100%;background:var(--bg);box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2 style="margin-top:0">Sign in to CutPilot</h2>
+    <p class="note" id="auth-why">Sign in to start your free 14-day trial. No card needed.</p>
+    <div id="auth-g" hidden style="margin:10px 0"><div id="auth-gbtn"></div><button class="btn" id="auth-gpc" hidden style="width:100%">Sign in with Google</button><p class="note" style="text-align:center;margin:10px 0 0">or</p></div>
+    <div id="auth-s1"><label for="auth-email">Email</label><input type="email" id="auth-email" autocomplete="email" placeholder="you@shop.com">
+      <div class="acts" style="margin-top:12px"><button class="btn pri" id="auth-send">Email me a code</button></div></div>
+    <div id="auth-s2" hidden><p class="note" id="auth-sent"></p><label for="auth-code">6-digit code</label><input type="text" id="auth-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+      <div class="acts" style="margin-top:12px"><button class="btn pri" id="auth-verify">Sign in</button><button class="btn" id="auth-back">Use another email</button></div></div>
+    <p class="err" id="auth-err" hidden></p>
+    <p class="note" style="margin-bottom:0"><a href="#" id="auth-key">Have a license key?</a></p>
+  </div>
+</div>
+
 <!-- ============ CALCULATOR ============ -->
 <section id="v-calc" class="view cv" hidden>
   <div class="card">
@@ -1172,8 +1186,18 @@ async function trialSync(){if(lic)return;let start=0;const mine=load('cc.trialSt
       const r=await fetch(TRIAL_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,kind:'web',start:mine})});
       if(r.ok)start=+(await r.json()).start||0}}catch(e){}
   if(start>1.7e12&&start<load('cc.trialStart',Date.now())){store('cc.trialStart',start);licPaint();lockCheck()}}
-const trialLeft=()=>Math.max(0,Math.ceil(TRIAL_DAYS-(Date.now()-load('cc.trialStart',Date.now()))/864e5));
-const canFull=()=>!!lic||trialLeft()>0;
+/* ---- Sign-in (1.9.6, Manuel chose email code + Google). Sign-in is only required once the server says it is set up. ---- */
+const AUTH_URL='https://cutpilot-help.manuelmichealmmm.workers.dev/auth/';
+let auth=load('cc.auth',null),authCfg=load('cc.authCfg',null);
+const authOn=()=>!!(authCfg&&(authCfg.email||authCfg.google));
+const needSignIn=()=>!lic&&authOn()&&!auth;
+async function authApi(path,body){
+  if(window.cutcalc&&cutcalc.api)return cutcalc.api(AUTH_URL+path,body);
+  const r=await fetch(AUTH_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  let j={};try{j=await r.json()}catch(e){}return{status:r.status,...j}}
+const trialStartAt=()=>Math.min(load('cc.trialStart',Date.now()),auth&&auth.account&&auth.account.trialStart||Infinity);
+const trialLeft=()=>Math.max(0,Math.ceil(TRIAL_DAYS-(Date.now()-trialStartAt())/864e5));
+const canFull=()=>!!lic||(trialLeft()>0&&!needSignIn());
 function hasKey(){try{return !!lic}catch(e){return false}}
 async function licCheck(key,recheck){key=String(key||'').trim();if(!key)return{ok:false,msg:'Paste your license key.'};
   if(window.cutcalc&&cutcalc.license)return cutcalc.license(key,recheck);
@@ -1185,10 +1209,12 @@ async function licCheck(key,recheck){key=String(key||'').trim();if(!key)return{o
     const p=JSON.parse(new TextDecoder().decode(b64(m[1])));if(p.x&&p.x*1000<Date.now())return{ok:false,msg:'That key has expired.'};
     return{ok:true,name:p.n||'',kind:p.k||'full',exp:p.x||0,src:'cp'}}catch(e){return{ok:false,msg:'This browser cannot check keys. Use the PC program.'}}}
 function licPaint(){const el=$('#lic-status');if(!el)return;
-  el.innerHTML=lic?`Unlocked${lic.name?' · '+esc(lic.name):''}`:trialLeft()>0?`Trial: ${trialLeft()} day${trialLeft()>1?'s':''} left · <a href="#" id="lic-open">Enter key</a>`:`Locked · <a href="#" id="lic-open">Enter key</a>`;
-  const a=$('#lic-open');if(a)a.onclick=e=>{e.preventDefault();licAsk()}}
+  el.innerHTML=(lic?`Unlocked${lic.name?' · '+esc(lic.name):''}`:needSignIn()?`Not signed in`:trialLeft()>0?`Trial: ${trialLeft()} day${trialLeft()>1?'s':''} left · <a href="#" id="lic-open">Enter key</a>`:`Locked · <a href="#" id="lic-open">Enter key</a>`)
+    +(auth?`<br>${esc(auth.account.email)} · <a href="#" id="auth-out">Sign out</a>`:'');
+  const a=$('#lic-open');if(a)a.onclick=e=>{e.preventDefault();licAsk()}
+  const o=$('#auth-out');if(o)o.onclick=e=>{e.preventDefault();authSignOut()}}
 function licAsk(why){$('#lic-why').textContent=why||'Enter your CutPilot license key.';$('#lic-cancel').hidden=!canFull();$('#lic-err').hidden=true;$('#lic-box').hidden=false;$('#lic-key').focus()}
-function lockCheck(){const L=!canFull();document.body.classList.toggle('locked',L);$('#lic-box').style.background=L?'var(--bg)':'rgba(0,0,0,.45)';
+function lockCheck(){authShow(needSignIn());if(needSignIn()){document.body.classList.add('locked');$('#lic-box').hidden=true;return}const L=!canFull();document.body.classList.toggle('locked',L);$('#lic-box').style.background=L?'var(--bg)':'rgba(0,0,0,.45)';
   if(L)licAsk('Your 14-day trial has ended. Enter a license key to keep using CutPilot.');else if($('#lic-cancel').hidden)$('#lic-box').hidden=true}
 $('#lic-cancel').onclick=()=>{if(canFull())$('#lic-box').hidden=true};
 $('#lic-go').onclick=async()=>{const b=$('#lic-go');b.disabled=true;b.textContent='Checking…';
@@ -1198,9 +1224,42 @@ $('#lic-go').onclick=async()=>{const b=$('#lic-go');b.disabled=true;b.textConten
   $('#lic-box').hidden=true;$('#lic-key').value='';licPaint();lockCheck();setSimple(false);bRender();sCalc();route();toast('CutPilot Full unlocked')};
 // check a saved key again at start (a copied or edited key stops working)
 if(lic)licCheck(lic.key,true).then(r=>{if(!r.ok||(lic.exp&&lic.exp*1000<Date.now())){lic=null;store('cc.license',null);licPaint();lockCheck();bRender();sCalc()}}).catch(()=>{});
+function authErr(m){const e=$('#auth-err');e.textContent=m||'';e.hidden=!m}
+function authShow(on){const B=$('#auth-box');if(on===!B.hidden)return;B.hidden=!on;if(on){authErr('');authGoogle();setTimeout(()=>$('#auth-email').focus(),50)}}
+function authDone(r){if(!r||!r.token){authErr(r&&r.error||'Could not sign in. Check the internet connection.');return false}
+  auth={token:r.token,account:r.account};store('cc.auth',auth);$('#auth-s2').hidden=true;$('#auth-s1').hidden=false;$('#auth-code').value='';
+  licPaint();lockCheck();bRender();sCalc();route();toast('Signed in as '+r.account.email);return true}
+async function authSignOut(){const t=auth&&auth.token;auth=null;store('cc.auth',null);licPaint();lockCheck();if(t)authApi('logout',{token:t}).catch(()=>{})}
+$('#auth-send').onclick=async()=>{const b=$('#auth-send'),em=$('#auth-email').value.trim();authErr('');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return authErr('Please enter a valid email address.');
+  b.disabled=true;b.textContent='Sending…';let r;try{r=await authApi('start',{email:em})}catch(e){r={error:'Could not reach CutPilot. Check the internet connection.'}}b.disabled=false;b.textContent='Email me a code';
+  if(!r.ok)return authErr(r.error||'Could not send the code.');
+  $('#auth-sent').textContent=`We emailed a code to ${em}. It works for 10 minutes. Check spam if you don't see it.`;$('#auth-s1').hidden=true;$('#auth-s2').hidden=false;$('#auth-code').focus()};
+$('#auth-email').onkeydown=e=>{if(e.key==='Enter')$('#auth-send').click()};
+$('#auth-code').onkeydown=e=>{if(e.key==='Enter')$('#auth-verify').click()};
+$('#auth-verify').onclick=async()=>{const b=$('#auth-verify');authErr('');b.disabled=true;b.textContent='Checking…';let r;
+  try{r=await authApi('verify',{email:$('#auth-email').value.trim(),code:$('#auth-code').value,trialStart:load('cc.trialStart',Date.now())})}catch(e){r=null}
+  b.disabled=false;b.textContent='Sign in';authDone(r)};
+$('#auth-back').onclick=()=>{$('#auth-s2').hidden=true;$('#auth-s1').hidden=false;authErr('')};
+$('#auth-key').onclick=e=>{e.preventDefault();licAsk('Enter your CutPilot license key. A key works without signing in.');$('#lic-cancel').hidden=false};
+// Google: web uses Google's button on cutpilotpro.com; the PC program signs in through the browser and gets the result back.
+let gisLoaded=false;
+function authGoogle(){const cid=authCfg&&authCfg.google;$('#auth-g').hidden=!cid;if(!cid)return;
+  if(window.cutcalc&&cutcalc.googleSignIn){$('#auth-gpc').hidden=false;$('#auth-gbtn').hidden=true;return}
+  if(!/cutpilotpro\.com$/.test(location.hostname)){$('#auth-g').hidden=true;return}
+  const draw=()=>{google.accounts.id.initialize({client_id:cid,callback:async c=>{authErr('');let r;try{r=await authApi('google',{credential:c.credential,trialStart:load('cc.trialStart',Date.now())})}catch(e){r=null}authDone(r)}});
+    google.accounts.id.renderButton($('#auth-gbtn'),{theme:'outline',size:'large',text:'signin_with',width:Math.min(360,$('#auth-gbtn').clientWidth||360)})};
+  if(window.google&&google.accounts)return draw();if(gisLoaded)return;gisLoaded=true;
+  const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=draw;document.head.appendChild(sc)}
+$('#auth-gpc').onclick=async()=>{authErr('');const b=$('#auth-gpc');b.disabled=true;b.textContent='Finish in your browser…';
+  let r;try{r=await cutcalc.googleSignIn(load('cc.trialStart',Date.now()))}catch(e){r=null}b.disabled=false;b.textContent='Sign in with Google';authDone(r)};
+async function authRefresh(){
+  try{const c=await authApi('config',{});if(c&&c.status===200){authCfg={email:!!c.email,google:c.google||''};store('cc.authCfg',authCfg)}}catch(e){}
+  if(auth){try{const r=await authApi('me',{token:auth.token,trialStart:load('cc.trialStart',Date.now())});
+    if(r.status===401){auth=null;store('cc.auth',null)}else if(r.account){auth.account=r.account;store('cc.auth',auth)}}catch(e){}}
+  licPaint();lockCheck();if(!$('#auth-box').hidden)authGoogle()}
 function setSimple(on){document.body.classList.toggle('simple',on);try{localStorage.setItem('cc.simple',JSON.stringify(on))}catch(e){}
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.mode==='simple')===on))}
-setSimple((()=>{try{return JSON.parse(localStorage.getItem('cc.simple'))===true}catch(e){return false}})());licPaint();lockCheck();trialSync();setInterval(()=>{licPaint();lockCheck()},36e5);
+setSimple((()=>{try{return JSON.parse(localStorage.getItem('cc.simple'))===true}catch(e){return false}})());licPaint();lockCheck();trialSync();authRefresh();setInterval(()=>{licPaint();lockCheck()},36e5);
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{setSimple(b.dataset.mode==='simple');bRender();sCalc();route()});
 function route(){
   let h=location.hash.slice(1),v=TITLES[h]?h:(load('cc.tab','bars') in TITLES?load('cc.tab','bars'):'bars');

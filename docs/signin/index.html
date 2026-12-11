@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign in · CutPilot</title>
+<link rel="icon" href="../icon.svg">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121416);--card:light-dark(#f3f4f5,#1c1f23);--ink:light-dark(#15181c,#eceef0);--mute:light-dark(#5b636b,#9aa3ab)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.card{background:var(--card);border-radius:14px;padding:28px;max-width:400px;width:100%;text-align:center}
+.card img{width:56px;height:56px;border-radius:12px}h1{font-size:26px;margin:10px 0 6px}p{color:var(--mute);margin:8px 0}
+#btn{display:flex;justify-content:center;margin:18px 0}.err{color:#d33}
+</style>
+</head>
+<body>
+<div class="card">
+  <img src="../icon.svg" alt="CutPilot">
+  <h1>Sign in to CutPilot</h1>
+  <p id="msg">Sign in with your Google account to use CutPilot on this PC.</p>
+  <div id="btn"></div>
+  <p class="err" id="err" hidden></p>
+</div>
+<script>
+// Used by the CutPilot PC program: it opens this page with a one-time local port and state, and gets the result back.
+(async()=>{const API='https://cutpilot-help.manuelmichealmmm.workers.dev/auth/',q=new URLSearchParams(location.search);
+  const port=+q.get('port'),state=q.get('state')||'',ts=+q.get('ts')||0,err=m=>{const e=document.getElementById('err');e.textContent=m;e.hidden=false};
+  if(!(port>1023&&port<65536)||!/^[a-f0-9]{32}$/.test(state)){document.getElementById('msg').textContent='Open this page from the CutPilot program: click "Sign in with Google" there.';return}
+  const post=(p,b)=>fetch(API+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+  let cfg;try{cfg=await post('config',{})}catch(e){return err('Could not reach CutPilot. Check the internet connection.')}
+  if(!cfg.google)return err('Google sign-in is not set up yet.');
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+  s.onload=()=>{google.accounts.id.initialize({client_id:cfg.google,callback:async c=>{
+      let r;try{r=await post('google',{credential:c.credential,trialStart:ts})}catch(e){return err('Could not reach CutPilot. Try again.')}
+      if(!r.token)return err(r.error||'Google sign-in failed. Try again.');
+      document.getElementById('msg').textContent='Signed in. Going back to CutPilot…';
+      location.href=`http://127.0.0.1:${port}/done?state=${state}&token=${encodeURIComponent(r.token)}`}});
+    google.accounts.id.renderButton(document.getElementById('btn'),{theme:'outline',size:'large',text:'signin_with'})};
+  document.head.appendChild(s)})();
+</script>
+</body>
+</html>
