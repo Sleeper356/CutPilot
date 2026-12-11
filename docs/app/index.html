@@ -60,6 +60,8 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .part,.ph{display:grid;grid-template-columns:44px minmax(0,1fr) 72px 44px;gap:6px;align-items:center}
 .part input:first-child{text-align:center;padding:8px 4px}
 .ph{font-size:13px;color:var(--mute)}
+.spart{display:grid;grid-template-columns:40px 40px minmax(0,1fr) minmax(0,1fr) 54px 36px;gap:6px;align-items:center;margin-bottom:8px}
+.spart input{min-width:0}.spart .shp{min-height:44px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font-size:18px;cursor:pointer;padding:0}.spart .dash{text-align:center;color:var(--mute)}.spart input:first-child{text-align:center;padding:8px 4px}
 .x{border:0;background:none;color:var(--mute);font-size:24px;min-height:44px;cursor:pointer;border-radius:10px}
 .btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -255,30 +257,34 @@ nav a[aria-current=page]{color:var(--acc2)}
         </div>
       </div>
       <div class="card">
-        <h2>Part</h2>
+        <h2>Parts</h2>
+        <p class="note" id="s-a-note" hidden style="margin:-4px 0 8px">Part <b>A</b></p>
+        <div class="seg" role="group" aria-label="Part shape" id="s-shape" style="margin:0 0 10px"><button data-sh="rect">▭ Rectangle</button><button data-sh="round">○ Round</button></div>
         <div class="row2">
-          <div><label for="partL">Length</label><input type="text" id="partL" inputmode="decimal" autocomplete="off"></div>
-          <div><label for="partW">Width</label><input type="text" id="partW" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="partL" id="partL-l">Length</label><input type="text" id="partL" inputmode="decimal" autocomplete="off"></div>
+          <div id="partW-box"><label for="partW">Width</label><input type="text" id="partW" inputmode="decimal" autocomplete="off"></div>
         </div>
         <div class="row2">
           <div><label for="qty">Quantity needed</label><input type="text" id="qty" inputmode="numeric" autocomplete="off"></div>
           <div><label for="gap">Kerf / gap</label><input type="text" id="gap" inputmode="decimal" autocomplete="off"></div>
         </div>
+        <div id="s-more"></div>
+        <div class="acts" style="margin:4px 0 10px"><button class="btn sm" id="s-more-add">+ Add another part</button></div>
         <label class="tog"><input type="checkbox" id="rotate" checked> Allow rotating parts 90°</label>
-        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. Layouts use straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners.</p>
+        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. Layouts use straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square.</p>
       </div>
     </div>
     <div>
       <div class="stats">
-        <div class="stat"><b id="s-count">0</b><span>parts per sheet</span></div>
+        <div class="stat"><b id="s-count">0</b><span id="s-count-l">parts per sheet</span></div>
         <div class="stat"><b id="s-sheets">–</b><span>sheets needed</span></div>
         <div class="stat"><b id="s-use">0%</b><span>sheet usage</span></div>
-        <div class="stat"><b id="s-spare">–</b><span>spare parts</span></div>
+        <div class="stat"><b id="s-spare">–</b><span id="s-spare-l">spare parts</span></div>
       </div>
       <p class="err" id="s-msg" hidden></p>
-      <div class="seg" role="group" aria-label="Nest position" id="s-pos" style="margin:0 0 10px;display:inline-flex"><button data-pos="center">Center on sheet</button><button data-pos="corner">Push to corner</button></div>
+      <div class="seg" role="group" aria-label="Sheet" id="s-pick" hidden style="margin:0 8px 10px 0;display:inline-flex;flex-wrap:wrap"></div><div class="seg" role="group" aria-label="Nest position" id="s-pos" style="margin:0 0 10px;display:inline-flex"><button data-pos="center">Center on sheet</button><button data-pos="corner">Push to corner</button></div>
       <div class="fig"><svg id="draw" role="img" aria-label="Sheet layout drawing"></svg></div>
-      <div class="legend"><span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span></div>
+      <div class="legend" id="s-legend"><span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span></div>
       <p class="note" id="s-detail"></p>
       <div class="acts" style="margin-top:14px"><button class="btn pri" id="s-add">Add to order list</button><button class="btn" id="s-copy">Copy result</button></div>
     </div>
@@ -368,7 +374,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 {
 /* ================= SHARED ================= */
 const $=s=>document.querySelector(s);
-const {parse,parseInches,parseMm,toFraction,optimizeBars,nest}=CutCore;
+const {parse,parseInches,parseMm,toFraction,optimizeBars,nest,nestMulti,nestRound}=CutCore;
 const IN=25.4;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Metal / Wood switch (Manuel): wood keeps its own job, lengths, sheet sizes and saws under keys ending in .w
@@ -741,7 +747,7 @@ let oClearArm=0;$('#o-clear').onclick=e=>{if(!order.length)return;if(Date.now()-
   order=[];store('cc.order',order);oMeta={from:'',reply:false};oMetaSave();oRender();e.target.textContent='Clear list'};
 
 /* ================= SHEETS ================= */
-const S_DEF={sheetL:'',sheetW:'',margin:'',partL:'',partW:'',qty:'',gap:'',thick:'',note:'',metal:'',rotate:true};
+const S_DEF={sheetL:'',sheetW:'',margin:'',partL:'',partW:'',qty:'',gap:'',thick:'',note:'',metal:'',rotate:true,more:[],shape:'rect'};
 let ss={...S_DEF,...load('cc.sheet3',{})};
 const S_STD=WOOD?[[2440,1220],[2500,1250],[3050,1220],[1525,1525]]:[[2000,1000],[2500,1250],[3000,1500],[4000,2000]];
 const S_STD_IN=(WOOD?[[96,48],[120,48],[97,49],[60,60]]:[[96,48],[120,48],[120,60],[144,48],[144,60]]).map(([l,w])=>[l*IN,w*IN]);
@@ -753,7 +759,33 @@ function sChips(){
    +std.map(([l,w],i)=>`<span class="chip"><button data-s="${i}">${f(l)} × ${f(w)}</button></span>`).join('')
    +'<span class="chip" style="border-style:dashed"><button data-new="1">+ Custom</button></span>';
 }
-function sFill(){$('#thick-sel').innerHTML=selHTML('sheet',ss.thick,'thick');sLen.forEach(k=>$('#'+k).value=showMM(ss[k]));$('#qty').value=ss.qty;$('#s-note').value=ss.note||'';$('#s-metal').innerHTML=metalHTML(ss.metal,SHEET_MATS());$('#qty').value=ss.qty;$('#rotate').checked=ss.rotate;sChips()}
+// More part sizes on one job (Manuel, 2026-12-11). Part A uses the fields above; B, C... are listed here. Lengths in mm.
+const S_COL=['var(--part)','#f6b38a','#9cc3e6','#b9dca0','#e7c86e','#d4a5e0','#f2a0a0','#a8dadc'];
+function sMoreDraw(){if(!Array.isArray(ss.more))ss.more=[];
+  $('#s-more').innerHTML=(ss.more.length?'<div class="spart ph" style="margin-bottom:4px"><span>Tag</span><span>Shape</span><span>Length / Ø</span><span>Width</span><span>Qty</span><span></span></div>':'')+ss.more.map((p,i)=>`<div class="spart">
+    <input type="text" aria-label="Tag" data-mi="${i}" data-mf="tag" value="${esc(p.tag)}" maxlength="4">
+    <button class="shp" data-mshape="${i}" aria-label="${p.round?'Round part, tap for rectangle':'Rectangle part, tap for round'}" title="${p.round?'Round':'Rectangle'}">${p.round?'○':'▭'}</button>
+    <input type="text" aria-label="${p.round?'Diameter':'Length'}" placeholder="${p.round?'Ø':''}" data-mi="${i}" data-mf="l" value="${esc(showMM(p.l))}" inputmode="decimal" autocomplete="off">
+    ${p.round?'<span class="dash">round</span>':`<input type="text" aria-label="Width" data-mi="${i}" data-mf="w" value="${esc(showMM(p.w))}" inputmode="decimal" autocomplete="off">`}
+    <input type="text" aria-label="Quantity" data-mi="${i}" data-mf="qty" value="${esc(p.qty)}" inputmode="numeric" autocomplete="off">
+    <button class="x" data-mdel="${i}" aria-label="Remove part ${esc(p.tag)}">×</button></div>`).join('');
+  $('#s-a-note').hidden=!ss.more.length}
+$('#s-more').addEventListener('input',e=>{const d=e.target.dataset;if(d.mf===undefined)return;const p=ss.more[+d.mi],t=e.target.value;
+  if(d.mf==='tag')p.tag=t;else if(d.mf==='qty'){const q=parse(t);p.qty=q>0?Math.floor(q):''}else{const v=readMM(t);p[d.mf]=t.trim()===''?'':v>0?v:NaN}
+  store('cc.sheet3',ss);sCalc()});
+$('#s-more').addEventListener('click',e=>{const sh=e.target.closest('[data-mshape]');if(sh){const p=ss.more[+sh.dataset.mshape];p.round=!p.round;store('cc.sheet3',ss);sMoreDraw();sCalc();return}
+  const b=e.target.closest('[data-mdel]');if(!b)return;ss.more.splice(+b.dataset.mdel,1);store('cc.sheet3',ss);sMoreDraw();sCalc()});
+$('#s-more-add').onclick=()=>{if(!Array.isArray(ss.more))ss.more=[];const used=new Set(['A',...ss.more.map(p=>p.tag)]);let t='B';for(let i=1;i<26;i++){const c=String.fromCharCode(65+i);if(!used.has(c)){t=c;break}}
+  ss.more.push({tag:t,l:'',w:'',qty:''});store('cc.sheet3',ss);sMoreDraw();$('#s-more .spart:last-child input[data-mf=l]').focus()};
+let sSel=0;
+$('#s-pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sSel=+b.dataset.i;sCalc()});
+// Round parts (Manuel chose both, 2026-12-11): Part A shape switch; diameter is kept in partL.
+const sRound=()=>ss.shape==='round';
+function sShapeUI(){document.querySelectorAll('#s-shape button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sh===(ss.shape||'rect')));
+  $('#partL-l').textContent=sRound()?'Diameter':'Length';$('#partW-box').hidden=sRound()}
+$('#s-shape').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ss.shape=b.dataset.sh;store('cc.sheet3',ss);sShapeUI();sCalc()});
+const sPartOk=p=>p.l>0&&(p.round||p.w>0)&&p.qty>0;
+function sFill(){sShapeUI();$('#thick-sel').innerHTML=selHTML('sheet',ss.thick,'thick');sLen.forEach(k=>$('#'+k).value=showMM(ss[k]));$('#qty').value=ss.qty;$('#s-note').value=ss.note||'';$('#s-metal').innerHTML=metalHTML(ss.metal,SHEET_MATS());$('#qty').value=ss.qty;$('#rotate').checked=ss.rotate;sChips();sMoreDraw()}
 $('#s-chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.del!==undefined){mySheets.splice(+d.del,1);store('cc.mySheets',mySheets);sChips();return}
   if(d.new){const f=$('#s-new');f.hidden=!f.hidden;const u=unit==='in'?'in':'mm';$('#s-new-l').placeholder='Length ('+u+')';$('#s-new-w').placeholder='Width ('+u+')';if(!f.hidden)$('#s-new-l').focus();return}
@@ -785,32 +817,65 @@ function sDraw(r){
   if(!(ss.sheetL>0&&ss.sheetW>0)){s.innerHTML='';return}
   const pad=22,k=Math.min((W-pad-4)/ss.sheetL,(H-pad-4)/ss.sheetW)||0;
   const ox=pad+((W-pad-4)-ss.sheetL*k)/2,oy=4;
-  const show=ss.qty>0&&r.sheets===1?ss.qty:r.count;
+  const show=r.multi?r.parts.length:ss.qty>0&&r.sheets===1?ss.qty:r.count;
   let h=`<rect x="${ox}" y="${oy}" width="${ss.sheetL*k}" height="${ss.sheetW*k}" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/>`;
   if(ss.margin>0)h+=`<rect x="${ox+ss.margin*k}" y="${oy+ss.margin*k}" width="${Math.max(0,(ss.sheetL-2*ss.margin)*k)}" height="${Math.max(0,(ss.sheetW-2*ss.margin)*k)}" fill="none" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width=".8" opacity=".5"/>`;
   // center the nest on the sheet: split the leftover evenly on both sides
   let cx=0,cy=0;if(r.parts.length&&nestPos==='center'){const m=+ss.margin||0,x0=Math.min(...r.parts.map(p=>p.x)),y0=Math.min(...r.parts.map(p=>p.y)),x1=Math.max(...r.parts.map(p=>p.x+p.l)),y1=Math.max(...r.parts.map(p=>p.y+p.w));cx=Math.max(0,((ss.sheetL-m-x1)-(x0-m))/2);cy=Math.max(0,((ss.sheetW-m-y1)-(y0-m))/2)}
-  r.parts.forEach((p,i)=>{h+=`<rect x="${ox+(p.x+cx)*k}" y="${oy+(p.y+cy)*k}" width="${Math.max(.5,p.l*k)}" height="${Math.max(.5,p.w*k)}" fill="${p.rot?'var(--rot)':'var(--part)'}" stroke="var(--ink)" stroke-width=".8" opacity="${i<show?1:.35}"/>`});
+  r.parts.forEach((p,i)=>{const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=Math.max(.5,p.l*k),hh=Math.max(.5,p.w*k);
+    const fill=r.multi?S_COL[p.c%S_COL.length]:p.rot?'var(--rot)':'var(--part)',op=i<show?1:.35;
+    h+=p.round?`<circle cx="${X+w/2}" cy="${Y+hh/2}" r="${Math.max(.5,w/2)}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`:`<rect x="${X}" y="${Y}" width="${w}" height="${hh}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`;
+    if(r.multi&&w>16&&hh>14)h+=`<text x="${X+w/2}" y="${Y+hh/2+4}" text-anchor="middle" font-size="${Math.min(12,hh*.6)}" fill="#15181c">${esc(p.tag)}</text>`});
   const fs=W<360?11:12;
   h+=`<text x="${ox+ss.sheetL*k/2}" y="${oy+ss.sheetW*k+16}" text-anchor="middle" font-size="${fs}" fill="var(--mute)">${esc(fmtMM(ss.sheetL))}</text>`;
   h+=`<text transform="translate(${ox-8},${oy+ss.sheetW*k/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" fill="var(--mute)">${esc(fmtMM(ss.sheetW))}</text>`;
   s.innerHTML=h;
 }
+const sSize=p=>p.round?'Ø '+fmtMM(p.l):fmtMM(p.l)+' × '+fmtMM(p.w);
+function sMulti(){return Array.isArray(ss.more)&&ss.more.some(sPartOk)}
+function sCalcMulti(){
+  const list=[{tag:'A',l:ss.partL,w:ss.partW,qty:ss.qty,round:sRound()},...ss.more].filter(sPartOk).map(p=>({tag:String(p.tag||'?'),l:+p.l,w:p.round?+p.l:+p.w,qty:+p.qty,round:!!p.round}));
+  const total=list.reduce((t,p)=>t+p.qty,0),over=document.body.classList.contains('simple')&&!canFull()&&total>500;
+  const R=over||!(ss.sheetL>0&&ss.sheetW>0)?{count:0,sheets:[],bad:[]}:nestMulti({...ss,list});
+  const n=R.sheets.length;if(sSel>=n)sSel=0;
+  const cur=n?R.sheets[sSel]:{parts:[],usage:0};
+  const r={multi:true,count:R.count,parts:cur.parts,sheets:n||undefined,usageTotal:R.usageTotal||0,list,all:R.sheets};sLast=r;
+  const pct=v=>(v*100).toFixed(1)+'%';
+  $('#s-count').textContent=R.count;$('#s-count-l').textContent='parts in job';
+  $('#s-sheets').textContent=n||'–';$('#s-use').textContent=pct(R.usageTotal||0);
+  $('#s-spare').textContent=n?cur.parts.length:'–';$('#s-spare-l').textContent=n>1?`parts on sheet ${sSel+1}`:'parts on the sheet';
+  let msg='';
+  if(!(ss.sheetL>0&&ss.sheetW>0))msg='Enter the sheet size.';
+  else if(isNaN(ss.gap)||isNaN(ss.margin))msg='Check the gap and edge margin.';
+  else if(over)msg=`The free version works out up to 500 parts per job. This job has ${total}. Switch to Full for bigger jobs.`;
+  else if(R.bad&&R.bad.length)msg=`Part ${R.bad.join(', ')} does not fit on this sheet`+(ss.rotate?'.':'. Try allowing rotation.');
+  $('#s-msg').hidden=!msg;$('#s-msg').textContent=msg;
+  $('#s-pick').hidden=n<2;$('#s-pick').innerHTML=n>1?R.sheets.map((S,i)=>`<button data-i="${i}" aria-pressed="${i===sSel}">Sheet ${i+1}</button>`).join(''):'';
+  $('#s-legend').innerHTML=list.map((p,i)=>`<span><i style="background:${S_COL[[...new Set(list.map(q=>q.tag))].indexOf(p.tag)%S_COL.length]}"></i>${esc(p.tag)} ${esc(sSize(p))} × ${p.qty}</span>`).join('')+'<span><i style="background:var(--sheet)"></i>Offcut</span>';
+  $('#s-detail').textContent=n?R.sheets.map((S,i)=>{const c={};S.parts.forEach(p=>c[p.tag]=(c[p.tag]||0)+1);return`Sheet ${i+1}: `+Object.entries(c).map(([t,k])=>`${t} × ${k}`).join(', ')+` (${pct(S.usage)})`}).join('. ')+'.':'';
+  const ar=ss.sheetL>0&&ss.sheetW>0?Math.min(3,Math.max(.6,ss.sheetL/ss.sheetW)):2;
+  $('#draw').parentElement.style.aspectRatio=ar;
+  sDraw(r);
+}
 function sCalc(){
+  if(sMulti())return sCalcMulti();
+  $('#s-count-l').textContent='parts per sheet';$('#s-spare-l').textContent='spare parts';$('#s-pick').hidden=true;
+  $('#s-legend').innerHTML='<span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span>';
   const over=document.body.classList.contains('simple')&&!canFull()&&+ss.qty>500;
-  const r=over?{count:0,parts:[],usagePerSheet:0}:nest({...ss});sLast=r;
+  const r=over?{count:0,parts:[],usagePerSheet:0}:sRound()?nestRound({...ss,dia:ss.partL}):nest({...ss});sLast=r;
+  if(sRound())$('#s-legend').innerHTML='<span><i style="background:var(--part)"></i>Round part</span><span><i style="background:var(--sheet)"></i>Offcut</span>';
   const pct=v=>(v*100).toFixed(1)+'%';
   $('#s-count').textContent=r.count;$('#s-use').textContent=pct(r.usagePerSheet||0);
   $('#s-sheets').textContent=r.sheets??'–';$('#s-spare').textContent=r.sheets?r.spare:'–';
   let msg='';
   if(!(ss.sheetL>0&&ss.sheetW>0))msg='Enter the sheet size.';
-  else if(!(ss.partL>0&&ss.partW>0))msg='Enter the part size.';
+  else if(!(ss.partL>0&&(sRound()||ss.partW>0)))msg=sRound()?'Enter the diameter.':'Enter the part size.';
   else if(isNaN(ss.gap)||isNaN(ss.margin))msg='Check the gap and edge margin.';
   else if(document.body.classList.contains('simple')&&!canFull()&&+ss.qty>500)msg=`The free version works out up to 500 parts per job. This job has ${+ss.qty}. Switch to Full for bigger jobs.`;
   else if(r.count===0)msg='The part does not fit on this sheet'+(ss.rotate?'.':'. Try allowing rotation.');
   $('#s-msg').hidden=!msg;$('#s-msg').textContent=msg;
   const rot=r.parts.filter(p=>p.rot).length;
-  let d=r.count?`${r.count-rot} as entered${rot?`, ${rot} rotated`:''}. `:'';
+  let d=r.count?sRound()?`${r.count} round parts per sheet, in ${r.stagger?'staggered':'straight'} rows. `:`${r.count-rot} as entered${rot?`, ${rot} rotated`:''}. `:'';
   if(r.sheets)d+=`${r.sheets} sheet${r.sheets>1?'s':''} for ${ss.qty} parts, last sheet holds ${r.lastSheet}. Usage over all sheets ${pct(r.usageTotal)}.`;
   $('#s-detail').textContent=d;
   const ar=ss.sheetL>0&&ss.sheetW>0?Math.min(3,Math.max(.6,ss.sheetL/ss.sheetW)):2;
@@ -826,8 +891,11 @@ $('#s-add').onclick=()=>{const r=sLast;if(!r.count){toast('Nothing to add yet');
   oAdd({sjob:JSON.parse(JSON.stringify({trade:WOOD?'wood':'metal',ss})),kind:'sheet',desc:withMetal(ss.metal,'Sheet',SHEET_MATS())+(t?' '+fmtMM(t)+' thick':''),note:ss.note||'',len:ss.sheetL,wid:ss.sheetW,qty:r.sheets,kgEach:t?ss.sheetL*ss.sheetW*t*dens(mt):null})};
 custSetup('s','cc.mySheetMats',()=>mySheetMats,L=>mySheetMats=L,()=>ss.metal,v=>{ss.metal=v;store('cc.sheet3',ss)},()=>{$('#s-metal').innerHTML=metalHTML(ss.metal,SHEET_MATS())});
 $('#s-copy').onclick=()=>{const r=sLast;if(!r.count){toast('Nothing to copy yet');return}
+  if(r.multi){copy([`${withMetal(ss.metal,'Sheet',SHEET_MATS())} ${fmtMM(ss.sheetL)} × ${fmtMM(ss.sheetW)}, margin ${fmtMM(ss.margin)}, gap ${fmtMM(ss.gap)}`,
+    ...r.list.map(p=>`Part ${p.tag} ${sSize(p)} × ${p.qty}`),`${r.count} parts need ${r.sheets} sheet${r.sheets>1?'s':''}, usage ${(r.usageTotal*100).toFixed(1)}%`,
+    ...r.all.map((S,i)=>{const c={};S.parts.forEach(p=>c[p.tag]=(c[p.tag]||0)+1);return`Sheet ${i+1}: `+Object.entries(c).map(([t,k])=>`${t} × ${k}`).join(', ')})].join('\n'));return}
   copy([`${withMetal(ss.metal,'Sheet',SHEET_MATS())} ${fmtMM(ss.sheetL)} × ${fmtMM(ss.sheetW)}, margin ${fmtMM(ss.margin)}, gap ${fmtMM(ss.gap)}`,
-   `Part ${fmtMM(ss.partL)} × ${fmtMM(ss.partW)}${ss.rotate?'':' (no rotation)'}`,
+   sRound()?`Round part Ø ${fmtMM(ss.partL)}`:`Part ${fmtMM(ss.partL)} × ${fmtMM(ss.partW)}${ss.rotate?'':' (no rotation)'}`,
    `${r.count} parts per sheet, usage ${(r.usagePerSheet*100).toFixed(1)}%`,
    r.sheets?`${ss.qty} parts need ${r.sheets} sheet${r.sheets>1?'s':''}, ${r.spare} spare`:''].filter(Boolean).join('\n'))};
 new ResizeObserver(()=>sDraw(sLast)).observe($('#draw'));
