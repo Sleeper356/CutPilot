@@ -252,7 +252,7 @@ function bestPlan(L,W,items,gap,rotate,margin,budget){
   while(Date.now()-t0<budget){const k=items.map(i=>({i,k:i.a*(0.6+0.8*rnd())}));k.sort((a,b)=>b.k-a.k);if(!tryList(k.map(x=>x.i)))break}
   return best.sheets;
 }
-// Squeeze one sheet's parts into the shortest strip (along the length, or along the width) that still holds them all.
+// Squeeze one sheet's parts into the shortest length of sheet that still holds them all.
 function compactSheet(S,L,W,gap,rotate,margin,budget){
   const t0=Date.now(),items=S.parts.map(p=>({l:p.rot?p.w:p.l,w:p.rot?p.l:p.w,tag:p.tag,c:p.c,round:p.round,a:p.round?Math.PI*p.l*p.l/4:p.l*p.w}));
   const sorts=[(a,b)=>b.a-a.a,(a,b)=>Math.max(b.l,b.w)-Math.max(a.l,a.w),(a,b)=>b.w-a.w||b.l-a.l,(a,b)=>b.l-a.l||b.w-a.w,(a,b)=>(b.l+b.w)-(a.l+a.w)];
@@ -261,15 +261,13 @@ function compactSheet(S,L,W,gap,rotate,margin,budget){
     for(const so of sorts){const r=run(items.slice().sort(so));if(r)return r}
     while(Date.now()-t1<ms&&Date.now()-t0<budget){const o=items.map(i=>({i,k:i.a*(0.3+1.4*rnd())}));o.sort((a,b)=>b.k-a.k);const r=run(o.map(x=>x.i));if(r)return r}
     return null};
-  let best=S,bestA=sheetSpread(S,L,W,margin);
-  const sq=items.reduce((t,i)=>t+(i.l+gap)*(i.w+gap),0),half=budget/2;
-  for(const along of[0,1]){
-    const t2=Date.now(),full=along?W:L,other=along?L:W;
-    let lo=Math.max(Math.max(...items.map(i=>rotate?Math.min(i.l,i.w):(along?i.w:i.l))),sq/(other+gap)-gap),hi=full,got=null;
-    for(let k=0;k<8&&hi-lo>.01*full;k++){const left=half-(Date.now()-t2);if(left<=5)break;const mid=(lo+hi)/2,r=along?fitIn(L,mid,left/3):fitIn(mid,W,left/3);if(r){got=r;hi=mid}else lo=mid}
-    if(got){const sp=sheetSpread(got,L,W,margin)*(along?1:.97);// a full-height drop on the end is easier to cut off: small preference
-     if(sp<bestA-1e-6){best=got;bestA=sp}}
-  }
+  // Manuel 2026-12-11: pack toward one END of the sheet, so one end cut leaves one usable piece (shortest used length wins)
+  const ext=T=>T.parts.reduce((m,p)=>Math.max(m,p.x+p.l-margin),0);
+  let best=S,bestL=ext(S);
+  const sq=items.reduce((t,i)=>t+(i.l+gap)*(i.w+gap),0);
+  let lo=Math.max(Math.max(...items.map(i=>rotate?Math.min(i.l,i.w):i.l)),sq/(W+gap)-gap),hi=bestL;
+  for(let k=0;k<9&&hi-lo>.005*L;k++){const left=budget-(Date.now()-t0);if(left<=5)break;const mid=(lo+hi)/2,r=fitIn(mid,W,left/3);
+    if(r){const e=ext(r);if(e<bestL-1e-6){best=r;bestL=e}hi=Math.min(mid,e)}else lo=mid}
   return best;
 }
 function nestMulti(o){
@@ -294,7 +292,8 @@ function nestMulti(o){
     const R=nestRound({sheetL,sheetW,margin,gap,dia:P.l});if(!(R.count>0)||Math.ceil(n/R.count)>=pure.length)continue;
     const rest=sheets.filter(S=>!pure.includes(S));
     for(let left=n;left>0;left-=R.count){const k=Math.min(left,R.count);
-      rest.push({parts:R.parts.slice(0,k).map(p=>({...p,tag:t,c:P.c})),area:k*it.a})}
+      const pick=k<R.count?R.parts.slice().sort((a,b)=>(a.x+a.l)-(b.x+b.l)||a.y-b.y).slice(0,k):R.parts;// partial sheet: parts at one end
+      rest.push({parts:pick.map(p=>({...p,tag:t,c:P.c})),area:k*it.a})}
     sheets=rest;
   }
   const used=items.reduce((t,i)=>t+i.a,0);
