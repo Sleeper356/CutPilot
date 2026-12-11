@@ -239,6 +239,7 @@ nav a[aria-current=page]{color:var(--acc2)}
       <div class="card">
         <h2>Your sheet</h2>
         <div class="chips" id="s-chips"></div>
+        <div class="row3" id="s-new" hidden style="margin:0 0 12px"><div><input type="text" id="s-new-l" inputmode="decimal" autocomplete="off" aria-label="Custom sheet length"></div><div><input type="text" id="s-new-w" inputmode="decimal" autocomplete="off" aria-label="Custom sheet width"></div><div><button class="btn sm" id="s-new-save" style="width:100%;min-height:44px">Save sheet</button></div></div>
         <div class="row2">
           <div><label for="sheetL">Length</label><input type="text" id="sheetL" inputmode="decimal" autocomplete="off"></div>
           <div><label for="sheetW">Width</label><input type="text" id="sheetW" inputmode="decimal" autocomplete="off"></div>
@@ -749,13 +750,21 @@ const sLen=['sheetL','sheetW','margin','partL','partW','gap','thick'];
 function sChips(){
   const std=unit==='in'?S_STD_IN:S_STD,f=mm=>unit==='in'?inTxt(mm)+'″':Math.round(mm);
   $('#s-chips').innerHTML=mySheets.map(([l,w],i)=>`<span class="chip mine"><button data-m="${i}">${f(l)} × ${f(w)}</button><button class="del" data-del="${i}" aria-label="Remove ${f(l)} by ${f(w)}">×</button></span>`).join('')
-   +std.map(([l,w],i)=>`<span class="chip"><button data-s="${i}">${f(l)} × ${f(w)}</button></span>`).join('');
+   +std.map(([l,w],i)=>`<span class="chip"><button data-s="${i}">${f(l)} × ${f(w)}</button></span>`).join('')
+   +'<span class="chip" style="border-style:dashed"><button data-new="1">+ Custom</button></span>';
 }
 function sFill(){$('#thick-sel').innerHTML=selHTML('sheet',ss.thick,'thick');sLen.forEach(k=>$('#'+k).value=showMM(ss[k]));$('#qty').value=ss.qty;$('#s-note').value=ss.note||'';$('#s-metal').innerHTML=metalHTML(ss.metal,SHEET_MATS());$('#qty').value=ss.qty;$('#rotate').checked=ss.rotate;sChips()}
 $('#s-chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.del!==undefined){mySheets.splice(+d.del,1);store('cc.mySheets',mySheets);sChips();return}
+  if(d.new){const f=$('#s-new');f.hidden=!f.hidden;const u=unit==='in'?'in':'mm';$('#s-new-l').placeholder='Length ('+u+')';$('#s-new-w').placeholder='Width ('+u+')';if(!f.hidden)$('#s-new-l').focus();return}
   const [l,w]=d.m!==undefined?mySheets[+d.m]:(unit==='in'?S_STD_IN:S_STD)[+d.s];
   ss.sheetL=l;ss.sheetW=w;$('#sheetL').value=showMM(l);$('#sheetW').value=showMM(w);store('cc.sheet3',ss);sCalc()});
+// Custom sheet size (Manuel, 2026-12-11): + Custom chip, saved like Save this size
+$('#s-new-save').onclick=()=>{const l=readMM($('#s-new-l').value),w=readMM($('#s-new-w').value);
+  if(!(l>0&&w>0)){toast('Enter the length and width');return}
+  if(!mySheets.some(([a,b])=>Math.abs(a-l)<.01&&Math.abs(b-w)<.01)){mySheets.unshift([l,w]);store('cc.mySheets',mySheets)}
+  ss.sheetL=l;ss.sheetW=w;$('#sheetL').value=showMM(l);$('#sheetW').value=showMM(w);store('cc.sheet3',ss);
+  $('#s-new-l').value='';$('#s-new-w').value='';$('#s-new').hidden=true;sChips();sCalc();toast('Saved sheet size')};
 $('#s-save').onclick=()=>{if(!(ss.sheetL>0&&ss.sheetW>0)){toast('Enter a sheet size first');return}
   if(!mySheets.some(([l,w])=>Math.abs(l-ss.sheetL)<.01&&Math.abs(w-ss.sheetW)<.01)){mySheets.unshift([ss.sheetL,ss.sheetW]);store('cc.mySheets',mySheets);sChips()}
   toast('Saved sheet size')};
