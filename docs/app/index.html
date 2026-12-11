@@ -1161,6 +1161,17 @@ const TITLES={bars:WOOD?'Lumber cutting':'Bar cutting',sheets:'Parts per sheet',
 // CutPilot needs a license key after a 14-day trial (Manuel, 2026-12-11): no free version. Without a key or trial the app is locked.
 const TRIAL_DAYS=14;let lic=load('cc.license',null);
 if(!load('cc.trialStart',0))store('cc.trialStart',Date.now());
+// The server also remembers when this computer started its trial (1.9.5), so incognito, cleared data or another
+// browser doesn't give a new 14 days. The earliest date wins. Offline: the saved date is used.
+const TRIAL_URL='https://cutpilot-help.manuelmichealmmm.workers.dev/trial';
+async function trialSync(){if(lic)return;let start=0;const mine=load('cc.trialStart',Date.now());
+  try{if(window.cutcalc&&cutcalc.trialSync)start=(await cutcalc.trialSync(mine))||0;
+    else{const n=navigator,sc=screen;let gl='';try{const c=document.createElement('canvas').getContext('webgl'),x=c&&c.getExtension('WEBGL_debug_renderer_info');gl=x?c.getParameter(x.UNMASKED_RENDERER_WEBGL):''}catch(e){}
+      const hw=[sc.width,sc.height,sc.colorDepth,devicePixelRatio,Intl.DateTimeFormat().resolvedOptions().timeZone,n.hardwareConcurrency,n.deviceMemory||'',n.platform,gl].join('|');
+      const dg=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(hw)),id=[...new Uint8Array(dg)].map(b=>b.toString(16).padStart(2,'0')).join('');
+      const r=await fetch(TRIAL_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,kind:'web',start:mine})});
+      if(r.ok)start=+(await r.json()).start||0}}catch(e){}
+  if(start>1.7e12&&start<load('cc.trialStart',Date.now())){store('cc.trialStart',start);licPaint();lockCheck()}}
 const trialLeft=()=>Math.max(0,Math.ceil(TRIAL_DAYS-(Date.now()-load('cc.trialStart',Date.now()))/864e5));
 const canFull=()=>!!lic||trialLeft()>0;
 function hasKey(){try{return !!lic}catch(e){return false}}
@@ -1189,7 +1200,7 @@ $('#lic-go').onclick=async()=>{const b=$('#lic-go');b.disabled=true;b.textConten
 if(lic)licCheck(lic.key,true).then(r=>{if(!r.ok||(lic.exp&&lic.exp*1000<Date.now())){lic=null;store('cc.license',null);licPaint();lockCheck();bRender();sCalc()}}).catch(()=>{});
 function setSimple(on){document.body.classList.toggle('simple',on);try{localStorage.setItem('cc.simple',JSON.stringify(on))}catch(e){}
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.mode==='simple')===on))}
-setSimple((()=>{try{return JSON.parse(localStorage.getItem('cc.simple'))===true}catch(e){return false}})());licPaint();lockCheck();setInterval(()=>{licPaint();lockCheck()},36e5);
+setSimple((()=>{try{return JSON.parse(localStorage.getItem('cc.simple'))===true}catch(e){return false}})());licPaint();lockCheck();trialSync();setInterval(()=>{licPaint();lockCheck()},36e5);
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{setSimple(b.dataset.mode==='simple');bRender();sCalc();route()});
 function route(){
   let h=location.hash.slice(1),v=TITLES[h]?h:(load('cc.tab','bars') in TITLES?load('cc.tab','bars'):'bars');
