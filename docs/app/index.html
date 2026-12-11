@@ -989,16 +989,22 @@ $('#c-out').addEventListener('click',e=>{const v=e.target.closest('[data-copy]')
 
 /* ================= SHELL ================= */
 // Update button: only in the installed PC program (Electron preload provides window.cutcalc)
-if(window.cutcalc){const ub=$('#upd');ub.hidden=false;let ready=false;
-  if(cutcalc.onProgress)cutcalc.onProgress(p=>{ub.textContent='Downloading '+p+'%'});
-  // quiet check at start: light up the button when a newer version is out
-  setTimeout(()=>cutcalc.checkUpdate().then(r=>{if(r.state==='available'){ready=true;ub.textContent='Install '+r.latest;ub.classList.add('pri')}}).catch(()=>{}),3000);
+if(window.cutcalc){const ub=$('#upd');ub.hidden=false;let ready=false,staged='';
+  if(cutcalc.onProgress)cutcalc.onProgress(p=>{if(!staged)ub.textContent='Downloading '+p+'%'});
+  const stageOn=v=>{staged=v;ub.textContent='Restart to update';ub.title='Version '+v+' is downloaded. It installs by itself when you close CutPilot.';ub.classList.add('pri')};
+  // Automatic updates: check at start and every 4 hours, download in the background, install when the app closes.
+  const auto=async(say)=>{try{if(staged)return;const r=await cutcalc.checkUpdate();
+      if(r.state!=='available'){if(say)toast(r.state==='latest'?'You have the latest version ('+r.current+')':'No update found yet (you have '+r.current+')');return}
+      // if a silent install already failed twice for this version, fall back to the normal installer window
+      const tr=load('cc.updTry',{});if(!cutcalc.downloadUpdate||(tr.v===r.latest&&tr.n>=2)){ready=true;ub.textContent='Install '+r.latest;ub.classList.add('pri');return}
+      ub.textContent='Downloading…';const d=await cutcalc.downloadUpdate();
+      if(d.ok){const t=load('cc.updTry',{});store('cc.updTry',{v:d.version,n:t.v===d.version?(t.n||0)+1:1});stageOn(d.version);toast('Update '+d.version+' is ready. It installs when you close CutPilot.')}
+      else{ready=true;ub.textContent='Install '+r.latest;ub.classList.add('pri')}}catch(e){if(say)toast('Update check failed')}};
+  setTimeout(()=>auto(false),3000);setInterval(()=>auto(false),4*36e5);
   ub.onclick=async()=>{try{
+    if(staged){ub.disabled=true;ub.textContent='Updating…';const r=await cutcalc.restartUpdate();if(!r.ok){toast(r.msg);ub.disabled=false;staged='';auto(true)}return}
     if(ready){ub.disabled=true;ub.textContent='Getting update…';const r=await cutcalc.installUpdate();toast(r.msg);if(!r.ok){ub.disabled=false;ready=false;ub.textContent='Update'}return}
-    const r=await cutcalc.checkUpdate();
-    if(r.state==='available'){ready=true;ub.textContent='Install '+r.latest;ub.classList.add('pri');toast('Version '+r.latest+' is ready. Click Install to update.')}
-    else if(r.state==='latest')toast('You have the latest version ('+r.current+')');
-    else toast('No update found yet (you have '+r.current+')');
+    await auto(true);
   }catch(e){toast('Update check failed')}};}
 // open the standard-size list on click (Chrome/Edge)
 let njArm=0;$('#newjob').onclick=e=>{if(Date.now()-njArm>3000){njArm=Date.now();e.target.textContent='Tap again to clear';setTimeout(()=>e.target.textContent='New job',3000);return}
