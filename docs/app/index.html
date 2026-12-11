@@ -271,7 +271,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div id="s-more"></div>
         <div class="acts" style="margin:4px 0 10px"><button class="btn sm" id="s-more-add">+ Add another part</button></div>
         <label class="tog"><input type="checkbox" id="rotate" checked> Allow rotating parts 90°</label>
-        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. Layouts use straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square.</p>
+        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight into one corner so the offcut is one clean piece (for laser, plasma or router). Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square.</p>
       </div>
     </div>
     <div>
@@ -821,7 +821,7 @@ function sDraw(r){
   let h=`<rect x="${ox}" y="${oy}" width="${ss.sheetL*k}" height="${ss.sheetW*k}" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/>`;
   if(ss.margin>0)h+=`<rect x="${ox+ss.margin*k}" y="${oy+ss.margin*k}" width="${Math.max(0,(ss.sheetL-2*ss.margin)*k)}" height="${Math.max(0,(ss.sheetW-2*ss.margin)*k)}" fill="none" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width=".8" opacity=".5"/>`;
   // center the nest on the sheet: split the leftover evenly on both sides
-  let cx=0,cy=0;if(r.parts.length&&nestPos==='center'){const m=+ss.margin||0,x0=Math.min(...r.parts.map(p=>p.x)),y0=Math.min(...r.parts.map(p=>p.y)),x1=Math.max(...r.parts.map(p=>p.x+p.l)),y1=Math.max(...r.parts.map(p=>p.y+p.w));cx=Math.max(0,((ss.sheetL-m-x1)-(x0-m))/2);cy=Math.max(0,((ss.sheetW-m-y1)-(y0-m))/2)}
+  let cx=0,cy=0;if(r.parts.length&&nestPos==='center'&&!r.multi){const m=+ss.margin||0,x0=Math.min(...r.parts.map(p=>p.x)),y0=Math.min(...r.parts.map(p=>p.y)),x1=Math.max(...r.parts.map(p=>p.x+p.l)),y1=Math.max(...r.parts.map(p=>p.y+p.w));cx=Math.max(0,((ss.sheetL-m-x1)-(x0-m))/2);cy=Math.max(0,((ss.sheetW-m-y1)-(y0-m))/2)}
   r.parts.forEach((p,i)=>{const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=Math.max(.5,p.l*k),hh=Math.max(.5,p.w*k);
     const fill=r.multi?S_COL[p.c%S_COL.length]:p.rot?'var(--rot)':'var(--part)',op=i<show?1:.35;
     h+=p.round?`<circle cx="${X+w/2}" cy="${Y+hh/2}" r="${Math.max(.5,w/2)}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`:`<rect x="${X}" y="${Y}" width="${w}" height="${hh}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`;
@@ -833,10 +833,17 @@ function sDraw(r){
 }
 const sSize=p=>p.round?'Ø '+fmtMM(p.l):fmtMM(p.l)+' × '+fmtMM(p.w);
 function sMulti(){return Array.isArray(ss.more)&&ss.more.some(sPartOk)}
+let sCache={},sDeepT=0;
 function sCalcMulti(){
   const list=[{tag:'A',l:ss.partL,w:ss.partW,qty:ss.qty,round:sRound()},...ss.more].filter(sPartOk).map(p=>({tag:String(p.tag||'?'),l:+p.l,w:p.round?+p.l:+p.w,qty:+p.qty,round:!!p.round}));
   const total=list.reduce((t,p)=>t+p.qty,0),over=document.body.classList.contains('simple')&&!canFull()&&total>500;
-  const R=over||!(ss.sheetL>0&&ss.sheetW>0)?{count:0,sheets:[],bad:[]}:nestMulti({...ss,list});
+  // quick layout while typing, then a deeper search once typing stops; results are cached per job
+  const key=JSON.stringify([ss.sheetL,ss.sheetW,ss.margin,ss.gap,ss.rotate,list]);
+  let R;if(over||!(ss.sheetL>0&&ss.sheetW>0))R={count:0,sheets:[],bad:[]};
+  else if(sCache.key===key&&sCache.deep)R=sCache.R;
+  else if(sCache.key===key)R=sCache.R;
+  else{R=nestMulti({...ss,list,budget:80});sCache={key,R,deep:false};clearTimeout(sDeepT);
+    sDeepT=setTimeout(()=>{if(sCache.key!==key)return;sCache={key,R:nestMulti({...ss,list,budget:1400}),deep:true};sCalc()},350)}
   const n=R.sheets.length;if(sSel>=n)sSel=0;
   const cur=n?R.sheets[sSel]:{parts:[],usage:0};
   const r={multi:true,count:R.count,parts:cur.parts,sheets:n||undefined,usageTotal:R.usageTotal||0,list,all:R.sheets};sLast=r;
@@ -850,6 +857,7 @@ function sCalcMulti(){
   else if(over)msg=`The free version works out up to 500 parts per job. This job has ${total}. Switch to Full for bigger jobs.`;
   else if(R.bad&&R.bad.length)msg=`Part ${R.bad.join(', ')} does not fit on this sheet`+(ss.rotate?'.':'. Try allowing rotation.');
   $('#s-msg').hidden=!msg;$('#s-msg').textContent=msg;
+  $('#s-pos').hidden=true;// mixed jobs stay packed in the corner so the offcut is one piece
   $('#s-pick').hidden=n<2;$('#s-pick').innerHTML=n>1?R.sheets.map((S,i)=>`<button data-i="${i}" aria-pressed="${i===sSel}">Sheet ${i+1}</button>`).join(''):'';
   $('#s-legend').innerHTML=list.map((p,i)=>`<span><i style="background:${S_COL[[...new Set(list.map(q=>q.tag))].indexOf(p.tag)%S_COL.length]}"></i>${esc(p.tag)} ${esc(sSize(p))} × ${p.qty}</span>`).join('')+'<span><i style="background:var(--sheet)"></i>Offcut</span>';
   $('#s-detail').textContent=n?R.sheets.map((S,i)=>{const c={};S.parts.forEach(p=>c[p.tag]=(c[p.tag]||0)+1);return`Sheet ${i+1}: `+Object.entries(c).map(([t,k])=>`${t} × ${k}`).join(', ')+` (${pct(S.usage)})`}).join('. ')+'.':'';
@@ -859,7 +867,7 @@ function sCalcMulti(){
 }
 function sCalc(){
   if(sMulti())return sCalcMulti();
-  $('#s-count-l').textContent='parts per sheet';$('#s-spare-l').textContent='spare parts';$('#s-pick').hidden=true;
+  $('#s-count-l').textContent='parts per sheet';$('#s-spare-l').textContent='spare parts';$('#s-pick').hidden=true;$('#s-pos').hidden=false;
   $('#s-legend').innerHTML='<span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span>';
   const over=document.body.classList.contains('simple')&&!canFull()&&+ss.qty>500;
   const r=over?{count:0,parts:[],usagePerSheet:0}:sRound()?nestRound({...ss,dia:ss.partL}):nest({...ss});sLast=r;

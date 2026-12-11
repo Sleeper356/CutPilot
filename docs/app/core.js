@@ -198,6 +198,80 @@ function packSheets(L,W,items,gap,rotate,margin){
   }
   return best?best.sheets:[];
 }
+/* ---- tighter free packing (Manuel 2026-12-11: "so many gaps, make a better nest") ----
+   MaxRects: every part is pushed into the free space left or down, so the parts sit together and the
+   leftover is one clean strip. Many part orders and rules are tried within a time budget; the plan
+   with the fewest sheets, then the smallest used strip on each sheet, wins. Cut by laser, plasma,
+   waterjet or router; these layouts are not always edge-to-edge shear cuts. */
+function maxRectsPack(L,W,items,gap,rotate,margin,rule){
+  const X=L+gap,Y=W+gap,E=1e-7,sheets=[];
+  for(const it of items){
+    const a=it.l+gap,b=it.w+gap,ors=rotate&&Math.abs(a-b)>E?[[a,b,false],[b,a,true]]:[[a,b,false]];
+    let pick=null;
+    for(let si=0;si<=sheets.length&&!pick;si++){
+      if(si===sheets.length)sheets.push({free:[{x:0,y:0,w:X,h:Y}],parts:[],area:0});
+      let bs=Infinity,bt=Infinity;
+      for(const f of sheets[si].free)for(const[pa,pb,rot]of ors){
+        if(pa>f.w+E||pb>f.h+E)continue;
+        let s1,s2;
+        if(rule==='left'){s1=f.x+pa;s2=f.y}
+        else if(rule==='down'){s1=f.y+pb;s2=f.x}
+        else if(rule==='short'){s1=Math.min(f.w-pa,f.h-pb);s2=Math.max(f.w-pa,f.h-pb)}
+        else{s1=f.w*f.h-pa*pb;s2=Math.min(f.w-pa,f.h-pb)}
+        if(s1<bs-E||(Math.abs(s1-bs)<=E&&s2<bt-E)){bs=s1;bt=s2;pick={si,x:f.x,y:f.y,pa,pb,rot}}
+      }
+    }
+    const S=sheets[pick.si],P={x:pick.x,y:pick.y,w:pick.pa,h:pick.pb};
+    S.parts.push({x:margin+P.x,y:margin+P.y,l:P.w-gap,w:P.h-gap,rot:pick.rot,tag:it.tag,c:it.c,round:!!it.round});S.area+=it.a;
+    const keep=[],add=[];
+    for(const f of S.free){
+      if(P.x>=f.x+f.w-E||P.x+P.w<=f.x+E||P.y>=f.y+f.h-E||P.y+P.h<=f.y+E){keep.push(f);continue}
+      if(P.x>f.x+E)add.push({x:f.x,y:f.y,w:P.x-f.x,h:f.h});
+      if(P.x+P.w<f.x+f.w-E)add.push({x:P.x+P.w,y:f.y,w:f.x+f.w-P.x-P.w,h:f.h});
+      if(P.y>f.y+E)add.push({x:f.x,y:f.y,w:f.w,h:P.y-f.y});
+      if(P.y+P.h<f.y+f.h-E)add.push({x:f.x,y:P.y+P.h,w:f.w,h:f.y+f.h-P.y-P.h});
+    }
+    const inside=(r,q)=>r.x>=q.x-E&&r.y>=q.y-E&&r.x+r.w<=q.x+q.w+E&&r.y+r.h<=q.y+q.h+E;
+    const nadd=add.filter((r,i)=>!keep.some(q=>inside(r,q))&&!add.some((q,j)=>j!==i&&inside(r,q)&&(!inside(q,r)||j<i)));
+    S.free=keep.filter(q=>!nadd.some(r=>inside(q,r))).concat(nadd);
+  }
+  return sheets;
+}
+// used strip of a sheet: the parts' extent along the length or the width, whichever leaves the bigger clean offcut
+function sheetSpread(S,L,W,margin){let mx=0,my=0;for(const p of S.parts){mx=Math.max(mx,p.x+p.l-margin);my=Math.max(my,p.y+p.w-margin)}return Math.min(mx*W,my*L)}
+function planScore(sheets,L,W,margin){return[sheets.length,sheets.reduce((t,S)=>t+sheetSpread(S,L,W,margin),0)]}
+function bestPlan(L,W,items,gap,rotate,margin,budget){
+  const t0=Date.now(),sorts=[(a,b)=>b.a-a.a,(a,b)=>Math.max(b.l,b.w)-Math.max(a.l,a.w),(a,b)=>(b.l+b.w)-(a.l+a.w),(a,b)=>b.w-a.w||b.l-a.l,(a,b)=>b.l-a.l||b.w-a.w,(a,b)=>Math.min(b.l,b.w)-Math.min(a.l,a.w)];
+  const rules=['left','down','short','area'];
+  let best={sheets:packSheets(L,W,items,gap,rotate,margin)};best.score=planScore(best.sheets,L,W,margin);
+  const better=sc=>sc[0]<best.score[0]||(sc[0]===best.score[0]&&sc[1]<best.score[1]-1e-6);
+  const tryList=list=>{for(const r of rules){const sh=maxRectsPack(L,W,list,gap,rotate,margin,r),sc=planScore(sh,L,W,margin);if(better(sc))best={sheets:sh,score:sc};if(Date.now()-t0>budget)return false}return true};
+  for(const so of sorts)if(!tryList(items.slice().sort(so)))return best.sheets;
+  // random restarts: shuffle groups of the same tag while time is left
+  let seed=12345;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff;
+  while(Date.now()-t0<budget){const k=items.map(i=>({i,k:i.a*(0.6+0.8*rnd())}));k.sort((a,b)=>b.k-a.k);if(!tryList(k.map(x=>x.i)))break}
+  return best.sheets;
+}
+// Squeeze one sheet's parts into the shortest strip (along the length, or along the width) that still holds them all.
+function compactSheet(S,L,W,gap,rotate,margin,budget){
+  const t0=Date.now(),items=S.parts.map(p=>({l:p.rot?p.w:p.l,w:p.rot?p.l:p.w,tag:p.tag,c:p.c,round:p.round,a:p.round?Math.PI*p.l*p.l/4:p.l*p.w}));
+  const sorts=[(a,b)=>b.a-a.a,(a,b)=>Math.max(b.l,b.w)-Math.max(a.l,a.w),(a,b)=>b.w-a.w||b.l-a.l,(a,b)=>b.l-a.l||b.w-a.w,(a,b)=>(b.l+b.w)-(a.l+a.w)];
+  let seed=7;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff;
+  const fitIn=(l,w,ms)=>{const t1=Date.now();const run=list=>{for(const r of['left','down','short','area']){const sh=maxRectsPack(l,w,list,gap,rotate,margin,r);if(sh.length===1)return sh[0]}return null};
+    for(const so of sorts){const r=run(items.slice().sort(so));if(r)return r}
+    while(Date.now()-t1<ms&&Date.now()-t0<budget){const o=items.map(i=>({i,k:i.a*(0.3+1.4*rnd())}));o.sort((a,b)=>b.k-a.k);const r=run(o.map(x=>x.i));if(r)return r}
+    return null};
+  let best=S,bestA=sheetSpread(S,L,W,margin);
+  const sq=items.reduce((t,i)=>t+(i.l+gap)*(i.w+gap),0),half=budget/2;
+  for(const along of[0,1]){
+    const t2=Date.now(),full=along?W:L,other=along?L:W;
+    let lo=Math.max(Math.max(...items.map(i=>rotate?Math.min(i.l,i.w):(along?i.w:i.l))),sq/(other+gap)-gap),hi=full,got=null;
+    for(let k=0;k<8&&hi-lo>.01*full;k++){const left=half-(Date.now()-t2);if(left<=5)break;const mid=(lo+hi)/2,r=along?fitIn(L,mid,left/3):fitIn(mid,W,left/3);if(r){got=r;hi=mid}else lo=mid}
+    if(got){const sp=sheetSpread(got,L,W,margin)*(along?1:.97);// a full-height drop on the end is easier to cut off: small preference
+     if(sp<bestA-1e-6){best=got;bestA=sp}}
+  }
+  return best;
+}
 function nestMulti(o){
   const{sheetL,sheetW,rotate=true}=o,margin=+o.margin||0,gap=+o.gap||0;
   const L=sheetL-2*margin,W=sheetW-2*margin;
@@ -210,7 +284,8 @@ function nestMulti(o){
     const a=p.round?Math.PI*l*l/4:l*w;
     for(let i=0;i<p.qty;i++)items.push({l,w,a,tag:p.tag,c,round:!!p.round,rotSwap:!fitsA})});
   if(!items.length)return{count:0,sheets:[],bad};
-  let sheets=packSheets(L,W,items,gap,rotate,margin);const sa=sheetL*sheetW;
+  const budget=o.budget||300;let sheets=bestPlan(L,W,items,gap,rotate,margin,budget*.25);const sa=sheetL*sheetW;
+  if(sheets.length)sheets[sheets.length-1]=compactSheet(sheets[sheets.length-1],L,W,gap,rotate,margin,budget*.75);
   // Sheets that hold only one round size get staggered rows instead of square boxes, when that saves sheets.
   const tags=[...new Set(items.filter(i=>i.round).map(i=>i.tag))];
   for(const t of tags){
@@ -250,6 +325,6 @@ function nestRound(o){
   if(qty>0&&best.count>0){r.sheets=Math.ceil(qty/best.count);r.lastSheet=qty-(r.sheets-1)*best.count;r.usageTotal=qty*pa/(r.sheets*sa);r.spare=r.sheets*best.count-qty}
   return r;
 }
-const api={MM_PER_IN,parse,toFraction,parseInches,parseMm,optimizeBars,nest,nestMulti,nestRound};
+const api={MM_PER_IN,parse,toFraction,parseInches,parseMm,optimizeBars,nest,nestMulti,nestRound,maxRectsPack};
 if(typeof module!=='undefined')module.exports=api;else root.CutCore=api;
 })(this);
