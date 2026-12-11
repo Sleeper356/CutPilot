@@ -286,7 +286,7 @@ nav a[aria-current=page]{color:var(--acc2)}
       <div class="fig"><svg id="draw" role="img" aria-label="Sheet layout drawing"></svg></div>
       <div class="legend" id="s-legend"><span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span></div>
       <p class="note" id="s-detail"></p>
-      <div class="acts" style="margin-top:14px"><button class="btn pri" id="s-add">Add to order list</button><button class="btn" id="s-copy">Copy result</button></div>
+      <div class="acts" style="margin-top:14px"><button class="btn pri" id="s-add">Add to order list</button><button class="btn" id="s-copy">Copy result</button><button class="btn" id="s-pdf">Save PDF</button></div>
     </div>
   </div>
 </section>
@@ -907,6 +907,53 @@ $('#s-copy').onclick=()=>{const r=sLast;if(!r.count){toast('Nothing to copy yet'
    `${r.count} parts per sheet, usage ${(r.usagePerSheet*100).toFixed(1)}%`,
    r.sheets?`${ss.qty} parts need ${r.sheets} sheet${r.sheets>1?'s':''}, ${r.spare} spare`:''].filter(Boolean).join('\n'))};
 new ResizeObserver(()=>sDraw(sLast)).observe($('#draw'));
+/* ---- Nest report as PDF (Manuel, 2026-12-11): one page per sheet layout plus the part list ----
+   PC program: saved straight to a PDF file. Browser/phone: opens the print window, pick "Save as PDF". */
+const PDF_COL=['#ffffff','#f6b38a','#9cc3e6','#b9dca0','#e7c86e','#d4a5e0','#f2a0a0','#a8dadc'];
+function sheetSVG(parts,multi,center){
+  const L=+ss.sheetL,W=+ss.sheetW,m=+ss.margin||0,u=Math.max(L,W)/1000,pad=Math.max(L,W)*.06;
+  let cx=0,cy=0;if(center&&parts.length){const x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=Math.max(0,((L-m-x1)-(x0-m))/2);cy=Math.max(0,((W-m-y1)-(y0-m))/2)}
+  let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad*.4} ${L+pad*1.4} ${W+pad*1.4}" style="width:100%;max-height:150mm"><rect x="0" y="0" width="${L}" height="${W}" fill="#e3e7ea" stroke="#15181c" stroke-width="${3*u}"/>`;
+  if(m>0)h+=`<rect x="${m}" y="${m}" width="${L-2*m}" height="${W-2*m}" fill="none" stroke="#15181c" stroke-dasharray="${8*u} ${6*u}" stroke-width="${1.5*u}" opacity=".5"/>`;
+  for(const p of parts){const X=p.x+cx,Y=p.y+cy,f=multi?PDF_COL[p.c%PDF_COL.length]:p.rot?'#ffd2b8':'#ffffff';
+    h+=p.round?`<circle cx="${X+p.l/2}" cy="${Y+p.w/2}" r="${p.l/2}" fill="${f}" stroke="#15181c" stroke-width="${1.5*u}"/>`:`<rect x="${X}" y="${Y}" width="${p.l}" height="${p.w}" fill="${f}" stroke="#15181c" stroke-width="${1.5*u}"/>`;
+    const fs=Math.min(p.w*.45,p.l*.35,22*u);if(fs>6*u)h+=`<text x="${X+p.l/2}" y="${Y+p.w/2}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" fill="#15181c">${esc(multi?p.tag:'')}</text>`}
+  const fs=18*u;
+  h+=`<text x="${L/2}" y="${W+pad*.55}" text-anchor="middle" font-size="${fs}" fill="#333">${esc(fmtMM(L))}</text><text transform="translate(${-pad*.35},${W/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" fill="#333">${esc(fmtMM(W))}</text></svg>`;
+  return h}
+function sReportHTML(){
+  const r=sLast,multi=!!r.multi,pct=v=>(v*100).toFixed(1)+'%',job=($('#o-job')&&$('#o-job').value.trim())||'';
+  const t=ss.thick>0?ss.thick:0,mat=withMetal(ss.metal,'Sheet',SHEET_MATS())+(t?' '+fmtMM(t)+' thick':'')+(ss.note?' – '+ss.note:'');
+  const date=new Date().toLocaleDateString();
+  const rows=multi?r.list.map((p,i)=>`<tr><td><i style="background:${PDF_COL[[...new Set(r.list.map(q=>q.tag))].indexOf(p.tag)%PDF_COL.length]}"></i>${esc(p.tag)}</td><td>${p.round?'Round':'Rectangle'}</td><td>${esc(sSize(p))}</td><td>${p.qty}</td></tr>`).join('')
+    :`<tr><td>A</td><td>${sRound()?'Round':'Rectangle'}</td><td>${esc(sRound()?'Ø '+fmtMM(ss.partL):fmtMM(ss.partL)+' × '+fmtMM(ss.partW))}</td><td>${ss.qty||'–'}</td></tr>`;
+  const sum=multi?`${r.count} parts on ${r.sheets} sheet${r.sheets>1?'s':''}, usage ${pct(r.usageTotal)}.`
+    :`${r.count} parts per sheet (${pct(r.usagePerSheet||0)} used).`+(r.sheets?` ${ss.qty} parts need ${r.sheets} sheet${r.sheets>1?'s':''}, last sheet holds ${r.lastSheet}, ${r.spare} spare.`:'');
+  const head=`<header><span><b>CutPilot</b> nest report${job?' – '+esc(job):''}</span><span>${esc(date)}</span></header>`;
+  let pages;
+  if(multi)pages=r.all.map((S,i)=>{const c={};S.parts.forEach(p=>c[p.tag]=(c[p.tag]||0)+1);
+    return`<section>${head}<h2>Sheet ${i+1} of ${r.all.length}</h2><p>${Object.entries(c).map(([k,n])=>`${esc(k)} × ${n}`).join(', ')} · ${S.parts.length} parts · ${pct(S.usage)} used</p>${sheetSVG(S.parts,true,false)}</section>`}).join('');
+  else{const n=r.sheets||1,full=r.sheets&&r.lastSheet<r.count;
+    pages=`<section>${head}<h2>${n>1?(full?`Sheets 1–${n-1} of ${n}`:`All ${n} sheets`):'Sheet 1 of 1'}</h2><p>${r.count} parts per sheet${n>1?', same layout on each sheet':''}${r.parts.some(p=>p.rot)?' · white: as entered, orange: rotated 90°':''}</p>${sheetSVG(r.parts,false,nestPos==='center')}</section>`;
+    if(full){const last=r.parts.slice(0,r.lastSheet);pages+=`<section>${head}<h2>Sheet ${n} of ${n}</h2><p>${r.lastSheet} parts</p>${sheetSVG(last,false,nestPos==='center')}</section>`}}
+  return`<!DOCTYPE html><html><head><meta charset="utf-8"><title>CutPilot nest${job?' – '+esc(job):''}</title><style>
+@page{size:letter landscape;margin:12mm}*{box-sizing:border-box}body{font:13px/1.4 Arial,Helvetica,sans-serif;color:#15181c;margin:0}
+header{display:flex;justify-content:space-between;border-bottom:2px solid #f25c05;padding-bottom:4px;margin-bottom:8px;font-size:12px}header b{color:#f25c05}
+h1{font-size:20px;margin:6px 0}h2{font-size:17px;margin:4px 0}p{margin:2px 0 8px}
+table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #bbb;padding:4px 10px;text-align:left}th{background:#f3f4f5}
+td i{display:inline-block;width:12px;height:12px;border:1px solid #15181c;margin-right:6px;vertical-align:-1px}
+section{page-break-before:always}section:first-of-type{page-break-before:auto}svg text{font-family:Arial,Helvetica,sans-serif}
+</style></head><body><section>${head}<h1>Nest summary</h1>
+<table><tr><th>Sheet</th><td>${esc(fmtMM(ss.sheetL))} × ${esc(fmtMM(ss.sheetW))}</td></tr><tr><th>Material</th><td>${esc(mat)}</td></tr>
+<tr><th>Edge margin</th><td>${esc(fmtMM(+ss.margin||0))}</td></tr><tr><th>Kerf / gap</th><td>${esc(fmtMM(+ss.gap||0))}</td></tr><tr><th>Rotation</th><td>${ss.rotate?'Allowed':'Off'}</td></tr></table>
+<table><tr><th>Part</th><th>Shape</th><th>Size</th><th>Qty</th></tr>${rows}</table><p><b>${esc(sum)}</b></p></section>${pages}</body></html>`}
+$('#s-pdf').onclick=async()=>{
+  if(sMulti()&&sCache.key&&!sCache.deep){toast('Finishing the nest…');await new Promise(r=>setTimeout(r,30));sCache={key:sCache.key,R:nestMulti({...ss,list:sLast.list,budget:1400}),deep:true};sCalc()}
+  const r=sLast;if(!r.count){toast('Nothing to save yet');return}
+  const html=sReportHTML(),job=(($('#o-job')&&$('#o-job').value.trim())||'nest').replace(/[\\/:*?"<>|]+/g,'-').slice(0,60);
+  if(window.cutcalc&&cutcalc.savePdf){toast('Making PDF…');const res=await cutcalc.savePdf({name:`CutPilot ${job}.pdf`,html});if(res&&res.ok)toast('PDF saved');else if(res&&res.error)toast('PDF failed: '+res.error);return}
+  const w=window.open('','_blank');if(!w){toast('Allow pop-ups to save the PDF');return}
+  w.document.open();w.document.write(html.replace('</body>','<script>onload=()=>setTimeout(()=>print(),200)<\/script></body>'));w.document.close()};
 
 /* ================= CONVERT ================= */
 let cs={dir:'in2mm',den:16,val:'',...load('cc.conv2',{})};
