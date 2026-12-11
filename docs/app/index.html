@@ -483,14 +483,13 @@ function bRender(){
   ${pickHTML}
   ${plan.list.map((pat,i)=>`<div class="pat"><h3><span>Pattern ${i+1}</span><span class="num">× ${pat.n} ${WOOD?'board':'bar'}${pat.n>1?'s':''}</span></h3>${barHTML(pat)}
     <ul class="cuts">${counts(pat).map(([g,k])=>`<li><b>${esc(g.tag)}</b> ${esc(fmtMM(g.len))} × ${k}</li>`).join('')}<li>Offcut <b>${esc(offTxt(pat))}</b></li></ul></div>`).join('')}
-  <div class="acts" style="margin-top:14px"><button class="btn pri" id="b-add">Add to order list</button><button class="btn" id="b-copy">Copy cut list</button><button class="btn" id="b-pdf">Save PDF</button><button class="btn" id="b-print">Print</button></div>
+  <div class="acts" style="margin-top:14px"><button class="btn pri" id="b-add">Add to order list</button><button class="btn" id="b-copy">Copy cut list</button><button class="btn" id="b-pdf">Save PDF</button></div>
   <p class="note">${mode==='order'?'Cut in order starts a new bar when the next part does not fit.':'Best fit: best-fill search per bar, checked against first-fit decreasing.'} Offcut is what is left after the last cut.</p>`;
   $('#b-copy').onclick=()=>{
     const lines=[...(document.body.classList.contains('simple')?[]:[matInfo().desc+(bs.mat.note?', '+bs.mat.note:'')]),`Cut list: ${plan.count} × ${fmtMM(r.stock)} bars, ${saws.some(w=>w.name===bs.saw)&&$('#saws [aria-pressed=true]')?'saw '+bs.saw+', ':''}blade ${fmtMM(r.kerf)}, start trim ${fmtMM(r.trim)}${r.drop?`, end drop ${fmtMM(r.drop)}`:''}`,`Waste ${(plan.waste*100).toFixed(1)}%`,mode==='order'?'Cut in order':'Best fit',''];
     plan.list.forEach((pat,i)=>lines.push(`Pattern ${i+1} × ${pat.n}: `+counts(pat).map(([g,k])=>`${g.tag} ${fmtMM(g.len)}×${k}`).join(', ')+` | offcut ${offTxt(pat)}`));
     copy(lines.join('\n'))};
   document.querySelectorAll('#b-pmode [data-pm]').forEach(b=>b.onclick=()=>{bs.pmode=b.dataset.pm;bSave();bRender()});
-  $('#b-print').onclick=()=>{try{print()}catch(e){}};
   $('#b-pdf').onclick=()=>pdfOpen(barsPDF(r,plan,mode,parts),'Cut list');
   $('#b-add').onclick=()=>{const simple=document.body.classList.contains('simple'),m=simple?{desc:(bs.sdesc||'').trim()||(WOOD?'Lumber':'Bar stock'),kgPerMM:null}:matInfo();
     oAdd({job:JSON.parse(JSON.stringify({trade:WOOD?'wood':'metal',simple:simple,bs})),kind:'bar',desc:m.desc,note:simple?'':bs.mat.note||'',len:r.stock,qty:plan.count,kgPerMM:m.kgPerMM,cut:{pmode:mode,kerf:r.kerf,trim:r.trim,drop:r.drop,parts:parts.filter(p=>p.len!=='').map(p=>({tag:p.tag,len:p.len,qty:Math.round(parse(p.qty))}))}});};
@@ -952,8 +951,8 @@ section{page-break-before:always}section:first-of-type{page-break-before:auto}sv
 const PDFC={ink:'#15181c',mute:'#5b636b',acc:'#f25c05',sheet:'#e3e7ea',line:'#c9ced3',rot:'#ffd2b8',kerf:'#15181c',trim:'#9aa3ab',off:'#e3e7ea'};
 function pdfJob(){return($('#o-job')&&$('#o-job').value.trim())||''}
 function pdfDoc(title){const d=new MiniPDF(792,612),job=pdfJob(),date=new Date().toLocaleDateString();
-  d.newPage=()=>{d.page();d.rect(0,0,792,6,{fill:PDFC.acc,stroke:null});d.text(36,34,'CutPilot',{size:13,bold:true,color:PDFC.acc});
-    d.text(36+d.width('CutPilot ',13,true),34,d.fit(title+(job?' – '+job:''),520,13),{size:13});d.text(756,34,date,{size:10,align:'right',color:PDFC.mute});
+  d.newPage=()=>{d.page();d.rect(0,0,792,6,{fill:PDFC.acc,stroke:null});d.image(MiniPDF.LOGO,128,128,36,16,22,22);d.text(64,34,'CutPilot',{size:13,bold:true,color:PDFC.acc});
+    d.text(64+d.width('CutPilot ',13,true),34,d.fit(title+(job?' – '+job:''),520,13),{size:13});d.text(756,34,date,{size:10,align:'right',color:PDFC.mute});
     d.line(36,42,756,42,{stroke:PDFC.line,lw:.8});return d};
   return d}
 function pdfFooters(d){const n=d.pages.length;d.pages.forEach((pg,i)=>{d.c=pg;d.text(756,592,`Page ${i+1} of ${n}`,{size:8,align:'right',color:PDFC.mute});d.text(36,592,'cutpilotpro.com',{size:8,color:PDFC.mute})})}
