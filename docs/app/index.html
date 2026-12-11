@@ -370,6 +370,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 
 
 <script src="core.js"></script>
+<script src="pdf.js"></script>
 <script>
 {
 /* ================= SHARED ================= */
@@ -482,7 +483,7 @@ function bRender(){
   ${pickHTML}
   ${plan.list.map((pat,i)=>`<div class="pat"><h3><span>Pattern ${i+1}</span><span class="num">× ${pat.n} ${WOOD?'board':'bar'}${pat.n>1?'s':''}</span></h3>${barHTML(pat)}
     <ul class="cuts">${counts(pat).map(([g,k])=>`<li><b>${esc(g.tag)}</b> ${esc(fmtMM(g.len))} × ${k}</li>`).join('')}<li>Offcut <b>${esc(offTxt(pat))}</b></li></ul></div>`).join('')}
-  <div class="acts" style="margin-top:14px"><button class="btn pri" id="b-add">Add to order list</button><button class="btn" id="b-copy">Copy cut list</button><button class="btn" id="b-print">Print</button></div>
+  <div class="acts" style="margin-top:14px"><button class="btn pri" id="b-add">Add to order list</button><button class="btn" id="b-copy">Copy cut list</button><button class="btn" id="b-pdf">Save PDF</button><button class="btn" id="b-print">Print</button></div>
   <p class="note">${mode==='order'?'Cut in order starts a new bar when the next part does not fit.':'Best fit: best-fill search per bar, checked against first-fit decreasing.'} Offcut is what is left after the last cut.</p>`;
   $('#b-copy').onclick=()=>{
     const lines=[...(document.body.classList.contains('simple')?[]:[matInfo().desc+(bs.mat.note?', '+bs.mat.note:'')]),`Cut list: ${plan.count} × ${fmtMM(r.stock)} bars, ${saws.some(w=>w.name===bs.saw)&&$('#saws [aria-pressed=true]')?'saw '+bs.saw+', ':''}blade ${fmtMM(r.kerf)}, start trim ${fmtMM(r.trim)}${r.drop?`, end drop ${fmtMM(r.drop)}`:''}`,`Waste ${(plan.waste*100).toFixed(1)}%`,mode==='order'?'Cut in order':'Best fit',''];
@@ -490,6 +491,7 @@ function bRender(){
     copy(lines.join('\n'))};
   document.querySelectorAll('#b-pmode [data-pm]').forEach(b=>b.onclick=()=>{bs.pmode=b.dataset.pm;bSave();bRender()});
   $('#b-print').onclick=()=>{try{print()}catch(e){}};
+  $('#b-pdf').onclick=()=>pdfOpen(barsPDF(r,plan,mode,parts),'Cut list');
   $('#b-add').onclick=()=>{const simple=document.body.classList.contains('simple'),m=simple?{desc:(bs.sdesc||'').trim()||(WOOD?'Lumber':'Bar stock'),kgPerMM:null}:matInfo();
     oAdd({job:JSON.parse(JSON.stringify({trade:WOOD?'wood':'metal',simple:simple,bs})),kind:'bar',desc:m.desc,note:simple?'':bs.mat.note||'',len:r.stock,qty:plan.count,kgPerMM:m.kgPerMM,cut:{pmode:mode,kerf:r.kerf,trim:r.trim,drop:r.drop,parts:parts.filter(p=>p.len!=='').map(p=>({tag:p.tag,len:p.len,qty:Math.round(parse(p.qty))}))}});};
 }
@@ -946,13 +948,85 @@ section{page-break-before:always}section:first-of-type{page-break-before:auto}sv
 <table><tr><th>Sheet</th><td>${esc(fmtMM(ss.sheetL))} × ${esc(fmtMM(ss.sheetW))}</td></tr><tr><th>Material</th><td>${esc(mat)}</td></tr>
 <tr><th>Edge margin</th><td>${esc(fmtMM(+ss.margin||0))}</td></tr><tr><th>Kerf / gap</th><td>${esc(fmtMM(+ss.gap||0))}</td></tr><tr><th>Rotation</th><td>${ss.rotate?'Allowed':'Off'}</td></tr></table>
 <table><tr><th>Part</th><th>Shape</th><th>Size</th><th>Qty</th></tr>${rows}</table><p><b>${esc(sum)}</b></p></section>${pages}</body></html>`}
-$('#s-pdf').onclick=async()=>{
-  if(sMulti()&&sCache.key&&!sCache.deep){toast('Finishing the nest…');await new Promise(r=>setTimeout(r,30));sCache={key:sCache.key,R:nestMulti({...ss,list:sLast.list,budget:1400}),deep:true};sCalc()}
-  const r=sLast;if(!r.count){toast('Nothing to save yet');return}
-  const html=sReportHTML(),job=(($('#o-job')&&$('#o-job').value.trim())||'nest').replace(/[\\/:*?"<>|]+/g,'-').slice(0,60);
-  if(window.cutcalc&&cutcalc.savePdf){toast('Making PDF…');const res=await cutcalc.savePdf({name:`CutPilot ${job}.pdf`,html});if(res&&res.ok)toast('PDF saved');else if(res&&res.error)toast('PDF failed: '+res.error);return}
-  const w=window.open('','_blank');if(!w){toast('Allow pop-ups to save the PDF');return}
-  w.document.open();w.document.write(html.replace('</body>','<script>onload=()=>setTimeout(()=>print(),200)<\/script></body>'));w.document.close()};
+/* ---- Real PDFs (Manuel, 2026-12-11): open in the browser / PDF viewer, print from there ---- */
+const PDFC={ink:'#15181c',mute:'#5b636b',acc:'#f25c05',sheet:'#e3e7ea',line:'#c9ced3',rot:'#ffd2b8',kerf:'#15181c',trim:'#9aa3ab',off:'#e3e7ea'};
+function pdfJob(){return($('#o-job')&&$('#o-job').value.trim())||''}
+function pdfDoc(title){const d=new MiniPDF(792,612),job=pdfJob(),date=new Date().toLocaleDateString();
+  d.newPage=()=>{d.page();d.rect(0,0,792,6,{fill:PDFC.acc,stroke:null});d.text(36,34,'CutPilot',{size:13,bold:true,color:PDFC.acc});
+    d.text(36+d.width('CutPilot ',13,true),34,d.fit(title+(job?' – '+job:''),520,13),{size:13});d.text(756,34,date,{size:10,align:'right',color:PDFC.mute});
+    d.line(36,42,756,42,{stroke:PDFC.line,lw:.8});return d};
+  return d}
+function pdfFooters(d){const n=d.pages.length;d.pages.forEach((pg,i)=>{d.c=pg;d.text(756,592,`Page ${i+1} of ${n}`,{size:8,align:'right',color:PDFC.mute});d.text(36,592,'cutpilotpro.com',{size:8,color:PDFC.mute})})}
+function pdfTable(d,x,y,cols,rows,opt={}){const rh=opt.rh||18,size=opt.size||10;let cx=x;
+  d.rect(x,y,cols.reduce((t,c)=>t+c.w,0),rh,{fill:'#f3f4f5',stroke:PDFC.line,lw:.6});
+  cols.forEach(c=>{d.text(cx+6,y+rh-5.5,c.h,{size,bold:true});cx+=c.w});y+=rh;
+  rows.forEach(r=>{cx=x;d.rect(x,y,cols.reduce((t,c)=>t+c.w,0),rh,{stroke:PDFC.line,lw:.6});
+    cols.forEach((c,i)=>{const v=r[i];if(v&&v.swatch){d.rect(cx+6,y+4,10,10,{fill:v.swatch,stroke:PDFC.ink,lw:.6});d.text(cx+22,y+rh-5.5,v.t,{size})}else d.text(cx+6,y+rh-5.5,d.fit(v??'',c.w-12,size),{size});cx+=c.w});y+=rh});
+  return y}
+function pdfOpen(bytes,kind){const job=pdfJob().replace(/[\\/:*?"<>|]+/g,'-').slice(0,60),stamp=new Date().toISOString().slice(0,16).replace(/[-:T]/g,''),name=`CutPilot ${kind}${job?' - '+job:''} ${stamp}.pdf`;
+  if(window.cutcalc&&cutcalc.openPdf){cutcalc.openPdf({name,data:bytes}).then(r=>{if(r&&r.ok)toast('PDF opened');else toast('PDF failed'+(r&&r.error?': '+r.error:''))});return}
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const w=window.open(url,'_blank');
+  if(!w){const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+  setTimeout(()=>URL.revokeObjectURL(url),6e4)}
+function pdfSheet(d,parts,multi,center,box){
+  const L=+ss.sheetL,W=+ss.sheetW,m=+ss.margin||0,k=Math.min(box.w/L,box.h/W),ox=box.x+(box.w-L*k)/2,oy=box.y;
+  let cx=0,cy=0;if(center&&parts.length){const x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=Math.max(0,((L-m-x1)-(x0-m))/2);cy=Math.max(0,((W-m-y1)-(y0-m))/2)}
+  d.rect(ox,oy,L*k,W*k,{fill:PDFC.sheet,stroke:PDFC.ink,lw:1.2});
+  if(m>0)d.rect(ox+m*k,oy+m*k,(L-2*m)*k,(W-2*m)*k,{stroke:'#8a939b',lw:.5,dash:[3,2]});
+  for(const p of parts){const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=p.l*k,h=p.w*k,fc=multi?PDF_COL[p.c%PDF_COL.length]:p.rot?PDFC.rot:'#ffffff';
+    if(p.round)d.circle(X+w/2,Y+h/2,w/2,{fill:fc,stroke:PDFC.ink,lw:.5});else d.rect(X,Y,w,h,{fill:fc,stroke:PDFC.ink,lw:.5});
+    const fs=Math.min(9,h*.5,w*.45);if(multi&&fs>=4)d.text(X+w/2,Y+h/2+fs*.35,p.tag,{size:fs,align:'center'})}
+  d.text(ox+L*k/2,oy+W*k+14,fmtMM(L),{size:9,align:'center',color:PDFC.mute});d.text(ox-6,oy+W*k/2,fmtMM(W),{size:9,align:'center',rot:-90,color:PDFC.mute})}
+function sheetsPDF(){
+  const r=sLast,multi=!!r.multi,pct=v=>(v*100).toFixed(1)+'%',d=pdfDoc('Nest report').newPage();
+  const t=ss.thick>0?ss.thick:0,mat=withMetal(ss.metal,'Sheet',SHEET_MATS())+(t?' '+fmtMM(t)+' thick':'')+(ss.note?' – '+ss.note:'');
+  d.text(36,70,'Nest summary',{size:16,bold:true});
+  let y=pdfTable(d,36,82,[{h:'Sheet',w:110},{h:'',w:250}],[['Size',fmtMM(ss.sheetL)+' × '+fmtMM(ss.sheetW)],['Material',mat],['Edge margin',fmtMM(+ss.margin||0)],['Kerf / gap',fmtMM(+ss.gap||0)],['Rotation',ss.rotate?'Allowed':'Off']]);
+  const tags=multi?[...new Set(r.list.map(q=>q.tag))]:[];
+  const rows=multi?r.list.map(p=>[{swatch:PDF_COL[tags.indexOf(p.tag)%PDF_COL.length],t:p.tag},p.round?'Round':'Rectangle',sSize(p),String(p.qty)])
+    :[['A',sRound()?'Round':'Rectangle',sRound()?'Ø '+fmtMM(ss.partL):fmtMM(ss.partL)+' × '+fmtMM(ss.partW),String(ss.qty||'–')]];
+  y=pdfTable(d,36,y+14,[{h:'Part',w:60},{h:'Shape',w:90},{h:'Size',w:150},{h:'Qty',w:60}],rows);
+  const sum=multi?`${r.count} parts on ${r.sheets} sheet${r.sheets>1?'s':''}, usage ${pct(r.usageTotal)}.`
+    :`${r.count} parts per sheet (${pct(r.usagePerSheet||0)} used).`+(r.sheets?` ${ss.qty} parts need ${r.sheets} sheet${r.sheets>1?'s':''}, last sheet holds ${r.lastSheet}, ${r.spare} spare.`:'');
+  d.text(36,y+24,sum,{size:11,bold:true});
+  // first layout as a preview on the summary page, right side
+  const first=multi?(r.all[0]||{parts:[]}).parts:r.parts;pdfSheet(d,first,multi,nestPos==='center',{x:420,y:82,w:336,h:300});
+  const box={x:50,y:80,w:690,h:460},center=nestPos==='center';
+  if(multi)r.all.forEach((S,i)=>{d.newPage();const c={};S.parts.forEach(p=>c[p.tag]=(c[p.tag]||0)+1);
+    d.text(36,66,`Sheet ${i+1} of ${r.all.length}`,{size:15,bold:true});d.text(36+d.width(`Sheet ${i+1} of ${r.all.length}  `,15,true),66,Object.entries(c).map(([k,n])=>`${k} × ${n}`).join(', ')+` · ${S.parts.length} parts · ${pct(S.usage)} used`,{size:10,color:PDFC.mute});pdfSheet(d,S.parts,true,center,box)});
+  else{const n=r.sheets||1,part=r.sheets&&r.lastSheet<r.count;
+    d.newPage();d.text(36,66,n>1?(part?`Sheets 1–${n-1} of ${n}`:`All ${n} sheets`):'Sheet 1 of 1',{size:15,bold:true});
+    d.text(250,66,`${r.count} parts per sheet${n>1?', same layout on each sheet':''}${r.parts.some(p=>p.rot)?' · white: as entered, orange: rotated 90°':''}`,{size:10,color:PDFC.mute});pdfSheet(d,r.parts,false,center,box);
+    if(part){d.newPage();d.text(36,66,`Sheet ${n} of ${n}`,{size:15,bold:true});d.text(160,66,`${r.lastSheet} parts`,{size:10,color:PDFC.mute});pdfSheet(d,r.parts.slice(0,r.lastSheet),false,center,box)}}
+  pdfFooters(d);return d.bytes()}
+function barsPDF(r,plan,mode,parts){
+  const d=pdfDoc('Cut list').newPage(),simple=document.body.classList.contains('simple');
+  const matTxt=simple?(bs.sdesc||'').trim():(matInfo().desc+(bs.mat.note?', '+bs.mat.note:''));
+  d.text(36,70,'Cut list summary',{size:16,bold:true});
+  let y=pdfTable(d,36,82,[{h:'Stock',w:110},{h:'',w:250}],[['Material',matTxt||'–'],['Bar length',fmtMM(r.stock)],['Blade thickness',fmtMM(r.kerf)],['Start trim',fmtMM(r.trim)],['End drop',fmtMM(r.drop||0)],['Plan',mode==='order'?'Cut in order':'Best fit (least waste)']]);
+  const tot=pdfTable(d,420,82,[{h:'Part',w:60},{h:'Length',w:150},{h:'Qty',w:60}],parts.filter(p=>p.len!=='').map(p=>[p.tag,fmtMM(p.len),String(Math.round(parse(p.qty)))]));
+  y=Math.max(y,tot)+24;
+  d.text(36,y,`${plan.count} ${WOOD?'boards':'bars'} of ${fmtMM(r.stock)} · ${r.cuts} parts · waste ${(plan.waste*100).toFixed(1)}% incl. kerf`,{size:12,bold:true});y+=26;
+  const X=36,BW=720,BH=24,k=BW/r.stock;
+  const drawPat=(pat,i)=>{
+    if(y+BH+58>570){d.newPage();y=66}
+    d.text(X,y,`Pattern ${i+1}`,{size:12,bold:true});d.text(X+d.width(`Pattern ${i+1}  `,12,true),y,`× ${pat.n} ${WOOD?'board':'bar'}${pat.n>1?'s':''}`,{size:12,color:PDFC.acc,bold:true});y+=8;
+    let x=X;d.rect(X,y,BW,BH,{fill:PDFC.off,stroke:null});
+    if(r.trim){d.rect(x,y,r.trim*k,BH,{fill:PDFC.trim,stroke:null});x+=r.trim*k}
+    pat.pcs.forEach((g,j)=>{const w=g.len*k;d.rect(x,y,w,BH,{fill:'#ffffff',stroke:PDFC.ink,lw:.6});
+      const lab=g.tag+' '+fmtMM(g.len);if(d.width(lab,8)<w-4)d.text(x+w/2,y+BH/2+3,lab,{size:8,align:'center'});else if(d.width(g.tag,8)<w-2)d.text(x+w/2,y+BH/2+3,g.tag,{size:8,align:'center'});
+      x+=w;if(r.kerf&&(j<pat.pcs.length-1||pat.off>0||r.drop>0)){d.rect(x,y,Math.max(.8,r.kerf*k),BH,{fill:PDFC.kerf,stroke:null});x+=r.kerf*k}});
+    const offW=pat.off*k;if(offW>30)d.text(x+offW/2,y+BH/2+3,'offcut '+fmtMM(pat.off),{size:8,align:'center',color:PDFC.mute});
+    if(r.drop)d.rect(X+BW-r.drop*k,y,r.drop*k,BH,{fill:PDFC.trim,stroke:null});
+    d.rect(X,y,BW,BH,{stroke:PDFC.ink,lw:1});y+=BH+14;
+    const c=new Map();pat.pcs.forEach(g=>c.set(g,(c.get(g)||0)+1));
+    d.text(X,y,[...c].map(([g,n])=>`${g.tag} ${fmtMM(g.len)} × ${n}`).join('   ·   ')+`   ·   offcut ${fmtMM(pat.off+(r.drop||0))}${r.drop?` (incl. ${fmtMM(r.drop)} drop)`:''}`,{size:9});y+=26};
+  plan.list.forEach(drawPat);
+  pdfFooters(d);return d.bytes()}
+$('#s-pdf').onclick=()=>{
+  if(sMulti()&&sCache.key&&!sCache.deep){sCache={key:sCache.key,R:nestMulti({...ss,list:sLast.list,budget:1400}),deep:true};sCalc()}
+  if(!sLast.count){toast('Nothing to save yet');return}
+  pdfOpen(sheetsPDF(),'Nest')};
 
 /* ================= CONVERT ================= */
 let cs={dir:'in2mm',den:16,val:'',...load('cc.conv2',{})};
