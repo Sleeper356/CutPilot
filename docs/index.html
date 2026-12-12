@@ -203,11 +203,12 @@ footer a{color:#cfd5da}
     <div class="plans">
       <div class="plan hot"><div class="tag">Most shops pick this</div><h3>Full</h3><div class="price" data-m="4.99" data-y="39"><span class="pv">$39</span> <small class="pu">/ year</small></div><div class="per" data-m="per PC, cancel any time" data-y="per PC, that's $3.25 a month">per PC, that's $3.25 a month</div>
         <ul><li>Simple and Full views</li><li><b>Unlimited parts</b></li><li>Material picker and size lists</li><li>Metals and weight per foot</li><li>Saw templates</li><li>Wood mode</li></ul>
-        <span class="btn soon" aria-disabled="true">Coming soon</span></div>
+        <a class="btn soon buy" data-plan="full" aria-disabled="true">Coming soon</a></div>
       <div class="plan"><div class="tag"></div><h3>Shop</h3><div class="price" data-m="12.99" data-y="99"><span class="pv">$99</span> <small class="pu">/ year</small></div><div class="per" data-m="up to 5 PCs" data-y="up to 5 PCs">up to 5 PCs</div>
         <ul><li>Full on 5 PCs</li><li>One bill for the shop</li><li>Order files shared between office and saw</li></ul>
-        <span class="btn soon" aria-disabled="true">Coming soon</span></div>
+        <a class="btn soon buy" data-plan="shop" aria-disabled="true">Coming soon</a></div>
     </div>
+    <p class="draft buy-note" hidden>Pay with the same email you use to sign in to CutPilot, and it unlocks by itself. Already signed in? Use <b>Buy or enter key</b> in the app and we fill that in for you.</p>
   </div>
 </section>
 
@@ -274,6 +275,16 @@ footer a{color:#cfd5da}
     document.querySelectorAll('.price[data-m]').forEach(p=>{p.querySelector('.pv').textContent='$'+(y?p.dataset.y:p.dataset.m);p.querySelector('.pu').textContent=y?'/ year':'/ month'});
     document.querySelectorAll('.per[data-m]').forEach(p=>p.textContent=y?p.dataset.y:p.dataset.m)};
   bm.onclick=()=>setBill(false);by.onclick=()=>setBill(true);
+  // Stripe payment links (fill in when the Stripe plans exist). The app's Buy link passes #a=<account id>, kept for this visit.
+  const PAY={full_m:'',full_y:'',shop_m:'',shop_y:''};
+  const ha=/[#&]a=([A-Za-z0-9_-]{4,300})/.exec(location.hash);if(ha){try{sessionStorage.setItem('cpA',ha[1])}catch(e){}history.replaceState(null,'',location.pathname+'#pricing');setTimeout(()=>document.getElementById('pricing').scrollIntoView(),0)}
+  const acct=(()=>{try{return sessionStorage.getItem('cpA')||''}catch(e){return''}})();
+  const setBuy=()=>{const y=by.getAttribute('aria-pressed')==='true';let any=false;
+    document.querySelectorAll('a.buy').forEach(a=>{const u=PAY[a.dataset.plan+(y?'_y':'_m')];
+      if(!u){a.classList.add('soon');a.setAttribute('aria-disabled','true');a.removeAttribute('href');a.textContent='Coming soon';return}
+      any=true;a.classList.remove('soon');a.removeAttribute('aria-disabled');a.href=u+(acct?(u.includes('?')?'&':'?')+'client_reference_id='+acct:'');a.textContent='Buy '+(a.dataset.plan==='shop'?'Shop':'Full')});
+    document.querySelector('.buy-note').hidden=!any};
+  bm.addEventListener('click',setBuy);by.addEventListener('click',setBuy);setBuy();
 }
 </script>
 </body>
