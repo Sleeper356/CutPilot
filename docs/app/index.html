@@ -152,6 +152,23 @@ nav a[aria-current=page]{color:var(--acc2)}
 #install.on{display:inline-block}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 /* desktop: tools in a left side bar, wide two-column layout */
+#hmenu{display:contents}#hmore{display:none}
+#lic-status a,nav #lic-status a{display:inline;min-height:0;padding:0;margin:0;color:var(--acc2);font-size:inherit;font-weight:600;flex:none;border-radius:0;background:none}
+@media(max-width:899px){
+  header{padding:10px 14px;gap:10px;flex-wrap:nowrap}
+  header h1{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  header .acts{flex-wrap:nowrap;align-items:center;position:relative;flex:none}
+  #hmore{display:inline-flex;align-items:center;justify-content:center;width:40px;height:36px;padding:0;position:relative}
+  .hdot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+  #hmenu{display:none;position:absolute;top:calc(100% + 8px);right:0;width:min(300px,calc(100vw - 28px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.22);z-index:6;flex-direction:column;gap:10px}
+  #hmenu.open{display:flex}
+  #hmenu>.btn{width:100%;min-height:44px;justify-content:center}
+  #hmenu #switches{flex-direction:column;align-items:stretch;gap:10px}
+  #hmenu .seg{display:flex}#hmenu .seg button{flex:1;min-height:40px}
+  #hmenu #lic-status{padding-top:8px;border-top:1px solid var(--line);font-size:14px!important;line-height:1.5}
+  main{padding-top:12px}
+  nav a{font-size:12.5px;white-space:nowrap;padding:8px 2px;min-height:58px}
+}
 @media(min-width:900px){
   body{padding:0 0 0 220px}
   nav{top:0;right:auto;width:220px;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:76px 12px 12px;gap:4px;background:var(--card)}
@@ -226,13 +243,16 @@ nav a[aria-current=page]{color:var(--acc2)}
 <header>
   <h1 id="title">Bar cutting</h1>
   <div class="acts">
+    <div id="hmenu">
     <button class="btn sm" id="install">Install</button>
     <button class="btn sm" id="upd" hidden title="Check for a newer version">Update</button>
     <button class="btn sm" id="newjob" title="Clear Bars and Sheets">New job</button>
     <div id="switches"><div class="seg" role="group" aria-label="Simple or full" id="mode"><button data-mode="simple">Simple</button><button data-mode="full">Full</button></div><div class="seg" role="group" aria-label="Metal or wood" id="trade"><button data-trade="metal">Metal</button><button data-trade="wood">Wood</button></div><div id="lic-status" class="note" style="margin:0;font-size:13px"></div></div>
+    </div>
     <div class="seg" role="group" aria-label="Units" id="units">
       <button id="u-in" aria-pressed="true">inch</button><button id="u-mm" aria-pressed="false">mm</button>
     </div>
+    <button class="btn sm" id="hmore" aria-label="More options" aria-expanded="false" aria-controls="hmenu"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><i class="hdot" hidden></i></button>
   </div>
 </header>
 
@@ -1285,7 +1305,14 @@ if(WOOD){$('#m-metal-l').textContent='Species';$('#m-metal').setAttribute('aria-
   $('#stock-l').textContent='Board length';$('#nav-bars').textContent='Lumber';$('#m-note').placeholder='e.g. #2, select, KD, PT';$('#s-note').placeholder='e.g. cabinet grade, BC, prefinished';$('#thick').placeholder='or type, e.g. 3/4'}
 const TITLES={bars:WOOD?'Lumber cutting':'Bar cutting',sheets:'Parts per sheet',order:'Order list',convert:'mm ↔ inch',calc:'Calculator'};
 // Switches sit on the left sidebar on wide windows, in the header on narrow ones (Manuel)
-{const mq=matchMedia('(min-width:900px)'),place=()=>{const sw=$('#switches');if(mq.matches)$('#nav-sw').appendChild(sw);else $('header .acts').insertBefore(sw,$('#units'))};place();mq.addEventListener('change',place)}
+{const m=$('#hmenu'),b=$('#hmore'),set=o=>{m.classList.toggle('open',o);b.setAttribute('aria-expanded',o)};
+b.onclick=e=>{e.stopPropagation();set(!m.classList.contains('open'))};
+document.addEventListener('click',e=>{if(m.classList.contains('open')&&!m.contains(e.target))set(false)});
+m.addEventListener('click',e=>{const t=e.target.closest('#newjob,#install,#upd,a');if(t&&!(t.id==='newjob'&&t.textContent!=='New job'))setTimeout(()=>set(false),0)});
+addEventListener('keydown',e=>{if(e.key==='Escape')set(false)});
+const dot=()=>{const on=$('#install').classList.contains('on')||!$('#upd').hidden;b.querySelector('.hdot').hidden=!on};
+new MutationObserver(dot).observe($('#install'),{attributes:true});new MutationObserver(dot).observe($('#upd'),{attributes:true});dot()}
+{const mq=matchMedia('(min-width:900px)'),place=()=>{const sw=$('#switches');if(mq.matches)$('#nav-sw').appendChild(sw);else $('#hmenu').appendChild(sw)};place();mq.addEventListener('change',place)}
 /* ================= LICENSE ================= */
 // CutPilot needs a license key after a 14-day trial (Manuel, 2026-12-11): no free version. Without a key or trial the app is locked.
 const TRIAL_DAYS=14;let lic=load('cc.license',null);
