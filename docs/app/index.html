@@ -215,6 +215,11 @@ nav a[aria-current=page]{color:var(--acc2)}
 .shapes .shp[aria-pressed=true] svg{fill:var(--acc)}
 .shapes .shp-add{border-style:dashed;color:var(--mute)}
 .shp-c{position:relative;display:block}.shp-c .shp-x{position:absolute;top:-6px;right:-6px;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;font-size:15px;line-height:1;background:var(--card)}
+.sh-lib{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;background:var(--card)}
+.shapes .shp-pin{position:absolute;top:4px;right:4px;width:28px;height:28px;min-height:0;padding:0;border:0;background:none;font-size:19px;line-height:1;color:var(--mute);cursor:pointer}
+.shapes .shp-pin[aria-pressed=true]{color:var(--acc);background:none;border:0}
+.shapes .shp-pin{border:0;background:none;border-radius:6px;font-weight:400}
+.sh-lib .shp-c .shp-x{top:-6px;left:-6px;right:auto}
 </style>
 </head>
 <body>
@@ -243,6 +248,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="row3" id="m-cust" hidden style="margin:6px 0 10px"><div><input type="text" id="m-cust-n" autocomplete="off" placeholder="Name" aria-label="Custom material name"></div><div><input type="text" id="m-cust-d" inputmode="decimal" autocomplete="off" aria-label="Weight, optional"></div><div><button class="btn sm" id="m-cust-save" style="width:100%;min-height:44px">Save</button></div></div>
         <label>Shape</label>
         <div class="shapes" id="m-shape" role="group" aria-label="Material shape"></div>
+        <div id="sh-lib" class="sh-lib" hidden></div>
         <div class="row3" id="sh-cust" hidden style="margin:6px 0 10px"><div><input type="text" id="sh-cust-n" autocomplete="off" placeholder="Shape name, e.g. Channel" aria-label="Custom shape name"></div><div><input type="text" id="sh-cust-w" inputmode="decimal" autocomplete="off" aria-label="Weight per length, optional"></div><div><button class="btn sm" id="sh-cust-save" style="width:100%;min-height:44px">Save shape</button></div></div>
         <div class="dims" id="m-dims"></div>
         <label for="m-note">Grade or note</label><input type="text" id="m-note" autocomplete="off" placeholder="e.g. A500, HR, 1020, 4130">
@@ -461,7 +467,7 @@ const IN=25.4;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Metal / Wood switch (Manuel): wood keeps its own job, lengths, sheet sizes and saws under keys ending in .w
 const WOOD=(()=>{try{return JSON.parse(localStorage.getItem('cc.trade'))==='wood'}catch(e){return false}})();
-const TK=new Set(['cc.bars3','cc.myBars2','cc.mySheets','cc.saws','cc.sheet3','cc.myMats','cc.mySheetMats','cc.myShapes']),KEY=k=>WOOD&&TK.has(k)?k+'.w':k;
+const TK=new Set(['cc.bars3','cc.myBars2','cc.mySheets','cc.saws','cc.sheet3','cc.myMats','cc.mySheetMats','cc.myShapes','cc.shapeFav']),KEY=k=>WOOD&&TK.has(k)?k+'.w':k;
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(KEY(k)));return v??d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(KEY(k),JSON.stringify(v))}catch(e){}};
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)}
@@ -591,6 +597,9 @@ const STD={in:{
   angle:[.75,1,1.25,1.5,1.75,2,2.5,3,3.5,4,5,6,8],
   angleT:[.125,.1875,.25,.3125,.375,.5,.625,.75],
   chanH:[2,3,4,5,6,7,8,9,10,12,15],chanB:[1,1.25,1.5,1.75,2,2.25,2.5,3,3.5,4],chanT:[.125,.1875,.25,.3125,.375,.5],
+  beamD:[3,4,5,6,8,10,12,14,16,18,21,24],beamB:[2,2.5,2.75,3,3.5,4,4.5,5,5.25,5.75,6,6.5,7,8,10],beamTw:[.1875,.25,.3125,.375,.4375,.5,.625],beamTf:[.25,.3125,.375,.4375,.5,.5625,.625,.75,.875],
+  teeH:[.75,1,1.25,1.5,1.75,2,2.5,3,4],teeT:[.125,.1875,.25,.3125,.375,.5],hexF:[.25,.3125,.375,.4375,.5,.5625,.625,.75,.875,1,1.125,1.25,1.5,1.75,2,2.5,3],
+  pipeOD:[[.405,'1/8 NPS'],[.54,'1/4 NPS'],[.675,'3/8 NPS'],[.84,'1/2 NPS'],[1.05,'3/4 NPS'],[1.315,'1 NPS'],[1.66,'1 1/4 NPS'],[1.9,'1 1/2 NPS'],[2.375,'2 NPS'],[2.875,'2 1/2 NPS'],[3.5,'3 NPS'],[4,'3 1/2 NPS'],[4.5,'4 NPS'],[5.563,'5 NPS'],[6.625,'6 NPS'],[8.625,'8 NPS']],pipeWall:[.065,.083,.109,.113,.133,.14,.145,.154,.179,.191,.2,.203,.216,.218,.237,.25,.276,.28,.3,.322,.337,.375,.432,.5],
   wall:[[.049,'18 ga'],[.065,'16 ga'],[.083,'14 ga'],[.095,'13 ga'],[.109,'12 ga'],[.120,'11 ga'],[.134,'10 ga'],[.156,''],[.188,'3/16'],[.25,'1/4'],[.3125,'5/16'],[.375,'3/8'],[.5,'1/2']],
   domWall:[[.049,''],[.065,''],[.083,''],[.095,''],[.12,''],[.134,''],[.156,''],[.188,''],[.219,''],[.25,''],[.281,''],[.313,''],[.375,''],[.438,''],[.5,''],[.625,''],[.75,'']],
   sheet:[[.0239,'24 ga'],[.0299,'22 ga'],[.0359,'20 ga'],[.0478,'18 ga'],[.0598,'16 ga'],[.0747,'14 ga'],[.1046,'12 ga'],[.1196,'11 ga'],[.1345,'10 ga'],[.1875,'3/16'],[.25,'1/4'],[.3125,'5/16'],[.375,'3/8'],[.5,'1/2'],[.625,'5/8'],[.75,'3/4'],[1,'1'],[1.25,'1 1/4'],[1.5,'1 1/2'],[2,'2']],
@@ -606,6 +615,9 @@ const STD={in:{
   angle:[20,25,30,35,40,45,50,60,70,80,90,100,120,150,200],
   angleT:[3,4,5,6,7,8,10,12,15],
   chanH:[50,65,80,100,120,140,160,180,200,250,300],chanB:[25,30,35,40,45,50,55,60,65,70,75,80,90],chanT:[3,4,5,6,7,8,10,12],
+  beamD:[80,100,120,140,160,180,200,220,240,270,300,330,360,400],beamB:[42,46,50,55,58,64,73,82,91,100,110,120,135,150,160,180],beamTw:[3.8,4.1,4.4,4.7,5,5.3,5.6,5.9,6.2,6.6,7.1,7.5,8,8.6],beamTf:[5.2,5.7,6.3,6.9,7.4,8,8.5,9.2,9.8,10.2,10.7,11.5,12.7,13.5],
+  teeH:[20,25,30,35,40,45,50,60,70,80,100],teeT:[3,4,5,6,7,8,10,12],hexF:[6,8,10,12,13,14,17,19,22,24,27,30,32,36,41,46,50,55,60],
+  pipeOD:[[17.2,'DN10'],[21.3,'DN15'],[26.9,'DN20'],[33.7,'DN25'],[42.4,'DN32'],[48.3,'DN40'],[60.3,'DN50'],[76.1,'DN65'],[88.9,'DN80'],[114.3,'DN100'],[139.7,'DN125'],[168.3,'DN150']],pipeWall:[2,2.3,2.6,2.9,3.2,3.6,4,4.5,5,5.6,6.3,7.1,8],
   wall:[[1,''],[1.2,''],[1.5,''],[2,''],[2.5,''],[3,''],[4,''],[5,''],[6,''],[6.3,''],[8,''],[10,''],[12.5,'']],
   domWall:[[1,''],[1.5,''],[2,''],[2.5,''],[3,''],[3.5,''],[4,''],[5,''],[6,''],[8,''],[10,'']],
   sheet:[[0.5,''],[0.8,''],[1,''],[1.2,''],[1.5,''],[2,''],[2.5,''],[3,''],[4,''],[5,''],[6,''],[8,''],[10,''],[12,''],[15,''],[20,''],[25,'']],
@@ -657,6 +669,10 @@ const SHAPES=[
  {id:'flat',name:'Flat bar',dims:[['a','Width','flatW'],['t','Thickness','flatT']],area:d=>d.a*d.t,desc:d=>`${f(d.a)} × ${f(d.t)}`},
  {id:'angle',name:'Angle',dims:[['a','Leg 1','angle'],['b','Leg 2','angle'],['t','Thickness','angleT']],area:d=>d.t*(d.a+d.b-d.t),desc:d=>`${f(d.a)} × ${f(d.b)} × ${f(d.t)}`},
  {id:'channel',name:'Channel',dims:[['a','Height','chanH'],['b','Flange','chanB'],['t','Thickness','chanT']],area:d=>d.t*(d.a+2*Math.max(0,d.b-d.t)),desc:d=>`${f(d.a)} × ${f(d.b)} × ${f(d.t)}`},
+ {id:'beam',name:'I-beam',dims:[['a','Depth','beamD'],['b','Flange width','beamB'],['t','Web','beamTw'],['u','Flange thick.','beamTf']],area:d=>2*d.b*d.u+Math.max(0,d.a-2*d.u)*d.t,desc:d=>`${f(d.a)} × ${f(d.b)} (web ${f(d.t)}, flange ${f(d.u)})`},
+ {id:'tee',name:'Tee',dims:[['a','Height','teeH'],['b','Width','teeH'],['t','Thickness','teeT']],area:d=>d.t*(d.a+d.b-d.t),desc:d=>`${f(d.b)} × ${f(d.a)} × ${f(d.t)}`},
+ {id:'hexbar',name:'Hex bar',dims:[['a','Across flats','hexF']],area:d=>Math.sqrt(3)/2*d.a*d.a,desc:d=>`${f(d.a)} hex`},
+ {id:'pipe',name:'Pipe',dims:[['a','OD','pipeOD'],['t','Wall','pipeWall'],['i','ID',null]],area:d=>Math.PI/4*(d.a**2-Math.max(0,d.a-2*d.t)**2),desc:d=>`${f(d.a)} OD × ${fw(d.t)} wall pipe`},
 ];
 const f=mm=>fmtMM(mm);
 // Wood: nominal lumber names when the actual size matches (2x4 = 1 1/2 x 3 1/2)
@@ -679,7 +695,7 @@ const allShapes=()=>[...SHAPES,...myShapes.map(custShape)];
 const shapeOf=()=>allShapes().find(x=>x.id===bs.mat.shape)||SHAPES[0];
 const tubeBad=()=>{const d=bs.mat,id=shapeOf().id;if(!(d.t>0))return false;
   if(id==='rectube')return d.a>0&&d.b>0&&2*d.t>=Math.min(d.a,d.b);
-  return['sqtube','rdtube','dom'].includes(id)&&d.a>0&&2*d.t>=d.a};
+  return['sqtube','rdtube','dom','pipe'].includes(id)&&d.a>0&&2*d.t>=d.a};
 function matInfo(){const sh=shapeOf(),d=bs.mat;
   if(sh.custom){const mt=metalOf(d.metal),t=(d.ctext||'').trim();return{ok:!!t,desc:withMetal(d.metal,sh.name)+(t?' '+t:''),kgPerMM:sh.kgmm||null,metal:'x',picked:!!mt}}
   const ok=!tubeBad()&&sh.dims.every(([k])=>d[k]>0);
@@ -693,16 +709,31 @@ const SH_ICON={sqtube:'<path fill-rule="evenodd" d="M4 4h24v24H4zM8 8v16h16V8z"/
  rdtube:'<path fill-rule="evenodd" d="M16 3a13 13 0 1 0 0 26a13 13 0 1 0 0-26zm0 3.5a9.5 9.5 0 1 1 0 19a9.5 9.5 0 1 1 0-19z"/>',
  dom:'<path fill-rule="evenodd" d="M16 3a13 13 0 1 0 0 26a13 13 0 1 0 0-26zm0 6a7 7 0 1 1 0 14a7 7 0 1 1 0-14z"/>',
  sqbar:'<rect x="6" y="6" width="20" height="20"/>',rdbar:'<circle cx="16" cy="16" r="11"/>',flat:'<rect x="2" y="12" width="28" height="8"/>',
- angle:'<path d="M5 4h5.5v17.5H28V27H5z"/>',channel:'<path d="M6 4h20v5.5H11.5v13H26V28H6z"/>',beam:'<path d="M5 4h22v5H18.5v14H27v5H5v-5h8.5V9H5z"/>',tee:'<path d="M3 4h26v5.5H18.8V28h-5.6V9.5H3z"/>',hex:'<path d="M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z"/>',lumber:'<rect x="10" y="2" width="12" height="28" rx="1"/>',board:'<rect x="2" y="12.5" width="28" height="7" rx="1"/>',
+ angle:'<path d="M5 4h5.5v17.5H28V27H5z"/>',channel:'<path d="M6 4h20v5.5H11.5v13H26V28H6z"/>',beam:'<path d="M5 4h22v5H18.5v14H27v5H5v-5h8.5V9H5z"/>',tee:'<path d="M3 4h26v5.5H18.8V28h-5.6V9.5H3z"/>',hex:'<path d="M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z"/>',hexbar:'<path d="M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z"/>',pipe:'<path fill-rule="evenodd" d="M16 3a13 13 0 1 0 0 26a13 13 0 1 0 0-26zm0 4.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17z"/>',lumber:'<rect x="10" y="2" width="12" height="28" rx="1"/>',board:'<rect x="2" y="12.5" width="28" height="7" rx="1"/>',
  wsq:'<rect x="6" y="6" width="20" height="20" rx="1"/>',dowel:'<circle cx="16" cy="16" r="11"/>'};
 const SH_SHORT={rectube:'Rect tube',dom:'DOM tube',lumber:'Lumber',wsq:'Square'};
 const custIcon=n=>{n=String(n).toLowerCase();return/chan|\bc\b|^c[ -]?\d/.test(n)?'channel':/beam|\bi\b|\bw\d|wide|h-?beam|ibeam/.test(n)?'beam':/\btee\b|t-?bar|\bt\b/.test(n)?'tee':/hex/.test(n)?'hex':/pipe|tube/.test(n)?'rdtube':/flat|strap/.test(n)?'flat':/angle/.test(n)?'angle':''};
 const shIcon=id=>`<svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">${SH_ICON[id]||'<rect x="5" y="5" width="22" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 3"/>'}</svg>`;
+// Main-page shapes vs the full library (1.10.0, Manuel: every shape in a library, only daily ones on the main page, user adds/removes)
+const SH_DEF=WOOD?['lumber','board','wsq','dowel']:['sqtube','rectube','rdtube','dom','sqbar','rdbar','flat','angle','channel'];
+let shFav=load('cc.shapeFav',null);if(!Array.isArray(shFav)){shFav=SH_DEF.concat(myShapes.map(c=>c.id));store('cc.shapeFav',shFav)}
+let shLibOpen=false;
+const shTile=(x,extra='')=>{const c=!!x.custom,nm=c?esc(x.name):(SH_SHORT[x.id]||x.name);
+  return`<button class="shp" data-s="${esc(x.id)}" aria-pressed="${x.id===bs.mat.shape}" title="${esc(x.name)}">${shIcon(c?custIcon(x.name):x.id)}<span>${nm}</span></button>${extra}`};
+const PLUS_ICON='<svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><path d="M16 6v20M6 16h20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+const GRID_ICON='<svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><path d="M5 5h9v9H5zM18 5h9v9h-9zM5 18h9v9H5zM18 18h9v9h-9z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
+function shDraw(){const all=allShapes(),byId=Object.fromEntries(all.map(x=>[x.id,x]));
+  const main=shFav.map(id=>byId[id]).filter(Boolean);if(!main.some(x=>x.id===bs.mat.shape)&&byId[bs.mat.shape])main.push(byId[bs.mat.shape]);
+  $('#m-shape').innerHTML=main.map(x=>shTile(x)).join('')+`<button class="shp shp-add" data-smore="1" aria-expanded="${shLibOpen}">${GRID_ICON}<span>${shLibOpen?'Hide shapes':'More shapes'}</span></button>`;
+  const L=$('#sh-lib');L.hidden=!shLibOpen;if(!shLibOpen)return;
+  const pin=x=>{const on=shFav.includes(x.id);return`<button class="shp-pin" data-spin="${esc(x.id)}" aria-pressed="${on}" title="${on?'Remove from main page':'Show on main page'}" aria-label="${on?'Remove '+esc(x.name)+' from main page':'Show '+esc(x.name)+' on main page'}">${on?'★':'☆'}</button>`};
+  L.innerHTML=`<p class="note" style="margin:0 0 10px">Tap a shape to use it. Tap <b>☆</b> to keep it on the main page, <b>★</b> to take it off.</p>
+    <div class="shapes">${SHAPES.map(x=>`<span class="shp-c">${shTile(x,pin(x))}</span>`).join('')}
+    ${myShapes.map(c=>{const x=custShape(c);return`<span class="shp-c">${shTile(x,pin(x))}<button class="shp-x" data-sdel="${esc(c.id)}" aria-label="Delete ${esc(c.name)}">×</button></span>`}).join('')}
+    <button class="shp shp-add" data-sadd="1">${PLUS_ICON}<span>New custom shape</span></button></div>`}
 function mDraw(){
   $('#m-metal').innerHTML=metalHTML(bs.mat.metal);
-  $('#m-shape').innerHTML=SHAPES.map(x=>`<button class="shp" data-s="${x.id}" aria-pressed="${x.id===bs.mat.shape}" title="${x.name}">${shIcon(x.id)}<span>${SH_SHORT[x.id]||x.name}</span></button>`).join('')
-    +myShapes.map(c=>`<span class="shp-c"><button class="shp" data-s="${esc(c.id)}" aria-pressed="${c.id===bs.mat.shape}" title="${esc(c.name)}">${shIcon(custIcon(c.name))}<span>${esc(c.name)}</span></button><button class="shp-x" data-sdel="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join('')
-    +'<button class="shp shp-add" data-sadd="1"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M16 6v20M6 16h20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>Custom</span></button>';
+  shDraw();
   // Lumber: one list of nominal sizes (2x4, 3x6...) that fills thickness and width
   const nomSel=shapeOf().id==='lumber'?`<div style="grid-column:1/-1"><label for="m-nom">Nominal size</label><select class="std" id="m-nom" aria-label="Nominal lumber size"><option value="">Pick size</option>${NOM_T.flatMap(([ta,tn])=>NOM_W.filter(([wa])=>wa>=ta).map(([wa,wn])=>{const on=Math.abs(bs.mat.t-ta*IN)<.5&&Math.abs(bs.mat.a-wa*IN)<.5;return`<option value="${ta},${wa}"${on?' selected':''}>${tn}×${wn}</option>`})).join('')}</select></div>`:'';
   if(shapeOf().custom){$('#m-dims').innerHTML=`<div style="grid-column:1/-1"><label for="m-ctext">Size</label><input type="text" id="m-ctext" autocomplete="off" placeholder="e.g. C4 × 5.4, 1″ hex" value="${esc(bs.mat.ctext||'')}"></div>`;$('#m-note').value=bs.mat.note||'';mWt();return}
@@ -731,12 +762,16 @@ let shDelArm='',shDelT=0;
 $('#m-dims').addEventListener('input',e=>{if(e.target.id!=='m-ctext')return;bs.mat.ctext=e.target.value;bSave();mWt();bChanged()});
 $('#sh-cust-save').onclick=()=>{const n=$('#sh-cust-n').value.trim();if(!n){toast('Type a name first');return}
   const wt=$('#sh-cust-w').value.trim(),wv=wt?parse(wt):0;if(wt&&!(wv>0)){toast('Weight must be a number, or leave it empty');return}
-  const id='cs:'+n.toLowerCase();myShapes=myShapes.filter(c=>c.id!==id);myShapes.push({id,name:n,kgmm:wv>0?(unit==='in'?wv/2.20462/304.8:wv/1000):0});store('cc.myShapes',myShapes);
+  const id='cs:'+n.toLowerCase();myShapes=myShapes.filter(c=>c.id!==id);myShapes.push({id,name:n,kgmm:wv>0?(unit==='in'?wv/2.20462/304.8:wv/1000):0});store('cc.myShapes',myShapes);if(!shFav.includes(id)){shFav.push(id);store('cc.shapeFav',shFav)}
   bs.mat.shape=id;bs.mat.note='';bSave();$('#sh-cust-n').value='';$('#sh-cust-w').value='';$('#sh-cust').hidden=true;mDraw();bRender();toast('Saved '+n)};
-$('#m-shape').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+function shClick(e){const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.smore){shLibOpen=!shLibOpen;shDraw();return}
+  if(b.dataset.spin){const id=b.dataset.spin;shFav=shFav.includes(id)?shFav.filter(x=>x!==id):shFav.concat(id);store('cc.shapeFav',shFav);shDraw();toast(shFav.includes(id)?'Added to the main page':'Taken off the main page');return}
   if(b.dataset.sadd){const f=$('#sh-cust');f.hidden=!f.hidden;$('#sh-cust-w').placeholder=unit==='in'?'Weight lb/ft (optional)':'Weight kg/m (optional)';if(!f.hidden)$('#sh-cust-n').focus();return}
-  if(b.dataset.sdel){const id=b.dataset.sdel;if(shDelArm!==id||Date.now()-shDelT>3000){shDelArm=id;shDelT=Date.now();toast('Tap × again to remove it');return}
-    myShapes=myShapes.filter(c=>c.id!==id);store('cc.myShapes',myShapes);if(bs.mat.shape===id){bs.mat.shape=SHAPES[0].id;bSave()}mDraw();bRender();return}if(bs.mat.shape!==b.dataset.s)bs.mat.note='';bs.mat.shape=b.dataset.s;bSave();mDraw();bRender()});
+  if(b.dataset.sdel){const id=b.dataset.sdel;if(shDelArm!==id||Date.now()-shDelT>3000){shDelArm=id;shDelT=Date.now();toast('Tap × again to delete it');return}
+    myShapes=myShapes.filter(c=>c.id!==id);store('cc.myShapes',myShapes);shFav=shFav.filter(x=>x!==id);store('cc.shapeFav',shFav);if(bs.mat.shape===id){bs.mat.shape=shFav[0]||SHAPES[0].id;bSave()}mDraw();bRender();return}
+  if(!b.dataset.s)return;if(bs.mat.shape!==b.dataset.s)bs.mat.note='';bs.mat.shape=b.dataset.s;bSave();if(e.currentTarget.id==='sh-lib')shLibOpen=false;mDraw();bRender()}
+$('#m-shape').addEventListener('click',shClick);$('#sh-lib').addEventListener('click',shClick);
 $('#m-dims').addEventListener('change',e=>{if(e.target.id!=='m-nom'||!e.target.value)return;const[t,a]=e.target.value.split(',').map(Number);
   bs.mat.t=t*IN;bs.mat.a=a*IN;bSave();mDraw();bRender()});
 $('#m-dims').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=k==='t'?readWall(e.target.value):readMM(e.target.value);bs.mat[k]=v>0?v:'';
