@@ -423,6 +423,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <button class="au-pri" id="auth-send">Email me a sign-in code</button></div>
       <div id="auth-s2" hidden><p class="au-sent" id="auth-sent"></p><label for="auth-code">6-digit code</label><input type="text" id="auth-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
         <button class="au-pri" id="auth-verify">Sign in</button><button class="au-link" id="auth-back">Use a different email</button></div>
+      <button class="au-link" id="auth-cancel" hidden>Not now</button>
       <p class="au-err" id="auth-err" role="alert" hidden></p>
       <div class="au-foot"><a href="#" id="auth-key">I have a license key</a><span>·</span><a href="https://cutpilotpro.com/help/" target="_blank" rel="noopener">Help</a><span>·</span><a href="https://cutpilotpro.com/privacy/" target="_blank" rel="noopener">Privacy</a></div>
       <p class="au-fine">We only use your email to sign you in and send license info. No spam.</p>
@@ -1352,11 +1353,12 @@ async function licCheck(key,recheck){key=String(key||'').trim();if(!key)return{o
     return{ok:true,name:p.n||'',kind:p.k||'full',exp:p.x||0,src:'cp'}}catch(e){return{ok:false,msg:'This browser cannot check keys. Use the PC program.'}}}
 function licPaint(){const el=$('#lic-status');if(!el)return;
   el.innerHTML=(lic?`Unlocked${lic.name?' · '+esc(lic.name):''}`:needSignIn()?`Not signed in`:trialLeft()>0?`Trial: ${trialLeft()} day${trialLeft()>1?'s':''} left · <a href="#" id="lic-open">Enter key</a>`:`Locked · <a href="#" id="lic-open">Enter key</a>`)
-    +(auth?`<br>${esc(auth.account.email)} · <a href="#" id="auth-out">Sign out</a>`:'');
+    +(auth?`<br>${esc(auth.account.email)} · <a href="#" id="auth-out">Sign out</a>`:lic&&authOn()?` · <a href="#" id="auth-in">Sign in</a>`:'');
+  const si=$('#auth-in');if(si)si.onclick=e=>{e.preventDefault();authShow(true,true)}
   const a=$('#lic-open');if(a)a.onclick=e=>{e.preventDefault();licAsk()}
   const o=$('#auth-out');if(o)o.onclick=e=>{e.preventDefault();authSignOut()}}
 function licAsk(why){$('#lic-why').textContent=why||'Enter your CutPilot license key.';$('#lic-cancel').hidden=!canFull();$('#lic-err').hidden=true;$('#lic-box').hidden=false;$('#lic-key').focus()}
-function lockCheck(){authShow(needSignIn());if(needSignIn()){document.body.classList.add('locked');$('#lic-box').hidden=true;return}const L=!canFull();document.body.classList.toggle('locked',L);$('#lic-box').style.background=L?'var(--bg)':'rgba(0,0,0,.45)';
+function lockCheck(){if(!authOpt)authShow(needSignIn());if(needSignIn()){document.body.classList.add('locked');$('#lic-box').hidden=true;return}const L=!canFull();document.body.classList.toggle('locked',L);$('#lic-box').style.background=L?'var(--bg)':'rgba(0,0,0,.45)';
   if(L)licAsk('Your 14-day trial has ended. Enter a license key to keep using CutPilot.');else if($('#lic-cancel').hidden)$('#lic-box').hidden=true}
 $('#lic-cancel').onclick=()=>{if(canFull())$('#lic-box').hidden=true};
 $('#lic-go').onclick=async()=>{const b=$('#lic-go');b.disabled=true;b.textContent='Checking…';
@@ -1367,9 +1369,11 @@ $('#lic-go').onclick=async()=>{const b=$('#lic-go');b.disabled=true;b.textConten
 // check a saved key again at start (a copied or edited key stops working)
 if(lic)licCheck(lic.key,true).then(r=>{if(!r.ok||(lic.exp&&lic.exp*1000<Date.now())){lic=null;store('cc.license',null);licPaint();lockCheck();bRender();sCalc()}}).catch(()=>{});
 function authErr(m){const e=$('#auth-err');e.textContent=m||'';e.hidden=!m}
-function authShow(on){const B=$('#auth-box');if(on===!B.hidden)return;B.hidden=!on;if(on){authErr('');authGoogle();setTimeout(()=>$('#auth-email').focus(),50)}}
+let authOpt=false;const AUTH_WHY=$('#auth-why').innerHTML;
+function authShow(on,opt){const B=$('#auth-box');authOpt=!!(on&&opt);$('#auth-cancel').hidden=!authOpt;$('#auth-why').innerHTML=authOpt?'Sign in so your license goes with you to any computer or phone.':AUTH_WHY;if(on===!B.hidden)return;B.hidden=!on;if(on){authErr('');authGoogle();setTimeout(()=>$('#auth-email').focus(),50)}}
+$('#auth-cancel').onclick=()=>{authShow(false)};
 function authDone(r){if(!r||!r.token){authErr(r&&r.error||'Could not sign in. Check the internet connection.');return false}
-  auth={token:r.token,account:r.account};store('cc.auth',auth);$('#auth-s2').hidden=true;$('#auth-s1').hidden=false;$('#auth-code').value='';
+  authOpt=false;auth={token:r.token,account:r.account};store('cc.auth',auth);$('#auth-s2').hidden=true;$('#auth-s1').hidden=false;$('#auth-code').value='';
   licPaint();lockCheck();bRender();sCalc();route();toast('Signed in as '+r.account.email);return true}
 async function authSignOut(){const t=auth&&auth.token;auth=null;store('cc.auth',null);licPaint();lockCheck();if(t)authApi('logout',{token:t}).catch(()=>{})}
 $('#auth-send').onclick=async()=>{const b=$('#auth-send'),em=$('#auth-email').value.trim();authErr('');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return authErr('Please enter a valid email address.');
