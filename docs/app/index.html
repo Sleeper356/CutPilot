@@ -590,6 +590,7 @@ const STD={in:{
   flatT:[.125,.1875,.25,.3125,.375,.5,.625,.75,1],
   angle:[.75,1,1.25,1.5,1.75,2,2.5,3,3.5,4,5,6,8],
   angleT:[.125,.1875,.25,.3125,.375,.5,.625,.75],
+  chanH:[2,3,4,5,6,7,8,9,10,12,15],chanB:[1,1.25,1.5,1.75,2,2.25,2.5,3,3.5,4],chanT:[.125,.1875,.25,.3125,.375,.5],
   wall:[[.049,'18 ga'],[.065,'16 ga'],[.083,'14 ga'],[.095,'13 ga'],[.109,'12 ga'],[.120,'11 ga'],[.134,'10 ga'],[.156,''],[.188,'3/16'],[.25,'1/4'],[.3125,'5/16'],[.375,'3/8'],[.5,'1/2']],
   domWall:[[.049,''],[.065,''],[.083,''],[.095,''],[.12,''],[.134,''],[.156,''],[.188,''],[.219,''],[.25,''],[.281,''],[.313,''],[.375,''],[.438,''],[.5,''],[.625,''],[.75,'']],
   sheet:[[.0239,'24 ga'],[.0299,'22 ga'],[.0359,'20 ga'],[.0478,'18 ga'],[.0598,'16 ga'],[.0747,'14 ga'],[.1046,'12 ga'],[.1196,'11 ga'],[.1345,'10 ga'],[.1875,'3/16'],[.25,'1/4'],[.3125,'5/16'],[.375,'3/8'],[.5,'1/2'],[.625,'5/8'],[.75,'3/4'],[1,'1'],[1.25,'1 1/4'],[1.5,'1 1/2'],[2,'2']],
@@ -604,6 +605,7 @@ const STD={in:{
   flatT:[3,4,5,6,8,10,12,15,20,25],
   angle:[20,25,30,35,40,45,50,60,70,80,90,100,120,150,200],
   angleT:[3,4,5,6,7,8,10,12,15],
+  chanH:[50,65,80,100,120,140,160,180,200,250,300],chanB:[25,30,35,40,45,50,55,60,65,70,75,80,90],chanT:[3,4,5,6,7,8,10,12],
   wall:[[1,''],[1.2,''],[1.5,''],[2,''],[2.5,''],[3,''],[4,''],[5,''],[6,''],[6.3,''],[8,''],[10,''],[12.5,'']],
   domWall:[[1,''],[1.5,''],[2,''],[2.5,''],[3,''],[3.5,''],[4,''],[5,''],[6,''],[8,''],[10,'']],
   sheet:[[0.5,''],[0.8,''],[1,''],[1.2,''],[1.5,''],[2,''],[2.5,''],[3,''],[4,''],[5,''],[6,''],[8,''],[10,''],[12,''],[15,''],[20,''],[25,'']],
@@ -654,6 +656,7 @@ const SHAPES=[
  {id:'rdbar',name:'Round bar',dims:[['a','Diameter','rdbar']],area:d=>Math.PI/4*d.a**2,desc:d=>`${f(d.a)} dia.`},
  {id:'flat',name:'Flat bar',dims:[['a','Width','flatW'],['t','Thickness','flatT']],area:d=>d.a*d.t,desc:d=>`${f(d.a)} × ${f(d.t)}`},
  {id:'angle',name:'Angle',dims:[['a','Leg 1','angle'],['b','Leg 2','angle'],['t','Thickness','angleT']],area:d=>d.t*(d.a+d.b-d.t),desc:d=>`${f(d.a)} × ${f(d.b)} × ${f(d.t)}`},
+ {id:'channel',name:'Channel',dims:[['a','Height','chanH'],['b','Flange','chanB'],['t','Thickness','chanT']],area:d=>d.t*(d.a+2*Math.max(0,d.b-d.t)),desc:d=>`${f(d.a)} × ${f(d.b)} × ${f(d.t)}`},
 ];
 const f=mm=>fmtMM(mm);
 // Wood: nominal lumber names when the actual size matches (2x4 = 1 1/2 x 3 1/2)
@@ -690,14 +693,15 @@ const SH_ICON={sqtube:'<path fill-rule="evenodd" d="M4 4h24v24H4zM8 8v16h16V8z"/
  rdtube:'<path fill-rule="evenodd" d="M16 3a13 13 0 1 0 0 26a13 13 0 1 0 0-26zm0 3.5a9.5 9.5 0 1 1 0 19a9.5 9.5 0 1 1 0-19z"/>',
  dom:'<path fill-rule="evenodd" d="M16 3a13 13 0 1 0 0 26a13 13 0 1 0 0-26zm0 6a7 7 0 1 1 0 14a7 7 0 1 1 0-14z"/>',
  sqbar:'<rect x="6" y="6" width="20" height="20"/>',rdbar:'<circle cx="16" cy="16" r="11"/>',flat:'<rect x="2" y="12" width="28" height="8"/>',
- angle:'<path d="M5 4h5.5v17.5H28V27H5z"/>',lumber:'<rect x="10" y="2" width="12" height="28" rx="1"/>',board:'<rect x="2" y="12.5" width="28" height="7" rx="1"/>',
+ angle:'<path d="M5 4h5.5v17.5H28V27H5z"/>',channel:'<path d="M6 4h20v5.5H11.5v13H26V28H6z"/>',beam:'<path d="M5 4h22v5H18.5v14H27v5H5v-5h8.5V9H5z"/>',tee:'<path d="M3 4h26v5.5H18.8V28h-5.6V9.5H3z"/>',hex:'<path d="M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z"/>',lumber:'<rect x="10" y="2" width="12" height="28" rx="1"/>',board:'<rect x="2" y="12.5" width="28" height="7" rx="1"/>',
  wsq:'<rect x="6" y="6" width="20" height="20" rx="1"/>',dowel:'<circle cx="16" cy="16" r="11"/>'};
 const SH_SHORT={rectube:'Rect tube',dom:'DOM tube',lumber:'Lumber',wsq:'Square'};
+const custIcon=n=>{n=String(n).toLowerCase();return/chan|\bc\b|^c[ -]?\d/.test(n)?'channel':/beam|\bi\b|\bw\d|wide|h-?beam|ibeam/.test(n)?'beam':/\btee\b|t-?bar|\bt\b/.test(n)?'tee':/hex/.test(n)?'hex':/pipe|tube/.test(n)?'rdtube':/flat|strap/.test(n)?'flat':/angle/.test(n)?'angle':''};
 const shIcon=id=>`<svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">${SH_ICON[id]||'<rect x="5" y="5" width="22" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 3"/>'}</svg>`;
 function mDraw(){
   $('#m-metal').innerHTML=metalHTML(bs.mat.metal);
   $('#m-shape').innerHTML=SHAPES.map(x=>`<button class="shp" data-s="${x.id}" aria-pressed="${x.id===bs.mat.shape}" title="${x.name}">${shIcon(x.id)}<span>${SH_SHORT[x.id]||x.name}</span></button>`).join('')
-    +myShapes.map(c=>`<span class="shp-c"><button class="shp" data-s="${esc(c.id)}" aria-pressed="${c.id===bs.mat.shape}" title="${esc(c.name)}">${shIcon('')}<span>${esc(c.name)}</span></button><button class="shp-x" data-sdel="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join('')
+    +myShapes.map(c=>`<span class="shp-c"><button class="shp" data-s="${esc(c.id)}" aria-pressed="${c.id===bs.mat.shape}" title="${esc(c.name)}">${shIcon(custIcon(c.name))}<span>${esc(c.name)}</span></button><button class="shp-x" data-sdel="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join('')
     +'<button class="shp shp-add" data-sadd="1"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M16 6v20M6 16h20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>Custom</span></button>';
   // Lumber: one list of nominal sizes (2x4, 3x6...) that fills thickness and width
   const nomSel=shapeOf().id==='lumber'?`<div style="grid-column:1/-1"><label for="m-nom">Nominal size</label><select class="std" id="m-nom" aria-label="Nominal lumber size"><option value="">Pick size</option>${NOM_T.flatMap(([ta,tn])=>NOM_W.filter(([wa])=>wa>=ta).map(([wa,wn])=>{const on=Math.abs(bs.mat.t-ta*IN)<.5&&Math.abs(bs.mat.a-wa*IN)<.5;return`<option value="${ta},${wa}"${on?' selected':''}>${tn}×${wn}</option>`})).join('')}</select></div>`:'';
