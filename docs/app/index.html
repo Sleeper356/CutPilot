@@ -166,6 +166,45 @@ nav a[aria-current=page]{color:var(--acc2)}
   .fig{max-height:70vh}
 }
 @media print{nav,header .seg,.inputs .acts,#install{display:none}body{padding:0}}
+
+/* ---- sign-in screen (1.9.7) ---- */
+#auth-box{position:fixed;inset:0;z-index:49;display:grid;grid-template-columns:minmax(320px,44%) 1fr;background:var(--bg);overflow:auto}
+#auth-box[hidden]{display:none}
+.au-side{background:#15181c;color:#eceef0;padding:40px clamp(28px,4vw,64px);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.au-side::after{content:"";position:absolute;right:-120px;top:-120px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(242,92,5,.22),transparent 70%)}
+.au-brand{display:flex;align-items:center;gap:12px;font:700 30px "Barlow Condensed",Barlow,sans-serif;letter-spacing:.3px}
+.au-brand img{width:44px;height:44px;border-radius:10px}
+.au-pitch h2{font:700 clamp(34px,3.6vw,52px)/1.02 "Barlow Condensed",Barlow,sans-serif;margin:0 0 22px;max-width:14ch;text-wrap:balance}
+.au-pitch ul{list-style:none;padding:0;margin:0 0 34px;display:grid;gap:14px;font-size:17px;color:#c9cfd4;max-width:38ch}
+.au-pitch li{display:flex;gap:12px;align-items:flex-start}
+.au-pitch li::before{content:"";flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;background:#f25c05 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.au-bar{display:flex;height:34px;border-radius:4px;overflow:hidden;max-width:440px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.au-bar i{background:linear-gradient(180deg,#dde1e4,#9aa3ab);border-right:1px solid rgba(0,0,0,.3)}
+.au-bar b{width:4px;background:#f25c05}
+.au-bar em{flex:1.4;background:repeating-linear-gradient(-45deg,rgba(242,92,5,.45) 0 6px,transparent 6px 12px)}
+.au-small{color:#8a939b;font-size:14px;margin:0}
+.au-main{display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.au-card{width:100%;max-width:400px}
+.au-card h1{font:700 40px "Barlow Condensed",Barlow,sans-serif;margin:0 0 6px}
+.au-sub{color:var(--mute);margin:0 0 26px;font-size:16px;line-height:1.45}.au-sub b{color:var(--ink)}
+.au-mob{display:none;color:var(--ink);margin-bottom:26px}
+#auth-gbtn{min-height:44px;display:flex;justify-content:center}#auth-gbtn[hidden],.au-gpc[hidden]{display:none}
+.au-gpc{width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:12px;font:600 16px Barlow,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.au-gpc:hover{background:var(--card)}
+.au-or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px;margin:22px 0}
+.au-or::before,.au-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.au-card label{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
+.au-card input{width:100%;box-sizing:border-box;height:48px;font-size:17px;padding:0 14px;border-radius:10px}
+#auth-code{font:600 26px "Barlow Condensed",sans-serif;letter-spacing:10px;text-align:center}
+.au-pri{width:100%;height:50px;margin-top:14px;font:700 17px Barlow,sans-serif;color:#fff;background:#f25c05;border:0;border-radius:10px;cursor:pointer}
+.au-pri:hover{background:#d94f00}.au-pri:disabled{opacity:.6;cursor:default}
+.au-link{display:block;margin:12px auto 0;background:none;border:0;color:var(--acc2);font:600 15px Barlow,sans-serif;cursor:pointer}
+.au-sent{background:var(--card);border-radius:10px;padding:12px 14px;font-size:15px;margin:0 0 16px;line-height:1.45}
+.au-err{color:var(--bad);font-size:15px;margin:12px 0 0}
+.au-foot{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:28px;font-size:15px;color:var(--mute)}
+.au-foot a{color:var(--acc2);text-decoration:none;font-weight:600}.au-foot a:hover{text-decoration:underline}
+.au-fine{text-align:center;color:var(--mute);font-size:13px;margin:12px 0 0}
+@media(max-width:820px){#auth-box{grid-template-columns:1fr}.au-side{display:none}.au-mob{display:flex}.au-main{align-items:flex-start;padding-top:48px}}
 </style>
 </head>
 <body>
@@ -323,18 +362,36 @@ nav a[aria-current=page]{color:var(--acc2)}
   </div>
 </div>
 
-<div id="auth-box" hidden style="position:fixed;inset:0;background:var(--bg);z-index:49;display:flex;align-items:center;justify-content:center;padding:16px">
-  <div class="card" style="max-width:420px;width:100%;background:var(--bg);box-shadow:0 10px 40px rgba(0,0,0,.3)">
-    <h2 style="margin-top:0">Sign in to CutPilot</h2>
-    <p class="note" id="auth-why">Sign in to start your free 14-day trial. No card needed.</p>
-    <div id="auth-g" hidden style="margin:10px 0"><div id="auth-gbtn"></div><button class="btn" id="auth-gpc" hidden style="width:100%">Sign in with Google</button><p class="note" style="text-align:center;margin:10px 0 0">or</p></div>
-    <div id="auth-s1"><label for="auth-email">Email</label><input type="email" id="auth-email" autocomplete="email" placeholder="you@shop.com">
-      <div class="acts" style="margin-top:12px"><button class="btn pri" id="auth-send">Email me a code</button></div></div>
-    <div id="auth-s2" hidden><p class="note" id="auth-sent"></p><label for="auth-code">6-digit code</label><input type="text" id="auth-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
-      <div class="acts" style="margin-top:12px"><button class="btn pri" id="auth-verify">Sign in</button><button class="btn" id="auth-back">Use another email</button></div></div>
-    <p class="err" id="auth-err" hidden></p>
-    <p class="note" style="margin-bottom:0"><a href="#" id="auth-key">Have a license key?</a></p>
-  </div>
+<div id="auth-box" hidden>
+  <aside class="au-side">
+    <div class="au-brand"><img src="icon-192.png" alt=""><span>CutPilot</span></div>
+    <div class="au-pitch">
+      <h2>Cut lists and sheet nests in seconds.</h2>
+      <ul>
+        <li>Bar and tube cutting lists with blade, trim and drop</li>
+        <li>Parts per sheet, round parts, end cut that saves material</li>
+        <li>PDFs for the shop floor and order lists for your buyer</li>
+      </ul>
+      <div class="au-bar" aria-hidden="true"><i style="flex:5"></i><b></b><i style="flex:3"></i><b></b><i style="flex:3"></i><b></b><i style="flex:2"></i><em></em></div>
+    </div>
+    <p class="au-small">For metal and wood shops · cutpilotpro.com</p>
+  </aside>
+  <main class="au-main">
+    <div class="au-card">
+      <div class="au-brand au-mob"><img src="icon-192.png" alt=""><span>CutPilot</span></div>
+      <h1>Sign in</h1>
+      <p class="au-sub" id="auth-why">New here? Signing in starts your <b>free 14-day trial</b>. No card needed.</p>
+      <div id="auth-g" hidden><div id="auth-gbtn"></div><button class="au-gpc" id="auth-gpc" hidden><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continue with Google</span></button>
+        <div class="au-or"><span>or use your email</span></div></div>
+      <div id="auth-s1"><label for="auth-email">Email address</label><input type="email" id="auth-email" autocomplete="email" placeholder="you@yourshop.com">
+        <button class="au-pri" id="auth-send">Email me a sign-in code</button></div>
+      <div id="auth-s2" hidden><p class="au-sent" id="auth-sent"></p><label for="auth-code">6-digit code</label><input type="text" id="auth-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+        <button class="au-pri" id="auth-verify">Sign in</button><button class="au-link" id="auth-back">Use a different email</button></div>
+      <p class="au-err" id="auth-err" role="alert" hidden></p>
+      <div class="au-foot"><a href="#" id="auth-key">I have a license key</a><span>·</span><a href="https://cutpilotpro.com/help/" target="_blank" rel="noopener">Help</a><span>·</span><a href="https://cutpilotpro.com/privacy/" target="_blank" rel="noopener">Privacy</a></div>
+      <p class="au-fine">We only use your email to sign you in and send license info. No spam.</p>
+    </div>
+  </main>
 </div>
 
 <!-- ============ CALCULATOR ============ -->
@@ -1231,9 +1288,9 @@ function authDone(r){if(!r||!r.token){authErr(r&&r.error||'Could not sign in. Ch
   licPaint();lockCheck();bRender();sCalc();route();toast('Signed in as '+r.account.email);return true}
 async function authSignOut(){const t=auth&&auth.token;auth=null;store('cc.auth',null);licPaint();lockCheck();if(t)authApi('logout',{token:t}).catch(()=>{})}
 $('#auth-send').onclick=async()=>{const b=$('#auth-send'),em=$('#auth-email').value.trim();authErr('');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return authErr('Please enter a valid email address.');
-  b.disabled=true;b.textContent='Sending…';let r;try{r=await authApi('start',{email:em})}catch(e){r={error:'Could not reach CutPilot. Check the internet connection.'}}b.disabled=false;b.textContent='Email me a code';
+  b.disabled=true;b.textContent='Sending…';let r;try{r=await authApi('start',{email:em})}catch(e){r={error:'Could not reach CutPilot. Check the internet connection.'}}b.disabled=false;b.textContent='Email me a sign-in code';
   if(!r.ok)return authErr(r.error||'Could not send the code.');
-  $('#auth-sent').textContent=`We emailed a code to ${em}. It works for 10 minutes. Check spam if you don't see it.`;$('#auth-s1').hidden=true;$('#auth-s2').hidden=false;$('#auth-code').focus()};
+  $('#auth-sent').innerHTML=`We sent a 6-digit code to <b>${esc(em)}</b>. It works for 10 minutes. Check your spam folder if you don't see it.`;$('#auth-s1').hidden=true;$('#auth-s2').hidden=false;$('#auth-code').focus()};
 $('#auth-email').onkeydown=e=>{if(e.key==='Enter')$('#auth-send').click()};
 $('#auth-code').onkeydown=e=>{if(e.key==='Enter')$('#auth-verify').click()};
 $('#auth-verify').onclick=async()=>{const b=$('#auth-verify');authErr('');b.disabled=true;b.textContent='Checking…';let r;
@@ -1247,11 +1304,11 @@ function authGoogle(){const cid=authCfg&&authCfg.google;$('#auth-g').hidden=!cid
   if(window.cutcalc&&cutcalc.googleSignIn){$('#auth-gpc').hidden=false;$('#auth-gbtn').hidden=true;return}
   if(!/cutpilotpro\.com$/.test(location.hostname)){$('#auth-g').hidden=true;return}
   const draw=()=>{google.accounts.id.initialize({client_id:cid,callback:async c=>{authErr('');let r;try{r=await authApi('google',{credential:c.credential,trialStart:load('cc.trialStart',Date.now())})}catch(e){r=null}authDone(r)}});
-    google.accounts.id.renderButton($('#auth-gbtn'),{theme:'outline',size:'large',text:'signin_with',width:Math.min(360,$('#auth-gbtn').clientWidth||360)})};
+    google.accounts.id.renderButton($('#auth-gbtn'),{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',logo_alignment:'center',width:Math.min(400,$('#auth-gbtn').clientWidth||400)})};
   if(window.google&&google.accounts)return draw();if(gisLoaded)return;gisLoaded=true;
   const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=draw;document.head.appendChild(sc)}
-$('#auth-gpc').onclick=async()=>{authErr('');const b=$('#auth-gpc');b.disabled=true;b.textContent='Finish in your browser…';
-  let r;try{r=await cutcalc.googleSignIn(load('cc.trialStart',Date.now()))}catch(e){r=null}b.disabled=false;b.textContent='Sign in with Google';authDone(r)};
+$('#auth-gpc').onclick=async()=>{authErr('');const b=$('#auth-gpc'),sp=b.querySelector('span');b.disabled=true;sp.textContent='Finish signing in in your browser…';
+  let r;try{r=await cutcalc.googleSignIn(load('cc.trialStart',Date.now()))}catch(e){r=null}b.disabled=false;sp.textContent='Continue with Google';authDone(r)};
 async function authRefresh(){
   try{const c=await authApi('config',{});if(c&&c.status===200){authCfg={email:!!c.email,google:c.google||''};store('cc.authCfg',authCfg)}}catch(e){}
   if(auth){try{const r=await authApi('me',{token:auth.token,trialStart:load('cc.trialStart',Date.now())});
