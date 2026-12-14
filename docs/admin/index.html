@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · CutPilot</title><meta name="robots" content="noindex,nofollow"><link rel="icon" href="../icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f8,#121416);--card:light-dark(#fff,#1c1f23);--line:light-dark(#e3e6e9,#2b3036);--ink:light-dark(#15181c,#eceef0);--mute:light-dark(#5b636b,#9aa3ab);--acc:#f25c05;--ok:light-dark(#1d7a3a,#5fd38a);--warn:light-dark(#a65b00,#ffb066);--bad:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+nav{display:flex;align-items:center;gap:10px;padding:12px max(3vw,14px);background:#15181c;color:#fff}nav a{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none;font:700 24px "Barlow Condensed",sans-serif}nav img{width:32px;height:32px;border-radius:8px}
+nav .tag{background:var(--acc);border-radius:6px;padding:1px 8px;font:600 13px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+nav .sp{flex:1}nav .me{color:#aab2ba;font-size:14px}nav button{background:none;border:1px solid #444;color:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:14px;cursor:pointer}
+main{max-width:1150px;margin:0 auto;padding:24px max(3vw,14px) 60px}
+h1{font:700 34px/1.1 "Barlow Condensed",sans-serif;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+#login{max-width:420px;margin:60px auto;text-align:center}#login p{color:var(--mute)}
+input,select,button.b{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+button.b{background:var(--acc);border:0;color:#fff;font-weight:600;cursor:pointer;margin-top:8px}button.b:disabled{opacity:.6}
+.or{color:var(--mute);margin:14px 0;font-size:14px}#gbtn{display:flex;justify-content:center;min-height:44px}
+.err{color:var(--bad)}.mute{color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.stat b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif}.stat span{color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{font:600 15px Barlow,sans-serif;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.bar input{max-width:320px}.bar select{width:auto}
+.tw{overflow-x:auto;padding:6px 10px}table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}th{font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;user-select:none}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid currentColor}
+.p-ok{color:var(--ok)}.p-trial{color:var(--warn)}.p-end{color:var(--bad)}.p-mute{color:var(--mute)}
+.msg{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:var(--card)}.msg.new{border-left:4px solid var(--acc)}
+.msg .hd{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}.msg .hd b{font-size:16px}.msg .hd .sp{flex:1}
+.msg pre{white-space:pre-wrap;font:inherit;margin:8px 0 6px}.msg button{font:inherit;font-size:14px;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.msg .meta{font-size:13px;color:var(--mute)}a{color:light-dark(#c24600,#ff8a47)}
+</style></head>
+<body>
+<nav><a href="/"><img src="../icon-192.png" alt="">CutPilot</a><span class="tag">Admin</span><span class="sp"></span><span class="me" id="me"></span><button id="out" hidden>Sign out</button></nav>
+<main>
+<div id="login" class="card" hidden>
+  <h1>Admin sign-in</h1>
+  <p>Only the CutPilot owner can open this page.</p>
+  <div id="gbtn"></div>
+  <div class="or">or get a code by email</div>
+  <div id="step1"><input id="em" type="email" placeholder="Email" autocomplete="email"><button class="b" id="send">Send code</button></div>
+  <div id="step2" hidden><p>Code sent to <b id="em2"></b>.</p><input id="code" inputmode="numeric" placeholder="6-digit code" autocomplete="one-time-code"><button class="b" id="verify">Sign in</button></div>
+  <p class="err" id="lerr"></p>
+</div>
+<div id="dash" hidden>
+  <div class="bar"><h1 style="margin:0;flex:1">Overview</h1><span class="mute" id="upd"></span><button class="b" id="reload" style="width:auto;margin:0">Refresh</button></div>
+  <div class="stats" id="stats"></div>
+  <div class="tabs" id="tabs"><button data-t="cust" class="on">Customers</button><button data-t="msgs">Help messages</button><button data-t="keys">License keys</button><button data-t="subs">Subscriptions</button></div>
+  <section id="t-cust"><div class="bar"><input id="q" placeholder="Search email or name"><select id="f"><option value="">All customers</option><option>Paying</option><option>Trial</option><option>Trial ended</option><option>Canceled</option></select></div><div class="card tw"><table id="ct"></table></div></section>
+  <section id="t-msgs" hidden><div id="ml"></div></section>
+  <section id="t-keys" hidden><div class="card tw"><table id="kt"></table></div><p class="mute">Keys made by hand for friends and shops. They work offline and are not tied to an account.</p></section>
+  <section id="t-subs" hidden><div class="card tw"><table id="st"></table></div><p class="mute">Stripe subscriptions the server has heard about. Test-mode ones are marked “test”.</p></section>
+</div>
+<p class="err" id="derr"></p>
+</main>
+<script>
+// CutPilot admin portal (view-only). Data comes from the cutpilot-help Worker /admin/* routes, which only answer for emails in ADMIN_EMAILS.
+const API='https://cutpilot-help.manuelmichealmmm.workers.dev/',TRIAL=14*864e5,$=id=>document.getElementById(id);
+const post=(p,b)=>fetch(API+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>({}));j._s=r.status;return j});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=t=>t?new Date(t).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'–';
+const when=t=>t?new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'–';
+let tok=localStorage.getItem('cpAdmin')||'',D=null,sortK='created',sortDir=-1;
+function forget(){tok='';localStorage.removeItem('cpAdmin')}
+function showLogin(msg){$('dash').hidden=true;$('login').hidden=false;$('out').hidden=true;$('me').textContent='';$('lerr').textContent=msg||'';
+  $('step1').hidden=false;$('step2').hidden=true;
+  post('auth/config',{}).then(c=>{if(!c.google)return;if(window.google)return drawG(c.google);const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>drawG(c.google);document.head.appendChild(s)}).catch(()=>{})}
+function drawG(id){google.accounts.id.initialize({client_id:id,callback:async c=>{const r=await post('auth/google',{credential:c.credential}).catch(()=>({error:'Could not reach the server.'}));if(r.token)signedIn(r.token);else $('lerr').textContent=r.error||'Google sign-in failed.'}});
+  google.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',text:'signin_with'})}
+$('send').onclick=async()=>{const e=$('em').value.trim();$('send').disabled=true;$('lerr').textContent='';const r=await post('auth/start',{email:e}).catch(()=>({error:'Could not reach the server.'}));$('send').disabled=false;
+  if(!r.ok)return $('lerr').textContent=r.error||'Could not send the code.';$('em2').textContent=e;$('step1').hidden=true;$('step2').hidden=false;$('code').focus()};
+$('verify').onclick=async()=>{$('verify').disabled=true;const r=await post('auth/verify',{email:$('em').value.trim(),code:$('code').value}).catch(()=>({error:'Could not reach the server.'}));$('verify').disabled=false;
+  if(r.token)signedIn(r.token);else $('lerr').textContent=r.error||'That did not work.'};
+$('code').onkeydown=e=>{if(e.key==='Enter')$('verify').click()};$('em').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
+function signedIn(t){tok=t;localStorage.setItem('cpAdmin',t);load()}
+$('out').onclick=async()=>{await post('auth/logout',{token:tok}).catch(()=>{});forget();showLogin()};
+$('reload').onclick=()=>load();
+async function load(){if(!tok)return showLogin();$('derr').textContent='';$('reload').disabled=true;
+  let r;try{r=await post('admin/data',{token:tok})}catch(e){$('reload').disabled=false;return $('derr').textContent='Could not reach the server. Check the internet connection.'}
+  $('reload').disabled=false;
+  if(r._s===401){forget();return showLogin()}
+  if(r._s===403){post('auth/logout',{token:tok}).catch(()=>{});forget();return showLogin(`${r.email||'This account'} is not allowed in the admin portal.`)}
+  if(r.error)return $('derr').textContent=r.error;
+  D=r;$('login').hidden=true;$('dash').hidden=false;$('out').hidden=false;$('me').textContent=r.me;$('upd').textContent='Updated '+when(r.now);render()}
+function status(a,now){const L=a.license,pl=L&&L.plan==='shop'?'Shop':'Full';
+  if(L&&L.ok&&(L.until||0)+3*864e5>now)return{k:'Paying',t:pl+(L.test?' (test)':''),c:'p-ok',sub:(L.ending?'ends ':'renews ')+day(L.until)};
+  if(L&&L.src==='stripe')return{k:'Canceled',t:'Canceled',c:'p-mute',sub:'was '+pl};
+  const left=Math.ceil(((a.trialStart||0)+TRIAL-now)/864e5);
+  return left>0?{k:'Trial',t:'Trial',c:'p-trial',sub:left+' day'+(left>1?'s':'')+' left'}:{k:'Trial ended',t:'Trial ended',c:'p-end',sub:'ended '+day((a.trialStart||0)+TRIAL)}}
+function render(){const now=D.now,A=D.accounts.map(a=>({...a,st:status(a,now)}));
+  const n=k=>A.filter(a=>a.st.k===k).length,newM=D.messages.filter(m=>m.status==='new').length,wk=A.filter(a=>now-(a.created||0)<7*864e5).length;
+  const S=[[A.length,'Accounts'],[wk,'New this week'],[n('Trial'),'On trial'],[n('Trial ended'),'Trial ended'],[n('Paying'),'Paying'],[newM,'New help messages'],[D.keys.length,'Hand-made keys'],[D.trials.pc+D.trials.web,`Trials by device (${D.trials.pc} PC, ${D.trials.web} web)`]];
+  $('stats').innerHTML=S.map(([v,l])=>`<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+  $('tabs').querySelector('[data-t=msgs]').textContent='Help messages'+(newM?` (${newM} new)`:'');
+  const q=$('q').value.trim().toLowerCase(),f=$('f').value;
+  const R=A.filter(a=>(!q||(a.email+' '+a.name).toLowerCase().includes(q))&&(!f||a.st.k===f));
+  const val=a=>sortK==='status'?a.st.k:a[sortK]??'';R.sort((x,y)=>{const a=val(x),b=val(y);return(a>b?1:a<b?-1:0)*sortDir});
+  const H=[['email','Email'],['name','Name'],['status','Status'],['created','Joined'],['lastLogin','Last sign-in'],['trialStart','Trial started']];
+  $('ct').innerHTML='<tr>'+H.map(([k,l])=>`<th data-k="${k}">${l}${sortK===k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>'+
+    (R.map(a=>`<tr><td>${esc(a.email)}</td><td>${esc(a.name)||'<span class=mute>–</span>'}</td><td><span class="pill ${a.st.c}">${esc(a.st.t)}</span> <span class="mute">${esc(a.st.sub)}</span></td><td>${day(a.created)}</td><td>${when(a.lastLogin)}</td><td>${day(a.trialStart)}</td></tr>`).join('')||`<tr><td colspan=6 class=mute>No accounts${q||f?' match':' yet'}.</td></tr>`);
+  $('ct').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortK===k)sortDir=-sortDir;else{sortK=k;sortDir=k==='email'||k==='name'?1:-1}render()});
+  $('ml').innerHTML=D.messages.map((m,i)=>`<div class="msg ${m.status==='new'?'new':''}"><div class="hd"><b>${esc(m.kind||'Message')}</b><span>${esc(m.name)} &lt;<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>&gt;</span><span class="sp"></span><span class="meta">${when(m.time)}</span></div>
+    <pre>${esc(m.message)}</pre><div class="hd"><span class="meta">${esc(m.where?'From: '+m.where:'')}</span><span class="sp"></span><button data-i="${i}">${m.status==='new'?'Mark as seen':'Mark as new'}</button></div></div>`).join('')||'<p class="mute">No help messages yet.</p>';
+  $('ml').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const m=D.messages[+b.dataset.i],st=m.status==='new'?'seen':'new';b.disabled=true;
+    const r=await post('admin/msg',{token:tok,key:m.key,status:st}).catch(()=>({}));if(r.ok){m.status=st;render()}else{b.disabled=false;$('derr').textContent=r.error||'Could not save.'}});
+  $('kt').innerHTML='<tr><th>Name</th><th>Plan</th><th>Expires</th><th>Made</th><th>Key ends with</th></tr>'+(D.keys.map(k=>`<tr><td>${esc(k.name)}</td><td>${esc(k.kind)}</td><td>${esc(k.expires)}</td><td>${esc(k.made)}</td><td><code>…${esc(k.tail)}</code></td></tr>`).join('')||'<tr><td colspan=5 class=mute>No keys listed.</td></tr>');
+  $('st').innerHTML='<tr><th>Email</th><th>Plan</th><th>Status</th><th>Paid until</th><th>Mode</th></tr>'+(D.subs.map(s=>`<tr><td>${esc(s.email)}</td><td>${esc(s.plan)}</td><td>${esc(s.status)}${s.ending?' (ending)':''}</td><td>${day(s.until)}</td><td>${s.test?'test':'live'}</td></tr>`).join('')||'<tr><td colspan=5 class=mute>No subscriptions yet.</td></tr>')}
+$('q').oninput=()=>D&&render();$('f').onchange=()=>D&&render();
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['cust','msgs','keys','subs'].forEach(x=>$('t-'+x).hidden=x!==t)};
+load();
+</script>
+</body></html>
