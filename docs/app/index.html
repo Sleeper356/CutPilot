@@ -61,6 +61,11 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .part input:first-child{text-align:center;padding:8px 4px}
 .ph{font-size:13px;color:var(--mute)}
 .spart{display:grid;grid-template-columns:40px 40px minmax(0,1fr) minmax(0,1fr) 54px 36px;gap:6px;align-items:center;margin-bottom:8px}
+.sdrop{border:2px dashed var(--line);border-radius:12px;padding:14px 12px;text-align:center;color:var(--mute);margin:4px 0 10px;cursor:pointer;transition:border-color .15s,background .15s}
+.sdrop b{color:var(--ink)}.sdrop.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}.sdrop:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.spart .fname{grid-column:3/5;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.2}.spart .fname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.spart .fname span{color:var(--mute);font-size:13px}
+.spart .fname button{background:none;border:0;padding:0;color:var(--acc2);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;align-self:flex-start}
+.spart .thumb{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;display:block}
 .spart input{min-width:0}.spart .shp{min-height:44px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font-size:18px;cursor:pointer;padding:0}.spart .dash{text-align:center;color:var(--mute)}.spart input:first-child{text-align:center;padding:8px 4px}
 .x{border:0;background:none;color:var(--mute);font-size:24px;min-height:44px;cursor:pointer;border-radius:10px}
 .btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
@@ -345,8 +350,9 @@ nav a[aria-current=page]{color:var(--acc2)}
         </div>
         <div id="s-more"></div>
         <div class="acts" style="margin:4px 0 10px"><button class="btn sm" id="s-more-add">+ Add another part</button></div>
+        <div class="sdrop" id="s-drop" role="button" tabindex="0" aria-label="Add part files: drop DXF files here or choose files"><b>Drop part files here</b><br>DXF flat patterns, or <u>choose files</u><input type="file" id="s-file" accept=".dxf,.step,.stp,.sldprt,.stl,.igs,.iges" multiple hidden></div>
         <label class="tog"><input type="checkbox" id="rotate" checked> Allow rotating parts 90°</label>
-        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight together (for laser, plasma or router); Push to corner keeps the offcut in one clean piece. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square.</p>
+        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight together (for laser, plasma or router); Push to corner keeps the offcut in one clean piece. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square. Dropped DXF parts show their real shape and are nested by the rectangle around them.</p>
       </div>
     </div>
     <div>
@@ -479,6 +485,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 
 <script src="core.js"></script>
 <script src="pdf.js"></script>
+<script src="dxf.js"></script>
 <script>
 {
 /* ================= SHARED ================= */
@@ -913,7 +920,12 @@ function sChips(){
 // More part sizes on one job (Manuel, 2026-12-11). Part A uses the fields above; B, C... are listed here. Lengths in mm.
 const S_COL=['var(--part)','#f6b38a','#9cc3e6','#b9dca0','#e7c86e','#d4a5e0','#f2a0a0','#a8dadc'];
 function sMoreDraw(){if(!Array.isArray(ss.more))ss.more=[];
-  $('#s-more').innerHTML=(ss.more.length?'<div class="spart ph" style="margin-bottom:4px"><span>Tag</span><span>Shape</span><span>Length / Ø</span><span>Width</span><span>Qty</span><span></span></div>':'')+ss.more.map((p,i)=>`<div class="spart">
+  $('#s-more').innerHTML=(ss.more.length?'<div class="spart ph" style="margin-bottom:4px"><span>Tag</span><span>Shape</span><span>Length / Ø</span><span>Width</span><span>Qty</span><span></span></div>':'')+ss.more.map((p,i)=>p.file?`<div class="spart">
+    <input type="text" aria-label="Tag" data-mi="${i}" data-mf="tag" value="${esc(p.tag)}" maxlength="4">
+    ${loopsSVG(p.loops,p.l,p.w,'thumb')}
+    <div class="fname"><b title="${esc(p.name)}">${esc(p.name)}</b><span>${esc(fmtMM(p.l))} × ${esc(fmtMM(p.w))}</span>${p.unitGuessed?`<button data-munit="${i}" title="The file did not say its unit">Read as ${p.unit==='in'?'mm':'inches'}</button>`:''}</div>
+    <input type="text" aria-label="Quantity" data-mi="${i}" data-mf="qty" value="${esc(p.qty)}" inputmode="numeric" autocomplete="off">
+    <button class="x" data-mdel="${i}" aria-label="Remove part ${esc(p.tag)}">×</button></div>`:`<div class="spart">
     <input type="text" aria-label="Tag" data-mi="${i}" data-mf="tag" value="${esc(p.tag)}" maxlength="4">
     <button class="shp" data-mshape="${i}" aria-label="${p.round?'Round part, tap for rectangle':'Rectangle part, tap for round'}" title="${p.round?'Round':'Rectangle'}">${p.round?'○':'▭'}</button>
     <input type="text" aria-label="${p.round?'Diameter':'Length'}" placeholder="${p.round?'Ø':''}" data-mi="${i}" data-mf="l" value="${esc(showMM(p.l))}" inputmode="decimal" autocomplete="off">
@@ -924,10 +936,44 @@ function sMoreDraw(){if(!Array.isArray(ss.more))ss.more=[];
 $('#s-more').addEventListener('input',e=>{const d=e.target.dataset;if(d.mf===undefined)return;const p=ss.more[+d.mi],t=e.target.value;
   if(d.mf==='tag')p.tag=t;else if(d.mf==='qty'){const q=parse(t);p.qty=q>0?Math.floor(q):''}else{const v=readMM(t);p[d.mf]=t.trim()===''?'':v>0?v:NaN}
   store('cc.sheet3',ss);sCalc()});
-$('#s-more').addEventListener('click',e=>{const sh=e.target.closest('[data-mshape]');if(sh){const p=ss.more[+sh.dataset.mshape];p.round=!p.round;store('cc.sheet3',ss);sMoreDraw();sCalc();return}
+$('#s-more').addEventListener('click',e=>{const mu=e.target.closest('[data-munit]');if(mu){const i=+mu.dataset.munit,p=ss.more[i],to=p.unit==='in'?'mm':'in';
+    ss.more[i]={...CutDXF.rescale(p,to==='in'?25.4:1/25.4),unit:to};store('cc.sheet3',ss);sMoreDraw();sCalc();toast('Read as '+(to==='in'?'inches':'mm'));return}
+  const sh=e.target.closest('[data-mshape]');if(sh){const p=ss.more[+sh.dataset.mshape];p.round=!p.round;store('cc.sheet3',ss);sMoreDraw();sCalc();return}
   const b=e.target.closest('[data-mdel]');if(!b)return;ss.more.splice(+b.dataset.mdel,1);store('cc.sheet3',ss);sMoreDraw();sCalc()});
-$('#s-more-add').onclick=()=>{if(!Array.isArray(ss.more))ss.more=[];const used=new Set(['A',...ss.more.map(p=>p.tag)]);let t='B';for(let i=1;i<26;i++){const c=String.fromCharCode(65+i);if(!used.has(c)){t=c;break}}
+$('#s-more-add').onclick=()=>{if(!Array.isArray(ss.more))ss.more=[];const t=sNextTag();
   ss.more.push({tag:t,l:'',w:'',qty:''});store('cc.sheet3',ss);sMoreDraw();$('#s-more .spart:last-child input[data-mf=l]').focus()};
+// Part files dropped on Sheets (Manuel, 2026-12-14). DXF is read here; each file is one part, nested by its box for now.
+function loopsD(loops,X,Y,k){let d='';for(const q of loops||[]){const p=q.p;if(p.length<4)continue;d+='M'+(X+p[0]*k).toFixed(2)+' '+(Y+p[1]*k).toFixed(2);for(let i=2;i<p.length;i+=2)d+='L'+(X+p[i]*k).toFixed(2)+' '+(Y+p[i+1]*k).toFixed(2);if(q.c)d+='Z'}return d}
+function loopsSVG(loops,l,w,cls){const s=34/Math.max(l,w,1e-9),X=(40-l*s)/2,Y=(40-w*s)/2;
+  return`<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true"><path d="${loopsD(loops,X,Y,s)}" fill="var(--part)" fill-rule="evenodd" stroke="var(--ink)" stroke-width="1"/></svg>`}
+function sNextTag(){const used=new Set(['A',...ss.more.map(p=>p.tag)]);for(let i=1;i<26;i++){const c=String.fromCharCode(65+i);if(!used.has(c))return c}
+  for(let i=1;i<99;i++)if(!used.has('P'+i))return'P'+i;return'?'}
+const S_FLAT=' In your CAD program, export the flat pattern as DXF and drop that file here.';
+const S_NOFILE={sldprt:'SolidWorks part files can only be opened by SolidWorks. In SolidWorks right-click the flat pattern, pick Export to DXF / DWG, and drop the DXF here.',
+  step:'STEP 3D models are not supported yet.'+S_FLAT,stp:'STEP 3D models are not supported yet.'+S_FLAT,
+  stl:'STL is a 3D mesh and can\'t be nested.'+S_FLAT,igs:'IGES is not supported yet.'+S_FLAT,iges:'IGES is not supported yet.'+S_FLAT,
+  dwg:'DWG is a closed AutoCAD format. Save it as DXF and drop that file here.'};
+async function sAddFiles(files){if(!Array.isArray(ss.more))ss.more=[];const bad=[];let added=0;
+  for(const f of files){const ext=(f.name.split('.').pop()||'').toLowerCase(),name=f.name.replace(/\.[^.]+$/,'');
+    if(ext!=='dxf'){bad.push(f.name+': '+(S_NOFILE[ext]||'Only DXF files can be read.'+S_FLAT));continue}
+    if(f.size>30e6){bad.push(f.name+': the file is too big (over 30 MB).');continue}
+    try{const P=CutDXF.readDXF(await f.text(),unit);
+      if(!(P.l>0&&P.w>0)){bad.push(f.name+': the part has no size.');continue}
+      ss.more.push({tag:sNextTag(),file:true,name,l:P.l,w:P.w,qty:1,loops:P.loops,area:P.area,unit:P.unit,unitGuessed:P.unitGuessed});added++}
+    catch(e){bad.push(f.name+': '+(e&&e.message||'could not be read.'))}}
+  if(added){store('cc.sheet3',ss);sMoreDraw();sCalc()}
+  $('#s-drop-msg')?.remove();
+  if(bad.length){const p=document.createElement('p');p.className='err';p.id='s-drop-msg';p.textContent=bad.join(' ');$('#s-drop').after(p)}
+  if(added)toast(added===1?'Added 1 part':`Added ${added} parts`)}
+{const dz=$('#s-drop'),fi=$('#s-file');
+  dz.onclick=()=>fi.click();dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}};
+  fi.onchange=()=>{sAddFiles([...fi.files]);fi.value=''};
+  // the whole Sheets page takes drops; anywhere else a dropped file must not open in the window
+  const sv=$('#v-sheets');let n=0;
+  sv.addEventListener('dragenter',e=>{if(e.dataTransfer?.types?.includes('Files')){n++;dz.classList.add('on')}});
+  sv.addEventListener('dragleave',()=>{if(--n<=0){n=0;dz.classList.remove('on')}});
+  sv.addEventListener('drop',e=>{e.preventDefault();n=0;dz.classList.remove('on');const F=[...(e.dataTransfer?.files||[])];if(F.length)sAddFiles(F)});
+  window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault())}
 let sSel=0;
 $('#s-pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sSel=+b.dataset.i;sCalc()});
 // Round parts (Manuel chose both, 2026-12-11): Part A shape switch; diameter is kept in partL.
@@ -986,7 +1032,10 @@ function sDraw(r){
   let cx=0,cy=0;if(parts.length&&nestPos==='center'){const m=+ss.margin||0,x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((ss.sheetL-m-x1)-(x0-m))/2);cy=Math.max(0,((ss.sheetW-m-y1)-(y0-m))/2)}
   parts.forEach((p,i)=>{const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=Math.max(.5,p.l*k),hh=Math.max(.5,p.w*k);
     const fill=r.multi?S_COL[p.c%S_COL.length]:p.rot?'var(--rot)':'var(--part)',op=1;
-    h+=p.round?`<circle cx="${X+w/2}" cy="${Y+hh/2}" r="${Math.max(.5,w/2)}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`:`<rect x="${X}" y="${Y}" width="${w}" height="${hh}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`;
+    const sh=r.multi&&r.shapes&&r.shapes[p.c];
+    if(sh){const it=r.list[p.c],L=CutDXF.placeLoops(sh,it.l,Math.abs(p.l-it.l)>1e-6);
+      h+=`<rect x="${X}" y="${Y}" width="${w}" height="${hh}" fill="none" stroke="var(--ink)" stroke-width=".5" stroke-dasharray="3 2" opacity=".45"/><path d="${loopsD(L,X,Y,k)}" fill="${fill}" fill-rule="evenodd" stroke="var(--ink)" stroke-width=".8"/>`}
+    else h+=p.round?`<circle cx="${X+w/2}" cy="${Y+hh/2}" r="${Math.max(.5,w/2)}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`:`<rect x="${X}" y="${Y}" width="${w}" height="${hh}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`;
     if(r.multi&&w>16&&hh>14)h+=`<text x="${X+w/2}" y="${Y+hh/2+4}" text-anchor="middle" font-size="${Math.min(12,hh*.6)}" fill="#15181c">${esc(p.tag)}</text>`});
   const fs=W<360?11:12;
   const ec=partial&&parts.length?sEndCut(parts):null;
@@ -996,11 +1045,12 @@ function sDraw(r){
   h+=`<text transform="translate(${ox-8},${oy+ss.sheetW*k/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" fill="var(--mute)">${esc(fmtMM(ss.sheetW))}</text>`;
   s.innerHTML=h;
 }
-const sSize=p=>p.round?'Ø '+fmtMM(p.l):fmtMM(p.l)+' × '+fmtMM(p.w);
+const sSize=p=>p.round?'Ø '+fmtMM(p.l):(p.file?p.name+' ':'')+fmtMM(p.l)+' × '+fmtMM(p.w);
 function sMulti(){return Array.isArray(ss.more)&&ss.more.some(sPartOk)}
 let sCache={},sDeepT=0;
 function sCalcMulti(){
-  const list=[{tag:'A',l:ss.partL,w:ss.partW,qty:ss.qty,round:sRound()},...ss.more].filter(sPartOk).map(p=>({tag:String(p.tag||'?'),l:+p.l,w:p.round?+p.l:+p.w,qty:+p.qty,round:!!p.round}));
+  const src=[{tag:'A',l:ss.partL,w:ss.partW,qty:ss.qty,round:sRound()},...ss.more].filter(sPartOk),list=src.map(p=>({tag:String(p.tag||'?'),l:+p.l,w:p.round?+p.l:+p.w,qty:+p.qty,round:!!p.round,...(p.file?{file:true,name:p.name}:{})}));
+  const shapes=src.map(p=>p.file?p.loops:null);
   const total=list.reduce((t,p)=>t+p.qty,0),over=document.body.classList.contains('simple')&&!canFull()&&total>500;
   // quick layout while typing, then a deeper search once typing stops; results are cached per job
   const key=JSON.stringify([ss.sheetL,ss.sheetW,ss.margin,ss.gap,ss.rotate,list]);
@@ -1011,7 +1061,7 @@ function sCalcMulti(){
     sDeepT=setTimeout(()=>{if(sCache.key!==key)return;sCache={key,R:nestMulti({...ss,list,budget:1400}),deep:true};sCalc()},350)}
   const n=R.sheets.length;if(sSel>=n)sSel=0;
   const cur=n?R.sheets[sSel]:{parts:[],usage:0};
-  const r={multi:true,count:R.count,parts:cur.parts,sheets:n||undefined,usageTotal:R.usageTotal||0,list,all:R.sheets};sLast=r;
+  const r={multi:true,count:R.count,parts:cur.parts,sheets:n||undefined,usageTotal:R.usageTotal||0,list,all:R.sheets,shapes};sLast=r;
   const pct=v=>(v*100).toFixed(1)+'%';
   $('#s-count').textContent=R.count;$('#s-count-l').textContent='parts in job';
   $('#s-sheets').textContent=n||'–';$('#s-use').textContent=pct(R.usageTotal||0);
@@ -1139,7 +1189,10 @@ function pdfSheet(d,parts,multi,center,box,partial){
   d.rect(ox,oy,L*k,W*k,{fill:PDFC.sheet,stroke:PDFC.ink,lw:1.2});
   if(m>0)d.rect(ox+m*k,oy+m*k,(L-2*m)*k,(W-2*m)*k,{stroke:'#8a939b',lw:.5,dash:[3,2]});
   for(const p of parts){const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=p.l*k,h=p.w*k,fc=multi?PDF_COL[p.c%PDF_COL.length]:p.rot?PDFC.rot:'#ffffff';
-    if(p.round)d.circle(X+w/2,Y+h/2,w/2,{fill:fc,stroke:PDFC.ink,lw:.5});else d.rect(X,Y,w,h,{fill:fc,stroke:PDFC.ink,lw:.5});
+    const sh=multi&&sLast.shapes&&sLast.shapes[p.c];
+    if(sh){const it=sLast.list[p.c],Lp=CutDXF.placeLoops(sh,it.l,Math.abs(p.l-it.l)>1e-6).map(q=>({c:q.c,p:q.p.map((v,i)=>i%2?Y+v*k:X+v*k)}));
+      d.rect(X,Y,w,h,{stroke:'#9aa3ab',lw:.3,dash:[2,1.5]});d.path(Lp.filter(q=>q.c),{fill:fc,stroke:PDFC.ink,lw:.5});d.path(Lp.filter(q=>!q.c),{stroke:PDFC.ink,lw:.5})}
+    else if(p.round)d.circle(X+w/2,Y+h/2,w/2,{fill:fc,stroke:PDFC.ink,lw:.5});else d.rect(X,Y,w,h,{fill:fc,stroke:PDFC.ink,lw:.5});
     const fs=Math.min(9,h*.5,w*.45);if(multi&&fs>=4)d.text(X+w/2,Y+h/2+fs*.35,p.tag,{size:fs,align:'center'})}
   const ec=partial&&parts.length?sEndCut(parts):null;
   if(ec){const X=ox+ec.x*k,w=L*k-ec.x*k;d.line(X,oy-3,X,oy+W*k+3,{stroke:PDFC.acc,lw:1.6,dash:[5,3]});
@@ -1152,9 +1205,9 @@ function sheetsPDF(){
   d.text(36,70,'Nest summary',{size:16,bold:true});
   let y=pdfTable(d,36,82,[{h:'Sheet',w:110},{h:'',w:250}],[['Size',fmtMM(ss.sheetL)+' × '+fmtMM(ss.sheetW)],['Material',mat],['Edge margin',fmtMM(+ss.margin||0)],['Kerf / gap',fmtMM(+ss.gap||0)],['Rotation',ss.rotate?'Allowed':'Off']]);
   const tags=multi?[...new Set(r.list.map(q=>q.tag))]:[];
-  const rows=multi?r.list.map(p=>[{swatch:PDF_COL[tags.indexOf(p.tag)%PDF_COL.length],t:p.tag},p.round?'Round':'Rectangle',sSize(p),String(p.qty)])
+  const rows=multi?r.list.map(p=>[{swatch:PDF_COL[tags.indexOf(p.tag)%PDF_COL.length],t:p.tag},p.file?'DXF file':p.round?'Round':'Rectangle',sSize(p),String(p.qty)])
     :[['A',sRound()?'Round':'Rectangle',sRound()?'Ø '+fmtMM(ss.partL):fmtMM(ss.partL)+' × '+fmtMM(ss.partW),String(ss.qty||'–')]];
-  y=pdfTable(d,36,y+14,[{h:'Part',w:60},{h:'Shape',w:90},{h:'Size',w:150},{h:'Qty',w:60}],rows);
+  y=pdfTable(d,36,y+14,[{h:'Part',w:50},{h:'Shape',w:70},{h:'Size',w:190},{h:'Qty',w:50}],rows);
   const sum=multi?`${r.count} parts on ${r.sheets} sheet${r.sheets>1?'s':''}, usage ${pct(r.usageTotal)}.`
     :`${r.count} parts per sheet (${pct(r.usagePerSheet||0)} used).`+(r.sheets?` ${ss.qty} parts need ${r.sheets} sheet${r.sheets>1?'s':''}, last sheet holds ${r.lastSheet}, ${r.spare} spare.`:'');
   d.text(36,y+24,sum,{size:11,bold:true});
