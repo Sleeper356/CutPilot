@@ -394,7 +394,7 @@ nav a[aria-current=page]{color:var(--acc2)}
     <label for="lic-key">License key</label><input type="text" id="lic-key" autocomplete="off" spellcheck="false" placeholder="Paste your key">
     <p class="err" id="lic-err" hidden></p>
     <div class="acts" style="margin-top:12px"><button class="btn pri" id="lic-go">Unlock</button><button class="btn" id="lic-cancel">Not now</button></div>
-    <p class="note" style="margin-bottom:0">Buying a key online is coming soon.</p>
+    <p class="note" style="margin-bottom:0" id="lic-buy">No key? <a href="https://cutpilotpro.com/buy/" target="_blank" rel="noopener" id="lic-buylink">Buy CutPilot</a>. Pay with the email you sign in with and it unlocks by itself. <a href="#" id="lic-paid">I already paid</a></p>
   </div>
 </div>
 
@@ -1340,8 +1340,11 @@ async function authApi(path,body){
   let j={};try{j=await r.json()}catch(e){}return{status:r.status,...j}}
 const trialStartAt=()=>Math.min(load('cc.trialStart',Date.now()),auth&&auth.account&&auth.account.trialStart||Infinity);
 const trialLeft=()=>Math.max(0,Math.ceil(TRIAL_DAYS-(Date.now()-trialStartAt())/864e5));
-const canFull=()=>!!lic||(trialLeft()>0&&!needSignIn());
-function hasKey(){try{return !!lic}catch(e){return false}}
+// paid plan on the signed-in account (Stripe, set by the server webhook); 3 days grace past the paid-through date
+function accLic(){const l=auth&&auth.account&&auth.account.license;if(!l||!l.ok)return null;
+  if(l.until&&l.until+3*864e5<Date.now())return null;return l}
+const canFull=()=>!!lic||!!accLic()||(trialLeft()>0&&!needSignIn());
+function hasKey(){try{return !!lic||!!accLic()}catch(e){return false}}
 async function licCheck(key,recheck){key=String(key||'').trim();if(!key)return{ok:false,msg:'Paste your license key.'};
   if(window.cutcalc&&cutcalc.license)return cutcalc.license(key,recheck);
   // browser version: check CutPilot keys with WebCrypto where the browser supports Ed25519
@@ -1352,7 +1355,7 @@ async function licCheck(key,recheck){key=String(key||'').trim();if(!key)return{o
     const p=JSON.parse(new TextDecoder().decode(b64(m[1])));if(p.x&&p.x*1000<Date.now())return{ok:false,msg:'That key has expired.'};
     return{ok:true,name:p.n||'',kind:p.k||'full',exp:p.x||0,src:'cp'}}catch(e){return{ok:false,msg:'This browser cannot check keys. Use the PC program.'}}}
 function licPaint(){const el=$('#lic-status');if(!el)return;
-  el.innerHTML=(lic?`Unlocked${lic.name?' · '+esc(lic.name):''}`:needSignIn()?`Not signed in`:trialLeft()>0?`Trial: ${trialLeft()} day${trialLeft()>1?'s':''} left · <a href="#" id="lic-open">Enter key</a>`:`Locked · <a href="#" id="lic-open">Enter key</a>`)
+  el.innerHTML=(lic?`Unlocked${lic.name?' · '+esc(lic.name):''}`:accLic()?`${accLic().plan==='shop'?'Shop':'Full'} plan${accLic().ending&&accLic().until?' until '+new Date(accLic().until).toLocaleDateString():''}`:needSignIn()?`Not signed in`:trialLeft()>0?`Trial: ${trialLeft()} day${trialLeft()>1?'s':''} left · <a href="#" id="lic-open">Buy or enter key</a>`:`Locked · <a href="#" id="lic-open">Buy or enter key</a>`)
     +(auth?`<br>${esc(auth.account.email)} · <a href="#" id="auth-out">Sign out</a>`:lic&&authOn()?` · <a href="#" id="auth-in">Sign in</a>`:'');
   const si=$('#auth-in');if(si)si.onclick=e=>{e.preventDefault();authShow(true,true)}
   const a=$('#lic-open');if(a)a.onclick=e=>{e.preventDefault();licAsk()}
@@ -1360,6 +1363,9 @@ function licPaint(){const el=$('#lic-status');if(!el)return;
 function licAsk(why){$('#lic-why').textContent=why||'Enter your CutPilot license key.';$('#lic-cancel').hidden=!canFull();$('#lic-err').hidden=true;$('#lic-box').hidden=false;$('#lic-key').focus()}
 function lockCheck(){if(!authOpt)authShow(needSignIn());if(needSignIn()){document.body.classList.add('locked');$('#lic-box').hidden=true;return}const L=!canFull();document.body.classList.toggle('locked',L);$('#lic-box').style.background=L?'var(--bg)':'rgba(0,0,0,.45)';
   if(L)licAsk('Your 14-day trial has ended. Enter a license key to keep using CutPilot.');else if($('#lic-cancel').hidden)$('#lic-box').hidden=true}
+$('#lic-paid').onclick=async e=>{e.preventDefault();if(!auth){$('#lic-box').hidden=true;authShow(true,!!canFull());toast('Sign in with the email you paid with');return}
+  await authRefresh();toast(accLic()?'Thanks! CutPilot is unlocked':'No payment found yet for '+auth.account.email+'. Try again in a minute.')};
+$('#lic-buylink').onclick=()=>{const em=auth&&auth.account&&auth.account.email;$('#lic-buylink').href='https://cutpilotpro.com/buy/'+(em?'#a='+btoa(unescape(encodeURIComponent(em))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):'')};
 $('#lic-cancel').onclick=()=>{if(canFull())$('#lic-box').hidden=true};
 $('#lic-go').onclick=async()=>{const b=$('#lic-go');b.disabled=true;b.textContent='Checking…';
   const r=await licCheck($('#lic-key').value);b.disabled=false;b.textContent='Unlock';
@@ -1405,7 +1411,8 @@ async function authRefresh(){
   licPaint();lockCheck();if(!$('#auth-box').hidden)authGoogle()}
 function setSimple(on){document.body.classList.toggle('simple',on);try{localStorage.setItem('cc.simple',JSON.stringify(on))}catch(e){}
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.mode==='simple')===on))}
-setSimple((()=>{try{return JSON.parse(localStorage.getItem('cc.simple'))===true}catch(e){return false}})());licPaint();lockCheck();trialSync();authRefresh();setInterval(()=>{licPaint();lockCheck()},36e5);
+setSimple((()=>{try{return JSON.parse(localStorage.getItem('cc.simple'))===true}catch(e){return false}})());licPaint();lockCheck();trialSync();authRefresh();setInterval(()=>{licPaint();lockCheck();authRefresh()},36e5);
+let arAt=0;addEventListener('focus',()=>{if(auth&&Date.now()-arAt>6e4){arAt=Date.now();authRefresh()}});
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{setSimple(b.dataset.mode==='simple');bRender();sCalc();route()});
 function route(){
   let h=location.hash.slice(1),v=TITLES[h]?h:(load('cc.tab','bars') in TITLES?load('cc.tab','bars'):'bars');
