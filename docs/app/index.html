@@ -101,6 +101,9 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
 #draw g[data-pi]{cursor:grab}#draw g.sel>*{stroke:var(--acc);stroke-width:2.5}#draw g.bad>*{fill:#f2a0a0;stroke:var(--bad)}
 @media(pointer:coarse){#draw:has(g.sel){touch-action:none}}@media(pointer:fine){#draw{touch-action:none}}
+#s-fsbar{display:none}.fig.fs{position:fixed;inset:0;z-index:60;max-height:none;aspect-ratio:auto!important;margin:0;background:var(--bg)}
+.fig.fs svg{inset:60px 8px 8px 8px;width:calc(100% - 16px);height:calc(100% - 68px);touch-action:none}.fig.fs #s-fsbar{display:flex;position:absolute;top:8px;left:8px;right:8px;gap:8px;align-items:center;flex-wrap:wrap}
+body.fsopen{overflow:hidden}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:13px}
 .legend i{display:inline-block;width:12px;height:12px;border:1px solid var(--ink);vertical-align:-1px;margin-right:5px}
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}
@@ -354,7 +357,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="acts" style="margin:4px 0 10px"><button class="btn sm" id="s-more-add">+ Add another part</button></div>
         <div class="sdrop" id="s-drop" role="button" tabindex="0" aria-label="Add part files: drop DXF files here or choose files"><b>Drop part files here</b><br>DXF flat patterns, or <u>choose files</u><input type="file" id="s-file" accept=".dxf,.step,.stp,.sldprt,.stl,.igs,.iges" multiple hidden></div>
         <label class="tog"><input type="checkbox" id="rotate" checked> Allow rotating parts 90°</label>
-        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight together (for laser, plasma or router); Push to corner keeps the offcut in one clean piece. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square. Dropped DXF parts are nested by their real shape: turned and flipped end for end so they fit together, paired up where two fit tighter than one (two triangles make a square), and small parts can sit inside big holes. With rotation off they only flip end for end, so the grain still runs one way. With several sizes or DXF parts you can fine-tune the nest by hand: drag a part to move it (it stops at the gap), tap it and Turn 90°, or Reset layout.</p>
+        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight together (for laser, plasma or router); Push to corner keeps the offcut in one clean piece. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square. Dropped DXF parts are nested by their real shape: turned and flipped end for end so they fit together, paired up where two fit tighter than one (two triangles make a square), and small parts can sit inside big holes. With rotation off they only flip end for end, so the grain still runs one way. With several sizes or DXF parts you can fine-tune the nest by hand: drag a part to move it (it snaps tight to the parts or edge next to it, at your gap), tap it and Turn 90°, or Reset layout. Full screen shows the nest as big as your screen, with zoom.</p>
       </div>
     </div>
     <div>
@@ -365,8 +368,8 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="stat"><b id="s-spare">–</b><span id="s-spare-l">spare parts</span></div>
       </div>
       <p class="err" id="s-msg" hidden></p>
-      <div class="seg" role="group" aria-label="Sheet" id="s-pick" hidden style="margin:0 8px 10px 0;display:inline-flex;flex-wrap:wrap"></div><div class="seg" role="group" aria-label="Nest position" id="s-pos" style="margin:0 0 10px;display:inline-flex"><button data-pos="center">Center on sheet</button><button data-pos="corner">Push to corner</button></div>
-      <div class="fig"><svg id="draw" role="img" aria-label="Sheet layout drawing"></svg></div>
+      <div class="seg" role="group" aria-label="Sheet" id="s-pick" hidden style="margin:0 8px 10px 0;display:inline-flex;flex-wrap:wrap"></div><div class="seg" role="group" aria-label="Nest position" id="s-pos" style="margin:0 0 10px;display:inline-flex"><button data-pos="center">Center on sheet</button><button data-pos="corner">Push to corner</button></div> <button class="btn sm" id="s-full" style="margin:0 0 10px;vertical-align:top">⛶ Full screen</button>
+      <div class="fig" id="s-fig"><svg id="draw" role="img" aria-label="Sheet layout drawing"></svg><div id="s-fsbar"><button class="btn sm" id="s-fs-out" aria-label="Zoom out">−</button><button class="btn sm" id="s-fs-in" aria-label="Zoom in">+</button><button class="btn sm" id="s-fs-fit">Fit</button><button class="btn sm" id="s-fs-turn">↻ Turn 90°</button><span class="note" style="margin:0;flex:1">Drag to move a part. Zoomed in: drag the empty sheet to look around.</span><button class="btn sm" id="s-fs-x">✕ Close</button></div></div>
       <div class="acts" id="s-edit" hidden style="margin:0 0 8px;align-items:center"><button class="btn sm" id="s-turn" disabled>↻ Turn 90°</button><button class="btn sm" id="s-reset" hidden>Reset layout</button><span class="note" style="margin:0">Drag a part to move it. Tap a part, then Turn 90°.</span></div>
       <div class="legend" id="s-legend"><span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span></div>
       <p class="note" id="s-detail"></p>
@@ -1035,7 +1038,7 @@ function sDraw(r){
   if(ss.margin>0)h+=`<rect x="${ox+ss.margin*k}" y="${oy+ss.margin*k}" width="${Math.max(0,(ss.sheetL-2*ss.margin)*k)}" height="${Math.max(0,(ss.sheetW-2*ss.margin)*k)}" fill="none" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width=".8" opacity=".5"/>`;
   // center the nest on the sheet: split the leftover evenly on both sides
   let cx=0,cy=0;if(parts.length&&nestPos==='center'&&!parts.edited){const m=+ss.margin||0,x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((ss.sheetL-m-x1)-(x0-m))/2);cy=Math.max(0,((ss.sheetW-m-y1)-(y0-m))/2)}
-  sGeo=r.multi?{k,parts}:null;const ed=!!sGeo;
+  const Z=sFS()?sZoom:{z:1,px:0,py:0};sGeo=r.multi?{k:k*Z.z,parts}:null;const ed=!!sGeo;
   parts.forEach((p,i)=>{const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=Math.max(.5,p.l*k),hh=Math.max(.5,p.w*k);
     if(ed)h+=`<g data-pi="${i}"${sPick&&sPick.i===i&&sPick.parts===parts?' class="sel"':''}>`;
     const fill=r.multi?S_COL[p.c%S_COL.length]:p.rot?'var(--rot)':'var(--part)',op=1;
@@ -1052,7 +1055,7 @@ function sDraw(r){
     if(w>60)h+=`<text x="${X+w/2}" y="${oy+ss.sheetW*k/2}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">Leftover</text><text x="${X+w/2}" y="${oy+ss.sheetW*k/2+fs+3}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">${esc(fmtMM(ec.left))} × ${esc(fmtMM(ss.sheetW))}</text>`}
   h+=`<text x="${ox+ss.sheetL*k/2}" y="${oy+ss.sheetW*k+16}" text-anchor="middle" font-size="${fs}" fill="var(--mute)">${esc(fmtMM(ss.sheetL))}</text>`;
   h+=`<text transform="translate(${ox-8},${oy+ss.sheetW*k/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" fill="var(--mute)">${esc(fmtMM(ss.sheetW))}</text>`;
-  s.innerHTML=h;sEditUI();
+  s.innerHTML=Z.z!==1?`<g id="s-zg" transform="translate(${Z.px} ${Z.py}) scale(${Z.z})">${h}</g>`:h;sEditUI();
 }
 // Move parts by hand (Manuel 2026-12-14: "move parts around inside the nest... easy to operate"). Jobs with several sizes
 // or DXF parts: drag a part to move it (it stops at the gap from other parts and the edge margin), tap it and Turn 90°.
@@ -1081,26 +1084,47 @@ function sFree(parts,i,c,r){// can part i sit at c={x,y,l,w,...}?
     for(const a of As)for(const b of Bs)if(sSegD(a,b)<g-e)return false;
     if(sInside(A[0].p[0],A[0].p[1],B)||sInside(B[0].p[0],B[0].p[1],A))return false}
   return true}
+const sNearR=()=>Math.max(2*(+ss.gap||0),Math.max(ss.sheetL,ss.sheetW)*.04);// "general area" around the drop
+function sNear(P,i,c){if(sFree(P,i,c,sLast))return{x:c.x,y:c.y};const R=sNearR(),st=R/12;let best=null;
+  for(let a=1;a<=12&&!best;a++)for(let t=0;t<8*a;t++){const an=t/(8*a)*Math.PI*2,x=c.x+Math.cos(an)*a*st,y=c.y+Math.sin(an)*a*st;
+    if(sFree(P,i,{...c,x,y},sLast)){best={x,y};break}}
+  return best}
+// slide the part a short way in each direction; where it meets a part or the edge, close the gap to exactly the kerf
+function sSnap(P,i){const p=P[i],R=sNearR();
+  const reach=(ux,uy)=>{const ok=s=>sFree(P,i,{...p,x:p.x+ux*s,y:p.y+uy*s},sLast);let lo=0,hi=null;
+    for(let n=1;n<=20;n++){const s=R*n/20;if(ok(s))lo=s;else{hi=s;break}}
+    if(hi===null)return null;for(let n=0;n<12;n++){const m=(lo+hi)/2;if(ok(m))lo=m;else hi=m}return lo};
+  for(const[ax,ay]of[[1,0],[0,1],[1,0]]){const a=reach(-ax,-ay),b=reach(ax,ay);
+    const s=a===null&&b===null?0:b===null||(a!==null&&a<=b)?-a:b;p.x+=ax*s;p.y+=ay*s}}
 function sEdited(parts){parts.edited=true;clearTimeout(sDeepT);if(sCache.key)sCache.deep=true}
 function sEditUI(){const on=!!(sLast&&sLast.multi&&sLast.parts&&sLast.parts.length);$('#s-edit').hidden=!on;
-  if(!on)return;$('#s-turn').disabled=!(sPick&&sPick.parts===sLast.parts&&!sLast.parts[sPick.i]?.round);$('#s-reset').hidden=!(sLast.all||[]).some(S=>S.parts.edited)}
+  $('#s-fs-turn').hidden=!on;if(!on)return;$('#s-fs-turn').disabled=$('#s-turn').disabled=!(sPick&&sPick.parts===sLast.parts&&!sLast.parts[sPick.i]?.round);$('#s-reset').hidden=!(sLast.all||[]).some(S=>S.parts.edited)}
 {const svg=$('#draw');
   const at=e=>{const b=svg.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
-  svg.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-pi]');if(!g&&sPick){sPick=null;sDraw(sLast);return}if(!g||!sGeo||!sLast.multi)return;
+  svg.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-pi]');
+    if(!g&&sFS()&&sZoom.z>1){sPan={pt:at(e),px:sZoom.px,py:sZoom.py,id:e.pointerId,moved:false};try{svg.setPointerCapture(e.pointerId)}catch(_){}return}
+    if(!g&&sPick){sPick=null;sDraw(sLast);return}if(!g||!sGeo||!sLast.multi)return;
     const i=+g.dataset.pi,p=sGeo.parts[i];sDrag={i,g,p,x0:p.x,y0:p.y,pt:at(e),moved:false,id:e.pointerId,ok:true};
     if(e.pointerType==='mouse'||sPick&&sPick.i===i&&sPick.parts===sGeo.parts){try{svg.setPointerCapture(e.pointerId)}catch(_){}}});
-  svg.addEventListener('pointermove',e=>{if(!sDrag||e.pointerId!==sDrag.id)return;const[q0,q1]=at(e),dx=q0-sDrag.pt[0],dy=q1-sDrag.pt[1];
+  svg.addEventListener('pointermove',e=>{if(sPan&&e.pointerId===sPan.id){const[q0,q1]=at(e);sPan.moved=true;sZoom.px=sPan.px+q0-sPan.pt[0];sZoom.py=sPan.py+q1-sPan.pt[1];
+      const zg=$('#s-zg');if(zg)zg.setAttribute('transform',`translate(${sZoom.px} ${sZoom.py}) scale(${sZoom.z})`);return}
+    if(!sDrag||e.pointerId!==sDrag.id)return;const[q0,q1]=at(e),dx=q0-sDrag.pt[0],dy=q1-sDrag.pt[1];
     if(!sDrag.moved&&Math.hypot(dx,dy)<4)return;if(!svg.hasPointerCapture(e.pointerId))return;sDrag.moved=true;e.preventDefault();
-    sDrag.dx=dx;sDrag.dy=dy;sDrag.g.setAttribute('transform',`translate(${dx} ${dy})`);
+    sDrag.dx=dx;sDrag.dy=dy;{const zz=sFS()?sZoom.z:1;sDrag.g.setAttribute('transform',`translate(${dx/zz} ${dy/zz})`)}
     if(!sDrag.raf)sDrag.raf=requestAnimationFrame(()=>{if(!sDrag)return;sDrag.raf=0;const k=sGeo.k,c={...sDrag.p,x:sDrag.x0+sDrag.dx/k,y:sDrag.y0+sDrag.dy/k};
       sDrag.ok=sFree(sGeo.parts,sDrag.i,c,sLast);sDrag.g.classList.toggle('bad',!sDrag.ok)})});
-  const end=e=>{if(!sDrag||e.pointerId!==sDrag.id)return;const d=sDrag;sDrag=null;if(d.raf)cancelAnimationFrame(d.raf);
+  const end=e=>{if(sPan&&e.pointerId===sPan.id){const mv=sPan.moved;sPan=null;if(!mv&&sPick){sPick=null;sDraw(sLast)}return}
+    if(!sDrag||e.pointerId!==sDrag.id)return;const d=sDrag;sDrag=null;if(d.raf)cancelAnimationFrame(d.raf);
     if(!d.moved){sPick={i:d.i,parts:sGeo.parts};sDraw(sLast);return}
-    const k=sGeo.k,p=d.p,tx=d.x0+d.dx/k,ty=d.y0+d.dy/k;
-    // go as far as the part can along the drag, so it stops against its neighbour instead of jumping back
-    let lo=0,hi=1;const tryT=t=>sFree(sGeo.parts,d.i,{...p,x:d.x0+(tx-d.x0)*t,y:d.y0+(ty-d.y0)*t},sLast);
-    if(tryT(1))lo=1;else for(let n=0;n<14;n++){const mid=(lo+hi)/2;if(tryT(mid))lo=mid;else hi=mid}
-    if(lo>0){p.x=d.x0+(tx-d.x0)*lo;p.y=d.y0+(ty-d.y0)*lo;sEdited(sGeo.parts)}else toast('No room there');
+    const k=sGeo.k,p=d.p,tx=d.x0+d.dx/k,ty=d.y0+d.dy/k,P=sGeo.parts;
+    // 1) the spot where it was dropped, or the nearest free spot around it (Manuel: "just in the general area they moved it to")
+    let at=sNear(P,d.i,{...p,x:tx,y:ty});
+    // 2) else as far as it can go along the drag
+    if(!at){let lo=0,hi=1;const tryT=t=>sFree(P,d.i,{...p,x:d.x0+(tx-d.x0)*t,y:d.y0+(ty-d.y0)*t},sLast);
+      for(let n=0;n<14;n++){const mid=(lo+hi)/2;if(tryT(mid))lo=mid;else hi=mid}
+      if(lo>0)at={x:d.x0+(tx-d.x0)*lo,y:d.y0+(ty-d.y0)*lo}}
+    // 3) snap it tight against the parts or sheet edge next to it, at the kerf gap
+    if(at){p.x=at.x;p.y=at.y;sSnap(P,d.i);sEdited(P)}else toast('No room there');
     sPick={i:d.i,parts:sGeo.parts};sCalc()};
   svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',e=>{if(sDrag&&e.pointerId===sDrag.id){sDrag=null;sDraw(sLast)}});
   $('#s-turn').onclick=()=>{if(!sPick||sPick.parts!==sLast.parts)return;const P=sLast.parts,p=P[sPick.i];if(!p||p.round)return;
@@ -1112,6 +1136,21 @@ function sEditUI(){const on=!!(sLast&&sLast.multi&&sLast.parts&&sLast.parts.leng
     if(!ok){toast('No room to turn it here. Drag it to an open spot first.');return}
     Object.assign(p,c);sEdited(P);sCalc()};
   $('#s-reset').onclick=()=>{sCache={};sPick=null;sCalc();toast('Layout reset')}}
+// Full screen nest view with zoom (Manuel 2026-12-14: "full screen page of the nest, so it's up closer").
+let sZoom={z:1,px:0,py:0},sPan=null;
+const sFS=()=>$('#s-fig').classList.contains('fs');
+function sZoomTo(z,mx,my){const s=$('#draw');if(mx==null){mx=s.clientWidth/2;my=s.clientHeight/2}
+  z=Math.min(12,Math.max(1,z));const f=z/sZoom.z;sZoom={z,px:z===1?0:mx-(mx-sZoom.px)*f,py:z===1?0:my-(my-sZoom.py)*f};sDraw(sLast)}
+function sFull(on){const f=$('#s-fig');if(on===sFS())return;f.classList.toggle('fs',on);document.body.classList.toggle('fsopen',on);sZoom={z:1,px:0,py:0};
+  if(on){try{f.requestFullscreen&&f.requestFullscreen().catch(()=>{})}catch(_){}}
+  else if(document.fullscreenElement){try{document.exitFullscreen()}catch(_){}}
+  requestAnimationFrame(()=>sDraw(sLast))}
+$('#s-full').onclick=()=>sFull(true);$('#s-fs-x').onclick=()=>sFull(false);
+$('#s-fs-in').onclick=()=>sZoomTo(sZoom.z*1.5);$('#s-fs-out').onclick=()=>sZoomTo(sZoom.z/1.5);$('#s-fs-fit').onclick=()=>sZoomTo(1);
+$('#s-fs-turn').onclick=()=>$('#s-turn').click();
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&sFS())sFull(false)});
+document.addEventListener('keydown',e=>{if(!sFS())return;if(e.key==='Escape')sFull(false);else if(e.key==='+'||e.key==='=')sZoomTo(sZoom.z*1.5);else if(e.key==='-')sZoomTo(sZoom.z/1.5)});
+$('#draw').addEventListener('wheel',e=>{if(!sFS())return;e.preventDefault();const b=$('#draw').getBoundingClientRect();sZoomTo(sZoom.z*(e.deltaY<0?1.2:1/1.2),e.clientX-b.left,e.clientY-b.top)},{passive:false});
 const sSize=p=>p.round?'Ø '+fmtMM(p.l):(p.file?p.name+' ':'')+fmtMM(p.l)+' × '+fmtMM(p.w);
 // Jobs with DXF parts (Manuel 2026-12-14: "get them up next to each other, flip the parts around"): true-shape nest,
 // parts turned 0/90/180/270 and paired, compared with the box nest; fewest sheets, then shortest last sheet, wins.
