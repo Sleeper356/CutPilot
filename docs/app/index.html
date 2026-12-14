@@ -99,6 +99,8 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 /* sheet */
 .fig{position:relative;aspect-ratio:2/1;max-height:60vh;margin:4px 0 8px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
+#draw g[data-pi]{cursor:grab}#draw g.sel>*{stroke:var(--acc);stroke-width:2.5}#draw g.bad>*{fill:#f2a0a0;stroke:var(--bad)}
+@media(pointer:coarse){#draw:has(g.sel){touch-action:none}}@media(pointer:fine){#draw{touch-action:none}}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:13px}
 .legend i{display:inline-block;width:12px;height:12px;border:1px solid var(--ink);vertical-align:-1px;margin-right:5px}
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}
@@ -352,7 +354,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="acts" style="margin:4px 0 10px"><button class="btn sm" id="s-more-add">+ Add another part</button></div>
         <div class="sdrop" id="s-drop" role="button" tabindex="0" aria-label="Add part files: drop DXF files here or choose files"><b>Drop part files here</b><br>DXF flat patterns, or <u>choose files</u><input type="file" id="s-file" accept=".dxf,.step,.stp,.sldprt,.stl,.igs,.iges" multiple hidden></div>
         <label class="tog"><input type="checkbox" id="rotate" checked> Allow rotating parts 90°</label>
-        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight together (for laser, plasma or router); Push to corner keeps the offcut in one clean piece. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square. Dropped DXF parts are nested by their real shape: turned and flipped end for end so they fit together, paired up where two fit tighter than one (two triangles make a square), and small parts can sit inside big holes. With rotation off they only flip end for end, so the grain still runs one way.</p>
+        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight together (for laser, plasma or router); Push to corner keeps the offcut in one clean piece. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square. Dropped DXF parts are nested by their real shape: turned and flipped end for end so they fit together, paired up where two fit tighter than one (two triangles make a square), and small parts can sit inside big holes. With rotation off they only flip end for end, so the grain still runs one way. With several sizes or DXF parts you can fine-tune the nest by hand: drag a part to move it (it stops at the gap), tap it and Turn 90°, or Reset layout.</p>
       </div>
     </div>
     <div>
@@ -365,6 +367,7 @@ nav a[aria-current=page]{color:var(--acc2)}
       <p class="err" id="s-msg" hidden></p>
       <div class="seg" role="group" aria-label="Sheet" id="s-pick" hidden style="margin:0 8px 10px 0;display:inline-flex;flex-wrap:wrap"></div><div class="seg" role="group" aria-label="Nest position" id="s-pos" style="margin:0 0 10px;display:inline-flex"><button data-pos="center">Center on sheet</button><button data-pos="corner">Push to corner</button></div>
       <div class="fig"><svg id="draw" role="img" aria-label="Sheet layout drawing"></svg></div>
+      <div class="acts" id="s-edit" hidden style="margin:0 0 8px;align-items:center"><button class="btn sm" id="s-turn" disabled>↻ Turn 90°</button><button class="btn sm" id="s-reset" hidden>Reset layout</button><span class="note" style="margin:0">Drag a part to move it. Tap a part, then Turn 90°.</span></div>
       <div class="legend" id="s-legend"><span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span></div>
       <p class="note" id="s-detail"></p>
       <div class="acts" style="margin-top:14px"><button class="btn pri" id="s-add">Add to order list</button><button class="btn" id="s-copy">Copy result</button><button class="btn" id="s-pdf">Save PDF</button></div>
@@ -1031,23 +1034,84 @@ function sDraw(r){
   let h=`<rect x="${ox}" y="${oy}" width="${ss.sheetL*k}" height="${ss.sheetW*k}" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/>`;
   if(ss.margin>0)h+=`<rect x="${ox+ss.margin*k}" y="${oy+ss.margin*k}" width="${Math.max(0,(ss.sheetL-2*ss.margin)*k)}" height="${Math.max(0,(ss.sheetW-2*ss.margin)*k)}" fill="none" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width=".8" opacity=".5"/>`;
   // center the nest on the sheet: split the leftover evenly on both sides
-  let cx=0,cy=0;if(parts.length&&nestPos==='center'){const m=+ss.margin||0,x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((ss.sheetL-m-x1)-(x0-m))/2);cy=Math.max(0,((ss.sheetW-m-y1)-(y0-m))/2)}
+  let cx=0,cy=0;if(parts.length&&nestPos==='center'&&!parts.edited){const m=+ss.margin||0,x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((ss.sheetL-m-x1)-(x0-m))/2);cy=Math.max(0,((ss.sheetW-m-y1)-(y0-m))/2)}
+  sGeo=r.multi?{k,parts}:null;const ed=!!sGeo;
   parts.forEach((p,i)=>{const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=Math.max(.5,p.l*k),hh=Math.max(.5,p.w*k);
+    if(ed)h+=`<g data-pi="${i}"${sPick&&sPick.i===i&&sPick.parts===parts?' class="sel"':''}>`;
     const fill=r.multi?S_COL[p.c%S_COL.length]:p.rot?'var(--rot)':'var(--part)',op=1;
     const sh=r.multi&&r.shapes&&r.shapes[p.c];
     let lc=null;
     if(sh){const it=r.list[p.c],L=sPartLoops(sh,it,p);lc=sLabelAt(L,p.l,p.w);
       h+=`<path d="${loopsD(L,X,Y,k)}" fill="${fill}" fill-rule="evenodd" stroke="var(--ink)" stroke-width=".8"/>`}
     else h+=p.round?`<circle cx="${X+w/2}" cy="${Y+hh/2}" r="${Math.max(.5,w/2)}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`:`<rect x="${X}" y="${Y}" width="${w}" height="${hh}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`;
-    if(r.multi&&w>16&&hh>14)h+=`<text x="${lc?X+lc[0]*k:X+w/2}" y="${(lc?Y+lc[1]*k:Y+hh/2)+4}" text-anchor="middle" font-size="${Math.min(12,hh*.6)}" fill="#15181c">${esc(p.tag)}</text>`});
+    if(r.multi&&w>16&&hh>14)h+=`<text x="${lc?X+lc[0]*k:X+w/2}" y="${(lc?Y+lc[1]*k:Y+hh/2)+4}" text-anchor="middle" font-size="${Math.min(12,hh*.6)}" fill="#15181c">${esc(p.tag)}</text>`;
+    if(ed)h+='</g>'});
   const fs=W<360?11:12;
   const ec=partial&&parts.length?sEndCut(parts):null;
   if(ec){const X=ox+ec.x*k,w=ss.sheetL*k-ec.x*k;h+=`<line x1="${X}" y1="${oy-2}" x2="${X}" y2="${oy+ss.sheetW*k+2}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="6 4"/>`;
     if(w>60)h+=`<text x="${X+w/2}" y="${oy+ss.sheetW*k/2}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">Leftover</text><text x="${X+w/2}" y="${oy+ss.sheetW*k/2+fs+3}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">${esc(fmtMM(ec.left))} × ${esc(fmtMM(ss.sheetW))}</text>`}
   h+=`<text x="${ox+ss.sheetL*k/2}" y="${oy+ss.sheetW*k+16}" text-anchor="middle" font-size="${fs}" fill="var(--mute)">${esc(fmtMM(ss.sheetL))}</text>`;
   h+=`<text transform="translate(${ox-8},${oy+ss.sheetW*k/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" fill="var(--mute)">${esc(fmtMM(ss.sheetW))}</text>`;
-  s.innerHTML=h;
+  s.innerHTML=h;sEditUI();
 }
+// Move parts by hand (Manuel 2026-12-14: "move parts around inside the nest... easy to operate"). Jobs with several sizes
+// or DXF parts: drag a part to move it (it stops at the gap from other parts and the edge margin), tap it and Turn 90°.
+let sPick=null,sDrag=null,sGeo=null;
+function sOutline(p,r){// part outline in sheet mm: [{c,p:[x,y..]}]
+  const sh=r.shapes&&r.shapes[p.c];let L;
+  if(sh)L=sPartLoops(sh,r.list[p.c],p);
+  else if(p.round){const q=[],R=p.l/2;for(let i=0;i<36;i++){const a=i/36*Math.PI*2;q.push(R+R*Math.cos(a),R+R*Math.sin(a))}L=[{c:true,p:q}]}
+  else L=[{c:true,p:[0,0,p.l,0,p.l,p.w,0,p.w]}];
+  return L.map(q=>({c:q.c,p:q.p.map((v,i)=>v+(i%2?p.y:p.x))}))}
+function sSegD(a,b){// distance between segments a,b [x1,y1,x2,y2]
+  const cr=(ax,ay,bx,by,cx,cy)=>(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+  const d1=cr(a[0],a[1],a[2],a[3],b[0],b[1]),d2=cr(a[0],a[1],a[2],a[3],b[2],b[3]),d3=cr(b[0],b[1],b[2],b[3],a[0],a[1]),d4=cr(b[0],b[1],b[2],b[3],a[2],a[3]);
+  if(((d1>0)!==(d2>0))&&((d3>0)!==(d4>0)))return 0;
+  const ps=(px,py,s)=>{const dx=s[2]-s[0],dy=s[3]-s[1];let t=((px-s[0])*dx+(py-s[1])*dy)/(dx*dx+dy*dy||1e-12);t=t<0?0:t>1?1:t;return Math.hypot(s[0]+t*dx-px,s[1]+t*dy-py)};
+  return Math.min(ps(a[0],a[1],b),ps(a[2],a[3],b),ps(b[0],b[1],a),ps(b[2],b[3],a))}
+function sInside(x,y,L){let c=false;for(const q of L){if(!q.c)continue;const p=q.p,n=p.length;for(let i=0;i<n;i+=2){const x1=p[i],y1=p[i+1],x2=p[(i+2)%n],y2=p[(i+3)%n];if((y1>y)!==(y2>y)&&x<x1+(y-y1)*(x2-x1)/(y2-y1))c=!c}}return c}
+const sSegs=L=>{const out=[];for(const q of L){const p=q.p,n=p.length,m=q.c?n:n-2;for(let i=0;i<m;i+=2)out.push([p[i],p[i+1],p[(i+2)%n],p[(i+3)%n]])}return out};
+function sFree(parts,i,c,r){// can part i sit at c={x,y,l,w,...}?
+  const m=+ss.margin||0,g=+ss.gap||0,e=1e-6;
+  if(c.x<m-e||c.y<m-e||c.x+c.l>ss.sheetL-m+e||c.y+c.w>ss.sheetW-m+e)return false;
+  let A=null,As=null;
+  for(let j=0;j<parts.length;j++){if(j===i)continue;const o=parts[j];
+    if(c.x>=o.x+o.l+g-e||o.x>=c.x+c.l+g-e||c.y>=o.y+o.w+g-e||o.y>=c.y+c.w+g-e)continue;
+    if(!A){A=sOutline(c,r);As=sSegs(A)}const B=sOutline(o,r),Bs=sSegs(B);
+    for(const a of As)for(const b of Bs)if(sSegD(a,b)<g-e)return false;
+    if(sInside(A[0].p[0],A[0].p[1],B)||sInside(B[0].p[0],B[0].p[1],A))return false}
+  return true}
+function sEdited(parts){parts.edited=true;clearTimeout(sDeepT);if(sCache.key)sCache.deep=true}
+function sEditUI(){const on=!!(sLast&&sLast.multi&&sLast.parts&&sLast.parts.length);$('#s-edit').hidden=!on;
+  if(!on)return;$('#s-turn').disabled=!(sPick&&sPick.parts===sLast.parts&&!sLast.parts[sPick.i]?.round);$('#s-reset').hidden=!(sLast.all||[]).some(S=>S.parts.edited)}
+{const svg=$('#draw');
+  const at=e=>{const b=svg.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+  svg.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-pi]');if(!g&&sPick){sPick=null;sDraw(sLast);return}if(!g||!sGeo||!sLast.multi)return;
+    const i=+g.dataset.pi,p=sGeo.parts[i];sDrag={i,g,p,x0:p.x,y0:p.y,pt:at(e),moved:false,id:e.pointerId,ok:true};
+    if(e.pointerType==='mouse'||sPick&&sPick.i===i&&sPick.parts===sGeo.parts){try{svg.setPointerCapture(e.pointerId)}catch(_){}}});
+  svg.addEventListener('pointermove',e=>{if(!sDrag||e.pointerId!==sDrag.id)return;const[q0,q1]=at(e),dx=q0-sDrag.pt[0],dy=q1-sDrag.pt[1];
+    if(!sDrag.moved&&Math.hypot(dx,dy)<4)return;if(!svg.hasPointerCapture(e.pointerId))return;sDrag.moved=true;e.preventDefault();
+    sDrag.dx=dx;sDrag.dy=dy;sDrag.g.setAttribute('transform',`translate(${dx} ${dy})`);
+    if(!sDrag.raf)sDrag.raf=requestAnimationFrame(()=>{if(!sDrag)return;sDrag.raf=0;const k=sGeo.k,c={...sDrag.p,x:sDrag.x0+sDrag.dx/k,y:sDrag.y0+sDrag.dy/k};
+      sDrag.ok=sFree(sGeo.parts,sDrag.i,c,sLast);sDrag.g.classList.toggle('bad',!sDrag.ok)})});
+  const end=e=>{if(!sDrag||e.pointerId!==sDrag.id)return;const d=sDrag;sDrag=null;if(d.raf)cancelAnimationFrame(d.raf);
+    if(!d.moved){sPick={i:d.i,parts:sGeo.parts};sDraw(sLast);return}
+    const k=sGeo.k,p=d.p,tx=d.x0+d.dx/k,ty=d.y0+d.dy/k;
+    // go as far as the part can along the drag, so it stops against its neighbour instead of jumping back
+    let lo=0,hi=1;const tryT=t=>sFree(sGeo.parts,d.i,{...p,x:d.x0+(tx-d.x0)*t,y:d.y0+(ty-d.y0)*t},sLast);
+    if(tryT(1))lo=1;else for(let n=0;n<14;n++){const mid=(lo+hi)/2;if(tryT(mid))lo=mid;else hi=mid}
+    if(lo>0){p.x=d.x0+(tx-d.x0)*lo;p.y=d.y0+(ty-d.y0)*lo;sEdited(sGeo.parts)}else toast('No room there');
+    sPick={i:d.i,parts:sGeo.parts};sCalc()};
+  svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',e=>{if(sDrag&&e.pointerId===sDrag.id){sDrag=null;sDraw(sLast)}});
+  $('#s-turn').onclick=()=>{if(!sPick||sPick.parts!==sLast.parts)return;const P=sLast.parts,p=P[sPick.i];if(!p||p.round)return;
+    const a=((p.ang!=null?p.ang:p.rot?90:0)+90)%360,c={...p,ang:a,rot:!p.rot,l:p.w,w:p.l,x:p.x+(p.l-p.w)/2,y:p.y+(p.w-p.l)/2};
+    // keep it on the sheet, then look for the nearest free spot if the turn bumps a neighbour
+    const m=+ss.margin||0;c.x=Math.min(Math.max(c.x,m),ss.sheetL-m-c.l);c.y=Math.min(Math.max(c.y,m),ss.sheetW-m-c.w);
+    let ok=sFree(P,sPick.i,c,sLast);const st=Math.max(ss.sheetL,ss.sheetW)/400;
+    for(let rad=1;!ok&&rad<=40;rad++)for(const[ux,uy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const t={...c,x:c.x+ux*rad*st,y:c.y+uy*rad*st};if(sFree(P,sPick.i,t,sLast)){Object.assign(c,{x:t.x,y:t.y});ok=true;break}}
+    if(!ok){toast('No room to turn it here. Drag it to an open spot first.');return}
+    Object.assign(p,c);sEdited(P);sCalc()};
+  $('#s-reset').onclick=()=>{sCache={};sPick=null;sCalc();toast('Layout reset')}}
 const sSize=p=>p.round?'Ø '+fmtMM(p.l):(p.file?p.name+' ':'')+fmtMM(p.l)+' × '+fmtMM(p.w);
 // Jobs with DXF parts (Manuel 2026-12-14: "get them up next to each other, flip the parts around"): true-shape nest,
 // parts turned 0/90/180/270 and paired, compared with the box nest; fewest sheets, then shortest last sheet, wins.
@@ -1144,7 +1208,7 @@ new ResizeObserver(()=>sDraw(sLast)).observe($('#draw'));
 const PDF_COL=['#ffffff','#f6b38a','#9cc3e6','#b9dca0','#e7c86e','#d4a5e0','#f2a0a0','#a8dadc'];
 function sheetSVG(parts,multi,center){
   const L=+ss.sheetL,W=+ss.sheetW,m=+ss.margin||0,u=Math.max(L,W)/1000,pad=Math.max(L,W)*.06;
-  let cx=0,cy=0;if(center&&parts.length){const x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=Math.max(0,((L-m-x1)-(x0-m))/2);cy=Math.max(0,((W-m-y1)-(y0-m))/2)}
+  let cx=0,cy=0;if(center&&parts.length&&!parts.edited){const x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=Math.max(0,((L-m-x1)-(x0-m))/2);cy=Math.max(0,((W-m-y1)-(y0-m))/2)}
   let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad*.4} ${L+pad*1.4} ${W+pad*1.4}" style="width:100%;max-height:150mm"><rect x="0" y="0" width="${L}" height="${W}" fill="#e3e7ea" stroke="#15181c" stroke-width="${3*u}"/>`;
   if(m>0)h+=`<rect x="${m}" y="${m}" width="${L-2*m}" height="${W-2*m}" fill="none" stroke="#15181c" stroke-dasharray="${8*u} ${6*u}" stroke-width="${1.5*u}" opacity=".5"/>`;
   for(const p of parts){const X=p.x+cx,Y=p.y+cy,f=multi?PDF_COL[p.c%PDF_COL.length]:p.rot?'#ffd2b8':'#ffffff';
@@ -1201,7 +1265,7 @@ function pdfOpen(bytes,kind){const job=pdfJob().replace(/[\\/:*?"<>|]+/g,'-').sl
   setTimeout(()=>URL.revokeObjectURL(url),6e4)}
 function pdfSheet(d,parts,multi,center,box,partial){
   const L=+ss.sheetL,W=+ss.sheetW,m=+ss.margin||0,k=Math.min(box.w/L,box.h/W),ox=box.x+(box.w-L*k)/2,oy=box.y;
-  let cx=0,cy=0;if(center&&parts.length){const x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((L-m-x1)-(x0-m))/2);cy=Math.max(0,((W-m-y1)-(y0-m))/2)}
+  let cx=0,cy=0;if(center&&parts.length&&!parts.edited){const x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((L-m-x1)-(x0-m))/2);cy=Math.max(0,((W-m-y1)-(y0-m))/2)}
   d.rect(ox,oy,L*k,W*k,{fill:PDFC.sheet,stroke:PDFC.ink,lw:1.2});
   if(m>0)d.rect(ox+m*k,oy+m*k,(L-2*m)*k,(W-2*m)*k,{stroke:'#8a939b',lw:.5,dash:[3,2]});
   for(const p of parts){const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=p.l*k,h=p.w*k,fc=multi?PDF_COL[p.c%PDF_COL.length]:p.rot?PDFC.rot:'#ffffff';
