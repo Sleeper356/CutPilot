@@ -1035,10 +1035,11 @@ function sDraw(r){
   parts.forEach((p,i)=>{const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=Math.max(.5,p.l*k),hh=Math.max(.5,p.w*k);
     const fill=r.multi?S_COL[p.c%S_COL.length]:p.rot?'var(--rot)':'var(--part)',op=1;
     const sh=r.multi&&r.shapes&&r.shapes[p.c];
-    if(sh){const it=r.list[p.c],L=sPartLoops(sh,it,p);
-      h+=`<rect x="${X}" y="${Y}" width="${w}" height="${hh}" fill="none" stroke="var(--ink)" stroke-width=".5" stroke-dasharray="3 2" opacity=".45"/><path d="${loopsD(L,X,Y,k)}" fill="${fill}" fill-rule="evenodd" stroke="var(--ink)" stroke-width=".8"/>`}
+    let lc=null;
+    if(sh){const it=r.list[p.c],L=sPartLoops(sh,it,p);lc=sLabelAt(L,p.l,p.w);
+      h+=`<path d="${loopsD(L,X,Y,k)}" fill="${fill}" fill-rule="evenodd" stroke="var(--ink)" stroke-width=".8"/>`}
     else h+=p.round?`<circle cx="${X+w/2}" cy="${Y+hh/2}" r="${Math.max(.5,w/2)}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`:`<rect x="${X}" y="${Y}" width="${w}" height="${hh}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`;
-    if(r.multi&&w>16&&hh>14)h+=`<text x="${X+w/2}" y="${Y+hh/2+4}" text-anchor="middle" font-size="${Math.min(12,hh*.6)}" fill="#15181c">${esc(p.tag)}</text>`});
+    if(r.multi&&w>16&&hh>14)h+=`<text x="${lc?X+lc[0]*k:X+w/2}" y="${(lc?Y+lc[1]*k:Y+hh/2)+4}" text-anchor="middle" font-size="${Math.min(12,hh*.6)}" fill="#15181c">${esc(p.tag)}</text>`});
   const fs=W<360?11:12;
   const ec=partial&&parts.length?sEndCut(parts):null;
   if(ec){const X=ox+ec.x*k,w=ss.sheetL*k-ec.x*k;h+=`<line x1="${X}" y1="${oy-2}" x2="${X}" y2="${oy+ss.sheetW*k+2}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="6 4"/>`;
@@ -1055,6 +1056,11 @@ function sNest(list,shapes,deep){const box=(b=deep?1400:80)=>nestMulti({...ss,li
   const T=nestShapes({...ss,list:list.map((p,i)=>({...p,loops:shapes[i]||null})),budget:deep?1000:60,cells:deep?900:400});
   if(!deep)return T;const B=box(400),len=R=>R.sheets.length?R.sheets.length*1e9+Math.max(...R.sheets.at(-1).parts.map(p=>p.x+p.l)):Infinity;
   return len(B)<len(T)-1e-6?B:T}
+// where to write the tag on a shaped part: the centre of the biggest outline, or the box centre (box size l × w)
+function sLabelAt(L,l,w){let best=null,ba=0;for(const q of L){if(!q.c)continue;const p=q.p;let a=0,cx=0,cy=0;
+    for(let i=0;i<p.length;i+=2){const j=(i+2)%p.length,cr=p[i]*p[j+1]-p[j]*p[i+1];a+=cr;cx+=(p[i]+p[j])*cr;cy+=(p[i+1]+p[j+1])*cr}
+    if(Math.abs(a)>ba){ba=Math.abs(a);best=[cx/(3*a),cy/(3*a)]}}
+  return best&&best[0]>=0&&best[0]<=l&&best[1]>=0&&best[1]<=w?best:null}
 function sPartLoops(sh,it,p){return CutShape.turn(sh,it.l,it.w,p.ang!=null?p.ang:Math.abs(p.l-it.l)>1e-6?90:0)}
 function sMulti(){return Array.isArray(ss.more)&&ss.more.some(sPartOk)}
 let sCache={},sDeepT=0;
@@ -1201,9 +1207,9 @@ function pdfSheet(d,parts,multi,center,box,partial){
   for(const p of parts){const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=p.l*k,h=p.w*k,fc=multi?PDF_COL[p.c%PDF_COL.length]:p.rot?PDFC.rot:'#ffffff';
     const sh=multi&&sLast.shapes&&sLast.shapes[p.c];
     if(sh){const it=sLast.list[p.c],Lp=sPartLoops(sh,it,p).map(q=>({c:q.c,p:q.p.map((v,i)=>i%2?Y+v*k:X+v*k)}));
-      d.rect(X,Y,w,h,{stroke:'#9aa3ab',lw:.3,dash:[2,1.5]});d.path(Lp.filter(q=>q.c),{fill:fc,stroke:PDFC.ink,lw:.5});d.path(Lp.filter(q=>!q.c),{stroke:PDFC.ink,lw:.5})}
+      p._lc=sLabelAt(sPartLoops(sh,it,p),p.l,p.w);d.path(Lp.filter(q=>q.c),{fill:fc,stroke:PDFC.ink,lw:.5});d.path(Lp.filter(q=>!q.c),{stroke:PDFC.ink,lw:.5})}
     else if(p.round)d.circle(X+w/2,Y+h/2,w/2,{fill:fc,stroke:PDFC.ink,lw:.5});else d.rect(X,Y,w,h,{fill:fc,stroke:PDFC.ink,lw:.5});
-    const fs=Math.min(9,h*.5,w*.45);if(multi&&fs>=4)d.text(X+w/2,Y+h/2+fs*.35,p.tag,{size:fs,align:'center'})}
+    const fs=Math.min(9,h*.5,w*.45);if(multi&&fs>=4)d.text(p._lc?X+p._lc[0]*k:X+w/2,(p._lc?Y+p._lc[1]*k:Y+h/2)+fs*.35,p.tag,{size:fs,align:'center'})}
   const ec=partial&&parts.length?sEndCut(parts):null;
   if(ec){const X=ox+ec.x*k,w=L*k-ec.x*k;d.line(X,oy-3,X,oy+W*k+3,{stroke:PDFC.acc,lw:1.6,dash:[5,3]});
     if(w>50){d.text(X+w/2,oy+W*k/2-2,'Leftover',{size:10,align:'center',bold:true});d.text(X+w/2,oy+W*k/2+11,fmtMM(ec.left)+' × '+fmtMM(W),{size:10,align:'center'})}
