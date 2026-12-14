@@ -352,7 +352,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="acts" style="margin:4px 0 10px"><button class="btn sm" id="s-more-add">+ Add another part</button></div>
         <div class="sdrop" id="s-drop" role="button" tabindex="0" aria-label="Add part files: drop DXF files here or choose files"><b>Drop part files here</b><br>DXF flat patterns, or <u>choose files</u><input type="file" id="s-file" accept=".dxf,.step,.stp,.sldprt,.stl,.igs,.iges" multiple hidden></div>
         <label class="tog"><input type="checkbox" id="rotate" checked> Allow rotating parts 90°</label>
-        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight together (for laser, plasma or router); Push to corner keeps the offcut in one clean piece. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square. Dropped DXF parts show their real shape and are nested by the rectangle around them.</p>
+        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight together (for laser, plasma or router); Push to corner keeps the offcut in one clean piece. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square. Dropped DXF parts are nested by their real shape: turned and flipped end for end so they fit together, paired up where two fit tighter than one (two triangles make a square), and small parts can sit inside big holes. With rotation off they only flip end for end, so the grain still runs one way.</p>
       </div>
     </div>
     <div>
@@ -486,11 +486,12 @@ nav a[aria-current=page]{color:var(--acc2)}
 <script src="core.js"></script>
 <script src="pdf.js"></script>
 <script src="dxf.js"></script>
+<script src="shapenest.js"></script>
 <script>
 {
 /* ================= SHARED ================= */
 const $=s=>document.querySelector(s);
-const {parse,parseInches,parseMm,toFraction,optimizeBars,nest,nestMulti,nestRound}=CutCore;
+const {parse,parseInches,parseMm,toFraction,optimizeBars,nest,nestMulti,nestRound}=CutCore,{nestShapes}=CutShape;
 const IN=25.4;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Metal / Wood switch (Manuel): wood keeps its own job, lengths, sheet sizes and saws under keys ending in .w
@@ -1010,8 +1011,9 @@ function sPosBtns(){document.querySelectorAll('#s-pos button').forEach(b=>b.setA
 $('#s-pos').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nestPos=b.dataset.pos;store('cc.nestPos',nestPos);sPosBtns();sCalc()});
 sPosBtns();
 // Last sheet of a job (Manuel 2026-12-11): parts packed to one end, so one end cut leaves ONE leftover piece.
-function sEndCut(parts){const g=+ss.gap||0,x1=parts.reduce((m,p)=>Math.max(m,p.x+p.l),0),left=ss.sheetL-x1-g;
-  return left>Math.max(.5,ss.sheetL*.01)?{x:x1+g/2,left}:null}
+function sEndCut(parts){const g=+ss.gap||0,x1=parts.reduce((m,p)=>Math.max(m,p.x+p.l),0),st=unit==='in'?IN/16:1;
+  const x=Math.min(ss.sheetL,Math.ceil((x1+g/2)/st-1e-6)*st),left=ss.sheetL-x-g/2;// cut line on a readable 1/16″ or 1 mm mark
+  return left>Math.max(.5,ss.sheetL*.01)?{x,left}:null}
 function sLastParts(r){// one part size: the fewest-length layout for the parts on the last sheet
   const k=r.sheets===1?Math.min(+ss.qty||0,r.count):r.lastSheet;if(!(k>0)||k>=r.count)return null;
   const ext=P=>P.reduce((m,p)=>Math.max(m,p.x+p.l),0);
@@ -1033,7 +1035,7 @@ function sDraw(r){
   parts.forEach((p,i)=>{const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=Math.max(.5,p.l*k),hh=Math.max(.5,p.w*k);
     const fill=r.multi?S_COL[p.c%S_COL.length]:p.rot?'var(--rot)':'var(--part)',op=1;
     const sh=r.multi&&r.shapes&&r.shapes[p.c];
-    if(sh){const it=r.list[p.c],L=CutDXF.placeLoops(sh,it.l,Math.abs(p.l-it.l)>1e-6);
+    if(sh){const it=r.list[p.c],L=sPartLoops(sh,it,p);
       h+=`<rect x="${X}" y="${Y}" width="${w}" height="${hh}" fill="none" stroke="var(--ink)" stroke-width=".5" stroke-dasharray="3 2" opacity=".45"/><path d="${loopsD(L,X,Y,k)}" fill="${fill}" fill-rule="evenodd" stroke="var(--ink)" stroke-width=".8"/>`}
     else h+=p.round?`<circle cx="${X+w/2}" cy="${Y+hh/2}" r="${Math.max(.5,w/2)}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`:`<rect x="${X}" y="${Y}" width="${w}" height="${hh}" fill="${fill}" stroke="var(--ink)" stroke-width=".8" opacity="${op}"/>`;
     if(r.multi&&w>16&&hh>14)h+=`<text x="${X+w/2}" y="${Y+hh/2+4}" text-anchor="middle" font-size="${Math.min(12,hh*.6)}" fill="#15181c">${esc(p.tag)}</text>`});
@@ -1046,6 +1048,14 @@ function sDraw(r){
   s.innerHTML=h;
 }
 const sSize=p=>p.round?'Ø '+fmtMM(p.l):(p.file?p.name+' ':'')+fmtMM(p.l)+' × '+fmtMM(p.w);
+// Jobs with DXF parts (Manuel 2026-12-14: "get them up next to each other, flip the parts around"): true-shape nest,
+// parts turned 0/90/180/270 and paired, compared with the box nest; fewest sheets, then shortest last sheet, wins.
+function sNest(list,shapes,deep){const box=(b=deep?1400:80)=>nestMulti({...ss,list,budget:b});
+  if(!shapes||!shapes.some(Boolean))return box();
+  const T=nestShapes({...ss,list:list.map((p,i)=>({...p,loops:shapes[i]||null})),budget:deep?1000:60,cells:deep?900:400});
+  if(!deep)return T;const B=box(400),len=R=>R.sheets.length?R.sheets.length*1e9+Math.max(...R.sheets.at(-1).parts.map(p=>p.x+p.l)):Infinity;
+  return len(B)<len(T)-1e-6?B:T}
+function sPartLoops(sh,it,p){return CutShape.turn(sh,it.l,it.w,p.ang!=null?p.ang:Math.abs(p.l-it.l)>1e-6?90:0)}
 function sMulti(){return Array.isArray(ss.more)&&ss.more.some(sPartOk)}
 let sCache={},sDeepT=0;
 function sCalcMulti(){
@@ -1057,8 +1067,8 @@ function sCalcMulti(){
   let R;if(over||!(ss.sheetL>0&&ss.sheetW>0))R={count:0,sheets:[],bad:[]};
   else if(sCache.key===key&&sCache.deep)R=sCache.R;
   else if(sCache.key===key)R=sCache.R;
-  else{R=nestMulti({...ss,list,budget:80});sCache={key,R,deep:false};clearTimeout(sDeepT);
-    sDeepT=setTimeout(()=>{if(sCache.key!==key)return;sCache={key,R:nestMulti({...ss,list,budget:1400}),deep:true};sCalc()},350)}
+  else{R=sNest(list,shapes,false);sCache={key,R,deep:false};clearTimeout(sDeepT);
+    sDeepT=setTimeout(()=>{if(sCache.key!==key)return;sCache={key,R:sNest(list,shapes,true),deep:true};sCalc()},350)}
   const n=R.sheets.length;if(sSel>=n)sSel=0;
   const cur=n?R.sheets[sSel]:{parts:[],usage:0};
   const r={multi:true,count:R.count,parts:cur.parts,sheets:n||undefined,usageTotal:R.usageTotal||0,list,all:R.sheets,shapes};sLast=r;
@@ -1190,7 +1200,7 @@ function pdfSheet(d,parts,multi,center,box,partial){
   if(m>0)d.rect(ox+m*k,oy+m*k,(L-2*m)*k,(W-2*m)*k,{stroke:'#8a939b',lw:.5,dash:[3,2]});
   for(const p of parts){const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=p.l*k,h=p.w*k,fc=multi?PDF_COL[p.c%PDF_COL.length]:p.rot?PDFC.rot:'#ffffff';
     const sh=multi&&sLast.shapes&&sLast.shapes[p.c];
-    if(sh){const it=sLast.list[p.c],Lp=CutDXF.placeLoops(sh,it.l,Math.abs(p.l-it.l)>1e-6).map(q=>({c:q.c,p:q.p.map((v,i)=>i%2?Y+v*k:X+v*k)}));
+    if(sh){const it=sLast.list[p.c],Lp=sPartLoops(sh,it,p).map(q=>({c:q.c,p:q.p.map((v,i)=>i%2?Y+v*k:X+v*k)}));
       d.rect(X,Y,w,h,{stroke:'#9aa3ab',lw:.3,dash:[2,1.5]});d.path(Lp.filter(q=>q.c),{fill:fc,stroke:PDFC.ink,lw:.5});d.path(Lp.filter(q=>!q.c),{stroke:PDFC.ink,lw:.5})}
     else if(p.round)d.circle(X+w/2,Y+h/2,w/2,{fill:fc,stroke:PDFC.ink,lw:.5});else d.rect(X,Y,w,h,{fill:fc,stroke:PDFC.ink,lw:.5});
     const fs=Math.min(9,h*.5,w*.45);if(multi&&fs>=4)d.text(X+w/2,Y+h/2+fs*.35,p.tag,{size:fs,align:'center'})}
@@ -1246,7 +1256,7 @@ function barsPDF(r,plan,mode,parts){
   plan.list.forEach(drawPat);
   pdfFooters(d);return d.bytes()}
 $('#s-pdf').onclick=()=>{
-  if(sMulti()&&sCache.key&&!sCache.deep){sCache={key:sCache.key,R:nestMulti({...ss,list:sLast.list,budget:1400}),deep:true};sCalc()}
+  if(sMulti()&&sCache.key&&!sCache.deep){sCache={key:sCache.key,R:sNest(sLast.list,sLast.shapes,true),deep:true};sCalc()}
   if(!sLast.count){toast('Nothing to save yet');return}
   pdfOpen(sheetsPDF(),'Nest')};
 
