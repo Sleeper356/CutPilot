@@ -42,6 +42,12 @@ tr:last-child td{border-bottom:0}th{font-size:13px;color:var(--mute);font-weight
   <div id="step2" hidden><p>Code sent to <b id="em2"></b>.</p><input id="code" inputmode="numeric" placeholder="6-digit code" autocomplete="one-time-code"><button class="b" id="verify">Sign in</button></div>
   <p class="err" id="lerr"></p>
 </div>
+<div id="pwbox" class="card" hidden style="max-width:420px;margin:60px auto;text-align:center">
+  <h1>Admin password</h1>
+  <p class="mute">Signed in as <b id="pwme"></b>. Enter the admin password.</p>
+  <input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"><button class="b" id="unlock">Open admin</button>
+  <p class="err" id="pwerr"></p>
+</div>
 <div id="dash" hidden>
   <div class="bar"><h1 style="margin:0;flex:1">Overview</h1><span class="mute" id="upd"></span><button class="b" id="reload" style="width:auto;margin:0">Refresh</button></div>
   <div class="stats" id="stats"></div>
@@ -62,7 +68,7 @@ const day=t=>t?new Date(t).toLocaleDateString(undefined,{year:'numeric',month:'s
 const when=t=>t?new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'–';
 let tok=localStorage.getItem('cpAdmin')||'',D=null,sortK='created',sortDir=-1;
 function forget(){tok='';localStorage.removeItem('cpAdmin')}
-function showLogin(msg){$('dash').hidden=true;$('login').hidden=false;$('out').hidden=true;$('me').textContent='';$('lerr').textContent=msg||'';
+function showLogin(msg){$('dash').hidden=true;$('pwbox').hidden=true;$('login').hidden=false;$('out').hidden=true;$('me').textContent='';$('lerr').textContent=msg||'';
   $('step1').hidden=false;$('step2').hidden=true;
   post('auth/config',{}).then(c=>{if(!c.google)return;if(window.google)return drawG(c.google);const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>drawG(c.google);document.head.appendChild(s)}).catch(()=>{})}
 function drawG(id){google.accounts.id.initialize({client_id:id,callback:async c=>{const r=await post('auth/google',{credential:c.credential}).catch(()=>({error:'Could not reach the server.'}));if(r.token)signedIn(r.token);else $('lerr').textContent=r.error||'Google sign-in failed.'}});
@@ -75,13 +81,17 @@ $('code').onkeydown=e=>{if(e.key==='Enter')$('verify').click()};$('em').onkeydow
 function signedIn(t){tok=t;localStorage.setItem('cpAdmin',t);load()}
 $('out').onclick=async()=>{await post('auth/logout',{token:tok}).catch(()=>{});forget();showLogin()};
 $('reload').onclick=()=>load();
+$('unlock').onclick=async()=>{$('unlock').disabled=true;$('pwerr').textContent='';const r=await post('admin/unlock',{token:tok,password:$('pw').value}).catch(()=>({error:'Could not reach the server.'}));$('unlock').disabled=false;
+  if(r.ok){$('pw').value='';load()}else if(r._s===401){forget();showLogin()}else $('pwerr').textContent=r.error||'That did not work.'};
+$('pw').onkeydown=e=>{if(e.key==='Enter')$('unlock').click()};
 async function load(){if(!tok)return showLogin();$('derr').textContent='';$('reload').disabled=true;
   let r;try{r=await post('admin/data',{token:tok})}catch(e){$('reload').disabled=false;return $('derr').textContent='Could not reach the server. Check the internet connection.'}
   $('reload').disabled=false;
   if(r._s===401){forget();return showLogin()}
+  if(r._s===403&&r.needPassword){$('login').hidden=true;$('dash').hidden=true;$('pwbox').hidden=false;$('out').hidden=false;$('me').textContent=r.email||'';$('pwme').textContent=r.email||'';$('pw').value='';$('pw').focus();return}
   if(r._s===403){post('auth/logout',{token:tok}).catch(()=>{});forget();return showLogin(`${r.email||'This account'} is not allowed in the admin portal.`)}
   if(r.error)return $('derr').textContent=r.error;
-  D=r;$('login').hidden=true;$('dash').hidden=false;$('out').hidden=false;$('me').textContent=r.me;$('upd').textContent='Updated '+when(r.now);render()}
+  D=r;$('login').hidden=true;$('pwbox').hidden=true;$('dash').hidden=false;$('out').hidden=false;$('me').textContent=r.me;$('upd').textContent='Updated '+when(r.now);render()}
 function status(a,now){const L=a.license,pl=L&&L.plan==='shop'?'Shop':'Full';
   if(L&&L.ok&&(L.until||0)+3*864e5>now)return{k:'Paying',t:pl+(L.test?' (test)':''),c:'p-ok',sub:(L.ending?'ends ':'renews ')+day(L.until)};
   if(L&&L.src==='stripe')return{k:'Canceled',t:'Canceled',c:'p-mute',sub:'was '+pl};
