@@ -76,9 +76,23 @@ function optimizeBars(o,fmt=v=>String(v)){
   });
   if(errs.length||!groups.length)return{errs,groups:[]};
   groups.sort((a,b)=>b.w-a.w);
+  // Stock on hand first (shop inventory): o.onHand [{len(mm),qty,id}]. Shortest pieces first so drops get used up;
+  // each piece is filled as full as it can be (best fill), with the same blade, start trim and end drop as a new bar.
+  const fromStock=[];
+  if(o.onHand&&o.onHand.length){
+    const pieces=[];o.onHand.forEach(h=>{const L=I(+h.len),q=Math.min(400,Math.round(+h.qty||0));for(let k=0;k<q;k++)if(L>0)pieces.push({L,id:h.id})});
+    pieces.sort((a,b)=>a.L-b.L);
+    const gs=groups.map(g=>({...g,left:g.qty}));
+    for(const pc of pieces){if(!gs.some(g=>g.left>0))break;
+      const u=pc.L-trim-drop,Cp=drop>0?u:u+kerf;if(!(u>0))continue;
+      const p=bestFill(gs,Cp);if(!p||p.every(k=>!k))continue;
+      p.forEach((k,i)=>gs[i].left-=k);fromStock.push({L:pc.L,id:pc.id,p:p.slice(),usable:u})}
+    gs.forEach((g,i)=>groups[i].qty=g.left);
+  }
   const C=drop>0?usable:usable+kerf; // no drop: last part may end at the bar end with no cut after it; with a drop, every part needs its cut
   let bars;
-  if(o.inOrder){ // cut the parts in the order entered: A first, then B..., start a new bar when the next part doesn't fit
+  if(!groups.some(g=>g.qty>0))bars=[];
+  else if(o.inOrder){ // cut the parts in the order entered: A first, then B..., start a new bar when the next part doesn't fit
     bars=[];let cur=null,room=0;
     [...groups].sort((x,y)=>x.ord-y.ord).forEach(g=>{const gi=groups.indexOf(g);for(let q=0;q<g.qty;q++){
       if(!cur||g.w>room){cur=groups.map(()=>0);bars.push(cur);room=C}cur[gi]++;room-=g.w}});
@@ -87,20 +101,25 @@ function optimizeBars(o,fmt=v=>String(v)){
   const score=bars=>{const off=bars.map(p=>C-p.reduce((s,k,i)=>s+k*groups[i].w,0));return[bars.length,-off.reduce((s,o)=>s+o*o,0)]};
   const sa=score(a),sb=score(b);
   bars=(sb[0]<sa[0]||(sb[0]===sa[0]&&sb[1]<sa[1]))?b:a;}
+  const mm=v=>v/S;
+  const newQty=groups.map(g=>g.qty);
+  fromStock.forEach(b=>b.p.forEach((k,i)=>groups[i].qty+=k)); // back to whole-job totals
+  const G=groups.map(g=>({tag:g.tag,len:mm(g.len),qty:g.qty}));
+  const pcsOf=p=>{const pcs=[],idx=groups.map((g,i)=>i);if(o.inOrder)idx.sort((x,y)=>groups[x].ord-groups[y].ord);
+    idx.forEach(i=>{for(let j=0;j<p[i];j++)pcs.push(G[i])});return pcs};
+  const offOf=(p,u)=>{const sum=p.reduce((s,k,i)=>s+k*groups[i].len,0),cnt=p.reduce((s,k)=>s+k,0);return mm(Math.max(0,u-sum-cnt*kerf))};
   const pats=new Map();
   bars.forEach(p=>{const k=p.join(',');pats.has(k)?pats.get(k).n++:pats.set(k,{p,n:1})});
-  const mm=v=>v/S;
-  const G=groups.map(g=>({tag:g.tag,len:mm(g.len),qty:g.qty}));
-  const list=[...pats.values()].map(({p,n})=>{
-    const pcs=[],idx=groups.map((g,i)=>i);if(o.inOrder)idx.sort((x,y)=>groups[x].ord-groups[y].ord);
-    idx.forEach(i=>{for(let j=0;j<p[i];j++)pcs.push(G[i])});
-    const sum=p.reduce((s,k,i)=>s+k*groups[i].len,0),cnt=p.reduce((s,k)=>s+k,0);
-    return{n,pcs,off:mm(Math.max(0,usable-sum-cnt*kerf))};
-  });
+  const list=[...pats.values()].map(({p,n})=>({n,pcs:pcsOf(p),off:offOf(p,usable),stock:mm(stock)}));
   if(!o.inOrder)list.sort((x,y)=>x.off-y.off);
-  const total=bars.length*stock,partsLen=groups.reduce((s,g)=>s+g.len*g.qty,0);
-  return{errs,stock:mm(stock),kerf:mm(kerf),trim:mm(trim),drop:mm(drop),usable:mm(usable),groups:G,list,count:bars.length,total:mm(total),
-    cuts:groups.reduce((s,g)=>s+g.qty,0),waste:1-partsLen/total};
+  // pieces taken from stock come first in the plan, one line per piece and pattern
+  const sp=new Map();
+  fromStock.forEach(b=>{const k=b.L+'|'+b.id+'|'+b.p.join(',');sp.has(k)?sp.get(k).n++:sp.set(k,{n:1,b})});
+  const slist=[...sp.values()].map(({n,b})=>({n,pcs:pcsOf(b.p),off:offOf(b.p,b.usable),stock:mm(b.L),fromStock:true,id:b.id}));
+  const stockLen=fromStock.reduce((t,b)=>t+b.L,0),total=bars.length*stock+stockLen,partsLen=groups.reduce((s,g)=>s+g.len*g.qty,0);
+  return{errs,stock:mm(stock),kerf:mm(kerf),trim:mm(trim),drop:mm(drop),usable:mm(usable),groups:G,list:slist.concat(list),count:bars.length,total:mm(total),
+    cuts:groups.reduce((s,g)=>s+g.qty,0),waste:total?1-partsLen/total:0,
+    stockPieces:fromStock.length,stockTotal:mm(stockLen),newParts:groups.map((g,i)=>({tag:g.tag,len:mm(g.len),qty:newQty[i]})).filter(p=>p.qty>0)};
 }
 
 /* ---- sheet nesting: best two-block guillotine layout of identical rectangles ---- */
