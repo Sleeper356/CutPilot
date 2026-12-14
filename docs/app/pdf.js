@@ -1,5 +1,5 @@
 /* CutPilot mini PDF writer (Manuel, 2026-12-11: PDFs should open in the browser, not the print screen).
-   Vector only: rectangles, circles, lines and Helvetica text. Coordinates in points, origin top-left.
+   Vector only: rectangles, circles, lines, outlines and Helvetica text. Coordinates in points, origin top-left.
    new MiniPDF(792,612) = US Letter landscape. Build pages, then .bytes() -> Uint8Array. */
 (function(root){
 const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
@@ -24,6 +24,11 @@ class MiniPDF{
   rect(x,y,w,h,o={}){this.c.push(`${f(x)} ${f(this.H-y-h)} ${f(w)} ${f(h)} re`);this._paint(o);return this}
   circle(cx,cy,r,o={}){const k=0.5523*r,Y=this.H-cy;
     this.c.push(`${f(cx+r)} ${f(Y)} m ${f(cx+r)} ${f(Y+k)} ${f(cx+k)} ${f(Y+r)} ${f(cx)} ${f(Y+r)} c ${f(cx-k)} ${f(Y+r)} ${f(cx-r)} ${f(Y+k)} ${f(cx-r)} ${f(Y)} c ${f(cx-r)} ${f(Y-k)} ${f(cx-k)} ${f(Y-r)} ${f(cx)} ${f(Y-r)} c ${f(cx+k)} ${f(Y-r)} ${f(cx+r)} ${f(Y-k)} ${f(cx+r)} ${f(Y)} c h`);this._paint(o);return this}
+  // loops: [{c:closed,p:[x,y,...]}] in page points; even-odd fill so holes stay open
+  path(loops,o={}){let any=false;for(const q of loops){const p=q.p;if(p.length<4)continue;any=true;let t=`${f(p[0])} ${f(this.H-p[1])} m`;for(let i=2;i<p.length;i+=2)t+=` ${f(p[i])} ${f(this.H-p[i+1])} l`;if(q.c)t+=' h';this.c.push(t)}
+    if(!any)return this;const fc=col(o.fill),sc=col(o.stroke===undefined?'#15181c':o.stroke);
+    if(fc)this.c.push(`${fc.map(f).join(' ')} rg`);if(sc)this.c.push(`${sc.map(f).join(' ')} RG ${f(o.lw||0.6)} w`);
+    this.c.push(fc&&sc?'B*':fc?'f*':sc?'S':'n');return this}
   line(x1,y1,x2,y2,o={}){this.c.push(`${f(x1)} ${f(this.H-y1)} m ${f(x2)} ${f(this.H-y2)} l`);this._paint({...o,fill:null});return this}
   width(s,size=10,bold=false){const T=bold?HB:HW;return enc(s).reduce((t,b)=>t+(b>=32&&b<127?T[b-32]:XW[b]||556),0)*size/1000}
   // text: y is the baseline; align left|center|right; rot:-90 writes upward (for side labels)
