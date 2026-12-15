@@ -1264,15 +1264,15 @@ $('#o-email').onclick=async()=>{if(!order.length){toast('The list is empty');ret
   // the sender's own copy: remember lengths and QTYs as sent, so the buyer's changes can be marked
   if(!oMeta.reply){order.forEach(o=>{o.orig={len:o.len,qty:o.qty}});store('cc.order',order)}
   if(window.cutcalc&&cutcalc.email){toast('Opening Outlook…');(async()=>{if(!oMeta.reply&&cutcalc.me){try{const me=await cutcalc.me();if(me){oMeta.from=me;oMetaSave()}}catch(e){}}
-    const link=await oLink(),body=oText()+(link?`\n\nOpen this order in CutPilot (PC program or browser) to see the cut plans and make changes:\n${link}`:'');
+    const link=await oLink(),body=(link?`Open this order in CutPilot (PC program or browser) to see the cut plans and make changes:\n${link}\n\n`:'')+oText();
     const r=await cutcalc.email({to,subject,body,attach:{name:oFileName(),content:oFile()}});const n=$('#o-attnote');n.hidden=!r.saved;if(r.saved)n.innerHTML=`Your mail app can't attach files by itself. The order file <b>${esc(r.saved)}</b> is saved on your Desktop and shown in a folder window: drag it into the email so the buyer can open and change the list.`;
     if(!r.ok&&!r.saved)toast('Could not open Outlook. Use Copy list instead.');else if(r.via==='mailto'&&!r.saved)toast('Opened your default mail app')})();return}
   // 1.18.1 web version (Manuel: Email list did not open Outlook from the browser). The browser can only hand a mailto link to the
   // computer's default mail app, and Windows/Outlook drop mailto links longer than about 2000 characters, so long lists are copied instead.
-  const link=await oLink(),lk=link?`\n\nOpen this order in CutPilot (PC program or browser) to see the cut plans and make changes:\n${link}`:'';
+  const link=await oLink(),lk=link?`Open this order in CutPilot (PC program or browser) to see the cut plans and make changes:\n${link}\n\n`:'';
   const T=oText(),M=b=>`mailto:${encodeURIComponent(to).replace(/%40/g,'@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(b)}`;
-  let body=T+lk,cut=false;if(M(body).length>1900){cut=true;body=`${T.split('\n')[0]}\n\n(The list is pasted below.)${lk}\n\n`;if(M(body).length>1900)body=`${T.split('\n')[0]}\n\n(The list is pasted below.)\n\n`;copy(T+lk,'The list is long, so it was copied. Click in the email and press Ctrl+V.')}
-  const web=`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(T+lk)}`;
+  let body=lk+T,cut=false;if(M(body).length>1900){cut=true;body=`${lk}${T.split('\n')[0]}\n\n(The list is pasted below.)\n\n`;if(M(body).length>1900)body=`${T.split('\n')[0]}\n\n(The list is pasted below.)\n\n`;copy(lk+T,'The list is long, so it was copied. Click in the email and press Ctrl+V.')}
+  const web=`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lk+T)}`;
   let left=false;const gone=()=>{left=true};addEventListener('blur',gone,{once:true});document.addEventListener('visibilitychange',gone,{once:true});
   location.href=M(body);
   setTimeout(()=>{removeEventListener('blur',gone);if(left)return;const n=$('#o-attnote');n.hidden=false;
