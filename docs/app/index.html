@@ -558,7 +558,18 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const WOOD=(()=>{try{return JSON.parse(localStorage.getItem('cc.trade'))==='wood'}catch(e){return false}})();
 const TK=new Set(['cc.bars3','cc.myBars2','cc.mySheets','cc.saws','cc.sheet3','cc.myMats','cc.mySheetMats','cc.myShapes','cc.shapeFav']),KEY=k=>WOOD&&TK.has(k)?k+'.w':k;
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(KEY(k)));return v??d}catch(e){return d}};
-const store=(k,v)=>{try{localStorage.setItem(KEY(k),JSON.stringify(v))}catch(e){}};
+// Saved work and settings follow the sign-in (1.15.0, Manuel: "changes or saves I've made move between logins").
+// Every change of one of these is stamped with its time; signed in, the newest change of each one wins on every PC and phone.
+// Left out on purpose: which tab is open, Metal/Wood, Simple/Full, sign-in, license, trial, update state, stock (synced on its own).
+const SYNC=new Set(['cc.bars3','cc.sheet3','cc.myBars2','cc.mySheets','cc.saws','cc.myMats','cc.mySheetMats','cc.myShapes','cc.shapeFav','cc.order','cc.orderJob','cc.orderMeta','cc.orderTo','cc.conv2','cc.kden','cc.khist','cc.nestPos','cc.invMin','cc.unit2']);
+const isSync=k=>SYNC.has(String(k).replace(/\.w$/,''));
+let syncAt=(()=>{try{return JSON.parse(localStorage.getItem('cc.syncAt'))||{}}catch(e){return{}}})(),syncT=0;
+function syncSet(k,txt){let old=null;try{old=localStorage.getItem(k);localStorage.setItem(k,txt)}catch(e){return}
+  if(!isSync(k)||old===txt)return;
+  syncAt[k]=old==null?Math.max(1,syncAt[k]||0):Date.now(); // a first default value never beats work saved on another device
+  try{localStorage.setItem('cc.syncAt',JSON.stringify(syncAt))}catch(e){}
+  clearTimeout(syncT);syncT=setTimeout(()=>{if(typeof dataSync==='function')dataSync()},1500)}
+const store=(k,v)=>syncSet(KEY(k),JSON.stringify(v));
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)}
 function copy(t,ok='Copied'){try{navigator.clipboard.writeText(t).then(()=>toast(ok),()=>toast('Copy was blocked'))}catch(e){toast('Copy was blocked')}}
 let unit=load('cc.unit2','in')==='mm'?'mm':'in'; // inch is the default
@@ -1111,7 +1122,7 @@ const oFile=()=>JSON.stringify({app:'CutCalc',v:1,job:$('#o-job').value.trim(),f
 const oFileName=()=>(($('#o-job').value.trim()||'Material order').replace(/[\\/:*?"<>|]+/g,' ').trim())+'.cutcalc';
 // Load the Bars or Sheets job saved with an order line (Manuel: the buyer must see the parts and cut plan, not only the list)
 function oLoadJob(o,quiet){const J=o.job||o.sjob;if(!J)return false;const isBar=!!o.job,wood=J.trade==='wood';
-  if(wood!==WOOD){try{localStorage.setItem((isBar?'cc.bars3':'cc.sheet3')+(wood?'.w':''),JSON.stringify(isBar?J.bs:J.ss));localStorage.setItem('cc.trade',JSON.stringify(J.trade));localStorage.setItem('cc.tab',JSON.stringify(isBar?'bars':'sheets'))}catch(e){}
+  if(wood!==WOOD){try{syncSet((isBar?'cc.bars3':'cc.sheet3')+(wood?'.w':''),JSON.stringify(isBar?J.bs:J.ss));localStorage.setItem('cc.trade',JSON.stringify(J.trade));localStorage.setItem('cc.tab',JSON.stringify(isBar?'bars':'sheets'))}catch(e){}
     location.hash=isBar?'bars':'sheets';location.reload();return true}
   if(isBar){bs=JSON.parse(JSON.stringify(J.bs));if(!bs.mat)bs.mat=B_EMPTY().mat;bSave();bFill();mDraw();bRender()}else{ss={...S_DEF,...J.ss};store('cc.sheet3',ss);sFill();sCalc()}
   if(!quiet)location.hash=isBar?'bars':'sheets';return true}
@@ -1772,7 +1783,7 @@ async function licCheck(key,recheck){key=String(key||'').trim();if(!key)return{o
     const p=JSON.parse(new TextDecoder().decode(b64(m[1])));if(p.x&&p.x*1000<Date.now())return{ok:false,msg:'That key has expired.'};
     return{ok:true,name:p.n||'',kind:p.k||'full',exp:p.x||0,src:'cp'}}catch(e){return{ok:false,msg:'This browser cannot check keys. Use the PC program.'}}}
 function licPaint(){const el=$('#lic-status');if(!el)return;
-  el.innerHTML=(lic?`Unlocked${lic.name?' · '+esc(lic.name):''}`:accLic()?`${accLic().plan==='shop'?'Shop':'Full'} plan${accLic().ending&&accLic().until?' until '+new Date(accLic().until).toLocaleDateString():''}`:needSignIn()?`Not signed in`:trialLeft()>0?`Trial: ${trialLeft()} day${trialLeft()>1?'s':''} left · <a href="#" id="lic-open">Buy or enter key</a>`:`Locked · <a href="#" id="lic-open">Buy or enter key</a>`)
+  el.innerHTML=(lic?`Unlocked${lic.name?' · '+esc(lic.name):''}`:accLic()&&accLic().src==='key'?`Unlocked${accLic().name?' · '+esc(accLic().name):''}`:accLic()?`${accLic().plan==='shop'?'Shop':'Full'} plan${accLic().ending&&accLic().until?' until '+new Date(accLic().until).toLocaleDateString():''}`:needSignIn()?`Not signed in`:trialLeft()>0?`Trial: ${trialLeft()} day${trialLeft()>1?'s':''} left · <a href="#" id="lic-open">Buy or enter key</a>`:`Locked · <a href="#" id="lic-open">Buy or enter key</a>`)
     +(auth?`<br>${esc(auth.account.email)} · <a href="#" id="auth-out">Sign out</a>`:lic&&authOn()?` · <a href="#" id="auth-in">Sign in</a>`:'');
   const si=$('#auth-in');if(si)si.onclick=e=>{e.preventDefault();authShow(true,true)}
   const a=$('#lic-open');if(a)a.onclick=e=>{e.preventDefault();licAsk()}
@@ -1787,17 +1798,17 @@ $('#lic-cancel').onclick=()=>{if(canFull())$('#lic-box').hidden=true};
 $('#lic-go').onclick=async()=>{const b=$('#lic-go');b.disabled=true;b.textContent='Checking…';
   const r=await licCheck($('#lic-key').value);b.disabled=false;b.textContent='Unlock';
   if(!r.ok){$('#lic-err').textContent=r.msg||'That key is not valid.';$('#lic-err').hidden=false;return}
-  lic={key:$('#lic-key').value.trim(),name:r.name||'',kind:r.kind||'full',exp:r.exp||0,src:r.src};store('cc.license',lic);
+  lic={key:$('#lic-key').value.trim(),name:r.name||'',kind:r.kind||'full',exp:r.exp||0,src:r.src};store('cc.license',lic);keyLink();
   $('#lic-box').hidden=true;$('#lic-key').value='';licPaint();lockCheck();setSimple(false);bRender();sCalc();route();toast('CutPilot Full unlocked')};
 // check a saved key again at start (a copied or edited key stops working)
 if(lic)licCheck(lic.key,true).then(r=>{if(!r.ok||(lic.exp&&lic.exp*1000<Date.now())){lic=null;store('cc.license',null);licPaint();lockCheck();bRender();sCalc()}}).catch(()=>{});
 function authErr(m){const e=$('#auth-err');e.textContent=m||'';e.hidden=!m}
 let authOpt=false;const AUTH_WHY=$('#auth-why').innerHTML;
-function authShow(on,opt){const B=$('#auth-box');authOpt=!!(on&&opt);$('#auth-cancel').hidden=!authOpt;$('#auth-why').innerHTML=authOpt?'Sign in so your license goes with you to any computer or phone.':AUTH_WHY;if(on===!B.hidden)return;B.hidden=!on;if(on){authErr('');authGoogle();setTimeout(()=>$('#auth-email').focus(),50)}}
+function authShow(on,opt){const B=$('#auth-box');authOpt=!!(on&&opt);$('#auth-cancel').hidden=!authOpt;$('#auth-why').innerHTML=authOpt?'Sign in so your license, jobs and saved settings go with you to any computer or phone.':AUTH_WHY;if(on===!B.hidden)return;B.hidden=!on;if(on){authErr('');authGoogle();setTimeout(()=>$('#auth-email').focus(),50)}}
 $('#auth-cancel').onclick=()=>{authShow(false)};
 function authDone(r){if(!r||!r.token){authErr(r&&r.error||'Could not sign in. Check the internet connection.');return false}
   authOpt=false;auth={token:r.token,account:r.account};store('cc.auth',auth);$('#auth-s2').hidden=true;$('#auth-s1').hidden=false;$('#auth-code').value='';
-  licPaint();lockCheck();bRender();sCalc();route();toast('Signed in as '+r.account.email);return true}
+  licPaint();lockCheck();bRender();sCalc();route();toast('Signed in as '+r.account.email);keyLink();dataSync();return true}
 async function authSignOut(){const t=auth&&auth.token;auth=null;store('cc.auth',null);licPaint();lockCheck();if(t)authApi('logout',{token:t}).catch(()=>{})}
 $('#auth-send').onclick=async()=>{const b=$('#auth-send'),em=$('#auth-email').value.trim();authErr('');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return authErr('Please enter a valid email address.');
   b.disabled=true;b.textContent='Sending…';let r;try{r=await authApi('start',{email:em})}catch(e){r={error:'Could not reach CutPilot. Check the internet connection.'}}b.disabled=false;b.textContent='Email me a sign-in code';
@@ -1824,7 +1835,7 @@ $('#auth-gpc').onclick=async()=>{authErr('');const b=$('#auth-gpc'),sp=b.querySe
 async function authRefresh(){
   try{const c=await authApi('config',{});if(c&&c.status===200){authCfg={email:!!c.email,google:c.google||''};store('cc.authCfg',authCfg)}}catch(e){}
   if(auth){try{const r=await authApi('me',{token:auth.token,trialStart:load('cc.trialStart',Date.now())});
-    if(r.status===401){auth=null;store('cc.auth',null)}else if(r.account){auth.account=r.account;store('cc.auth',auth)}}catch(e){}}
+    if(r.status===401){auth=null;store('cc.auth',null)}else if(r.account){auth.account=r.account;store('cc.auth',auth);keyLink()}}catch(e){}}
   licPaint();lockCheck();if(!$('#auth-box').hidden)authGoogle()}
 function setSimple(on){document.body.classList.toggle('simple',on);try{localStorage.setItem('cc.simple',JSON.stringify(on))}catch(e){}
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.mode==='simple')===on))}
@@ -1865,6 +1876,47 @@ function invSyncTxt(){const el=$('#i-sync');if(!el)return;
 addEventListener('focus',()=>{if(Date.now()-invLast>2e4)invSync()});
 setInterval(()=>{if(document.visibilityState==='visible')invSync()},3e4);
 setTimeout(invSync,1500);
+/* ---- One license for PC and phone (1.15.0, Manuel: "people don't have to buy a license for phone and PC").
+   A key entered on a signed-in PC is linked to the account; any PC or phone signed in to that account is then unlocked. ---- */
+let keyLinkBusy=false,keyLinkBad=false;
+async function keyLink(){if(!auth||!auth.token||!lic||!lic.key||lic.src==='ls'||keyLinkBusy||keyLinkBad)return;const a=auth.account||{};if(a.key||(a.license&&a.license.ok))return;
+  keyLinkBusy=true;try{const r=await authApi('key',{token:auth.token,key:lic.key});if(r&&r.account&&auth){auth.account=r.account;store('cc.auth',auth);licPaint();toast('License linked to '+r.account.email+'. Sign in on your phone or another PC to use it there.')}else if(r&&r.status===400)keyLinkBad=true}catch(e){}
+  keyLinkBusy=false}
+/* ---- Saved work and settings shared through the account. Newest change of each one wins; works offline, sends when back.
+   When another device changed something, this one reloads to show it (right away if idle, else once the user stops typing). ---- */
+let dataBusy=false,dataLast=0,dataWait=false,lastType=0;
+addEventListener('input',()=>{lastType=Date.now()},true);
+const dataJson=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+async function dataSync(){if(!auth||!auth.token||!auth.account||dataBusy)return;dataBusy=true;
+  const me=auth.account.email,sent=load('cc.syncSent',{}),full=load('cc.syncAcct','')!==me;
+  const keys=Object.keys(localStorage).filter(isSync);
+  if(full){keys.forEach(k=>{syncAt[k]=1});for(const k in sent)delete sent[k]} // new account on this device: its saved work wins, ours only fills gaps
+  const out={};keys.forEach(k=>{const at=syncAt[k]||1;if(full||at>(sent[k]||0))out[k]={v:dataJson(k),at}});
+  const sentAt={...syncAt};
+  try{const r=await authApi('data',Object.keys(out).length?{token:auth.token,data:out}:{token:auth.token});
+    if(r&&(r.status===200||r.status===413)&&r.data&&auth&&auth.account.email===me){const got=[];
+      Object.keys(out).forEach(k=>{sent[k]=Math.max(sent[k]||0,out[k].at)});
+      for(const [k,e] of Object.entries(r.data)){if(!isSync(k)||!e)continue;const at=+e.at||0;
+        if((at>(syncAt[k]||0)||(full&&at>0))&&!((syncAt[k]||0)>(sentAt[k]||0))){const t=JSON.stringify(e.v);syncAt[k]=at;
+          if(localStorage.getItem(k)!==t){try{localStorage.setItem(k,t)}catch(x){continue}got.push(k)}}
+        sent[k]=Math.max(sent[k]||0,at)}
+      store('cc.syncSent',sent);store('cc.syncAcct',me);try{localStorage.setItem('cc.syncAt',JSON.stringify(syncAt))}catch(x){}
+      dataLast=Date.now();if(got.length)dataReload()}
+  }catch(e){}
+  dataBusy=false;if(Object.keys(syncAt).some(k=>isSync(k)&&syncAt[k]>(load('cc.syncSent',{})[k]||0))){clearTimeout(syncT);syncT=setTimeout(dataSync,5000)}}
+function dataReload(){const busy=document.visibilityState==='visible'&&Date.now()-lastType<5000;
+  let n=[];try{n=JSON.parse(sessionStorage.getItem('cc.syncReloads')||'[]').filter(t=>Date.now()-t<6e4)}catch(e){}
+  if(n.length>=3){dataWait=true;return} // never keep reloading
+  if(busy){dataWait=true;return}
+  dataWait=false;n.push(Date.now());try{sessionStorage.setItem('cc.syncReloads',JSON.stringify(n));sessionStorage.setItem('cc.synced','1')}catch(e){}
+  location.reload()}
+setInterval(()=>{if(dataWait&&Date.now()-lastType>5000)dataReload()},2000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&dataWait){dataWait=false;try{sessionStorage.setItem('cc.synced','1')}catch(e){}location.reload()}
+  if(document.visibilityState==='visible'&&Date.now()-dataLast>4000)dataSync()});
+addEventListener('focus',()=>{if(Date.now()-dataLast>4000)dataSync()});
+setInterval(()=>{if(document.visibilityState==='visible')dataSync()},3e4);
+setTimeout(dataSync,800);
+try{if(sessionStorage.getItem('cc.synced')){sessionStorage.removeItem('cc.synced');setTimeout(()=>toast('Updated with changes from your other device'),400)}}catch(e){}
 paintUnit();bFill();bChips();mDraw();bRender();sFill();sCalc();cRender();oBadge();route();invSyncTxt();
 /* Browser/pinned app updates itself (Manuel 2026-12-15): look for a new version on open and whenever the app comes back to the screen.
    When one is in, reload right away if the page was just opened or is out of sight; otherwise the next time it is put away. Inputs are saved, so nothing is lost. */
