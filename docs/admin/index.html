@@ -54,7 +54,15 @@ tr:last-child td{border-bottom:0}th{font-size:13px;color:var(--mute);font-weight
   <div class="tabs" id="tabs"><button data-t="cust" class="on">Customers</button><button data-t="msgs">Help messages</button><button data-t="keys">License keys</button><button data-t="subs">Subscriptions</button></div>
   <section id="t-cust"><div class="bar"><input id="q" placeholder="Search email or name"><select id="f"><option value="">All customers</option><option>Paying</option><option>Trial</option><option>Trial ended</option><option>Canceled</option></select></div><div class="card tw"><table id="ct"></table></div></section>
   <section id="t-msgs" hidden><div id="ml"></div></section>
-  <section id="t-keys" hidden><div class="card tw"><table id="kt"></table></div><p class="mute">Keys made by hand for friends and shops. They work offline and are not tied to an account.</p></section>
+  <section id="t-keys" hidden>
+    <div class="card" style="margin-bottom:14px"><h2 style="font:700 22px 'Barlow Condensed',sans-serif;margin:0 0 10px">Create a license key</h2>
+      <div class="bar"><input id="kn" placeholder="Name (person or shop)" maxlength="80"><select id="kk"><option value="full">Full</option><option value="shop">Shop</option></select>
+      <select id="kd"><option value="0">Never expires</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select>
+      <input id="kno" placeholder="Note (optional)" maxlength="200"><button class="b" id="kmake" style="width:auto;margin:0">Create key</button></div>
+      <div id="kout" hidden><p class="mute" style="margin:6px 0">New key for <b id="koname"></b>. Copy it and send it to them:</p><textarea id="kokey" readonly rows="3" style="width:100%;font:13px ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea>
+      <button class="b" id="kcopy" style="width:auto">Copy key</button></div>
+      <p class="err" id="kerr"></p></div>
+    <div class="card tw"><table id="kt"></table></div><p class="mute">Keys for friends and shops. They work offline and are not tied to an account. The person enters the key in CutPilot under “I have a license key”.</p></section>
   <section id="t-subs" hidden><div class="card tw"><table id="st"></table></div><p class="mute">Stripe subscriptions the server has heard about. Test-mode ones are marked “test”.</p></section>
 </div>
 <p class="err" id="derr"></p>
@@ -99,7 +107,7 @@ function status(a,now){const L=a.license,pl=L&&L.plan==='shop'?'Shop':'Full';
   return left>0?{k:'Trial',t:'Trial',c:'p-trial',sub:left+' day'+(left>1?'s':'')+' left'}:{k:'Trial ended',t:'Trial ended',c:'p-end',sub:'ended '+day((a.trialStart||0)+TRIAL)}}
 function render(){const now=D.now,A=D.accounts.map(a=>({...a,st:status(a,now)}));
   const n=k=>A.filter(a=>a.st.k===k).length,newM=D.messages.filter(m=>m.status==='new').length,wk=A.filter(a=>now-(a.created||0)<7*864e5).length;
-  const S=[[A.length,'Accounts'],[wk,'New this week'],[n('Trial'),'On trial'],[n('Trial ended'),'Trial ended'],[n('Paying'),'Paying'],[newM,'New help messages'],[D.keys.length,'Hand-made keys'],[D.trials.pc+D.trials.web,`Trials by device (${D.trials.pc} PC, ${D.trials.web} web)`]];
+  const S=[[A.length,'Accounts'],[wk,'New this week'],[n('Trial'),'On trial'],[n('Trial ended'),'Trial ended'],[n('Paying'),'Paying'],[newM,'New help messages'],[D.keys.length,'License keys'],[D.trials.pc+D.trials.web,`Trials by device (${D.trials.pc} PC, ${D.trials.web} web)`]];
   $('stats').innerHTML=S.map(([v,l])=>`<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
   $('tabs').querySelector('[data-t=msgs]').textContent='Help messages'+(newM?` (${newM} new)`:'');
   const q=$('q').value.trim().toLowerCase(),f=$('f').value;
@@ -113,8 +121,16 @@ function render(){const now=D.now,A=D.accounts.map(a=>({...a,st:status(a,now)}))
     <pre>${esc(m.message)}</pre><div class="hd"><span class="meta">${esc(m.where?'From: '+m.where:'')}</span><span class="sp"></span><button data-i="${i}">${m.status==='new'?'Mark as seen':'Mark as new'}</button></div></div>`).join('')||'<p class="mute">No help messages yet.</p>';
   $('ml').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const m=D.messages[+b.dataset.i],st=m.status==='new'?'seen':'new';b.disabled=true;
     const r=await post('admin/msg',{token:tok,key:m.key,status:st}).catch(()=>({}));if(r.ok){m.status=st;render()}else{b.disabled=false;$('derr').textContent=r.error||'Could not save.'}});
-  $('kt').innerHTML='<tr><th>Name</th><th>Plan</th><th>Expires</th><th>Made</th><th>Key ends with</th></tr>'+(D.keys.map(k=>`<tr><td>${esc(k.name)}</td><td>${esc(k.kind)}</td><td>${esc(k.expires)}</td><td>${esc(k.made)}</td><td><code>…${esc(k.tail)}</code></td></tr>`).join('')||'<tr><td colspan=5 class=mute>No keys listed.</td></tr>');
+  $('kt').innerHTML='<tr><th>Name</th><th>Plan</th><th>Expires</th><th>Made</th><th>Note</th><th>Key</th></tr>'+(D.keys.slice().reverse().map(k=>`<tr><td>${esc(k.name)}</td><td>${esc(k.kind)}</td><td>${esc(k.expires)}</td><td>${esc(k.made)}</td><td>${esc(k.note||'')}</td><td><code>…${esc(k.tail)}</code>${k.key?` <button class="kc" data-k="${esc(k.key)}" style="font:inherit;font-size:13px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer">Copy</button>`:''}</td></tr>`).join('')||'<tr><td colspan=6 class=mute>No keys listed.</td></tr>');
+  $('kt').querySelectorAll('.kc').forEach(b=>b.onclick=()=>copy(b.dataset.k,b));
   $('st').innerHTML='<tr><th>Email</th><th>Plan</th><th>Status</th><th>Paid until</th><th>Mode</th></tr>'+(D.subs.map(s=>`<tr><td>${esc(s.email)}</td><td>${esc(s.plan)}</td><td>${esc(s.status)}${s.ending?' (ending)':''}</td><td>${day(s.until)}</td><td>${s.test?'test':'live'}</td></tr>`).join('')||'<tr><td colspan=5 class=mute>No subscriptions yet.</td></tr>')}
+function copy(t,b){const done=()=>{const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1500)};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,()=>{});else{$('kokey').value=t;$('kokey').select();document.execCommand('copy');done()}}
+$('kmake').onclick=async()=>{const name=$('kn').value.trim();$('kerr').textContent='';if(!name)return $('kerr').textContent='Enter a name for the key.';
+  $('kmake').disabled=true;const r=await post('admin/makekey',{token:tok,name,kind:$('kk').value,days:+$('kd').value,note:$('kno').value.trim()}).catch(()=>({error:'Could not reach the server.'}));$('kmake').disabled=false;
+  if(!r.ok){if(r.needPassword)return load();return $('kerr').textContent=r.error||'Could not create the key.'}
+  $('koname').textContent=r.rec.name;$('kokey').value=r.key;$('kout').hidden=false;$('kn').value='';$('kno').value='';D.keys.push(r.rec);render()};
+$('kcopy').onclick=()=>copy($('kokey').value,$('kcopy'));
 $('q').oninput=()=>D&&render();$('f').onchange=()=>D&&render();
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['cust','msgs','keys','subs'].forEach(x=>$('t-'+x).hidden=x!==t)};
 load();
