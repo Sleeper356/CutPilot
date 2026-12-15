@@ -142,6 +142,14 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;line-height:20px;text-align:center}
 .badge:empty{display:none}
 .ord{width:100%;border-collapse:collapse}
+.ichip{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:20px;background:var(--bg);font-size:15px}
+.ichip small,.irow small,.itag{font-size:12px;color:var(--acc2);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.ichip button{border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer;min-width:32px;min-height:32px}
+.irow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.irow:last-child{border-bottom:0}.irow>span:last-child{display:flex;gap:6px}
+.stockbox{border:1px solid var(--acc2);margin:0 0 14px}
+.igrp+.igrp{margin-top:18px}.igrp h3{margin:0 0 6px;font:600 17px Barlow,sans-serif}.igrp h3 small{color:var(--mute);font-weight:500}
+.itab{table-layout:fixed}.isz{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.isz input{width:96px;min-height:40px}
+tr.ifocus td{background:color-mix(in srgb,var(--acc2) 12%,transparent)}
 .ord td,.ord th{padding:10px 6px;vertical-align:middle}
 .ord td:nth-child(2),.ord th:nth-child(2){text-align:left}
 .ord .q{width:64px;text-align:center;padding:6px}
@@ -235,6 +243,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 
 /* shape picture tiles (1.9.8) */
 .shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+#b-pmode{display:flex;flex-wrap:wrap}
 .shapes .shp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:auto;min-height:78px;padding:10px 4px 8px;border-radius:12px;white-space:normal;text-align:center;line-height:1.1;font:600 13px Barlow,sans-serif;width:100%}
 .shapes .shp svg{fill:var(--steel1);color:var(--mute)}
 .shapes .shp:hover{border-color:var(--acc2)}
@@ -304,6 +313,12 @@ nav a[aria-current=page]{color:var(--acc2)}
         </div>
         <p class="note">Start trim is cut off the start of every bar to square it. End drop is the piece left at the end that the saw can't cut, like what the vise has to hold. Use 0 if you don't have one.</p>
       </div>
+      <div class="card" id="b-inv">
+        <h2>Stock on hand</h2>
+        <div id="b-inv-list"></div>
+        <div class="row3" style="margin-top:8px"><div><input type="text" id="b-inv-len" inputmode="decimal" autocomplete="off" aria-label="Length of the piece in stock"></div><div><input type="text" id="b-inv-qty" inputmode="numeric" autocomplete="off" placeholder="Qty" aria-label="How many pieces"></div><div><button class="btn sm" id="b-inv-add" style="width:100%;min-height:44px">Add to stock</button></div></div>
+        <p class="note">Bars and drops of this material you already have. The cut plan uses them first and only orders the rest.</p>
+      </div>
       <div class="card">
         <h2>Parts</h2>
         <div class="ph"><span>Tag</span><span>Length</span><span>Qty</span><span></span></div>
@@ -341,6 +356,13 @@ nav a[aria-current=page]{color:var(--acc2)}
           <div style="align-self:end"><button class="btn sm" id="s-save" style="width:100%;min-height:44px">Save this size</button></div>
         </div>
       </div>
+      <div class="card" id="s-inv">
+        <h2>Sheets on hand</h2>
+        <div id="s-inv-list"></div>
+        <div class="row3" style="margin-top:8px"><div><input type="text" id="s-inv-l" inputmode="decimal" autocomplete="off" aria-label="Sheet length in stock"></div><div><input type="text" id="s-inv-w" inputmode="decimal" autocomplete="off" aria-label="Sheet width in stock"></div><div><input type="text" id="s-inv-qty" inputmode="numeric" autocomplete="off" placeholder="Qty" aria-label="How many sheets"></div></div>
+        <div class="acts" style="margin-top:8px"><button class="btn sm" id="s-inv-add">Add to stock</button></div>
+        <p class="note">Full sheets and leftover pieces of this material and thickness. Full sheets of the size you nest on are used first, so you only order the rest. Tap Use on a leftover piece to nest on it.</p>
+      </div>
       <div class="card">
         <h2>Parts</h2>
         <p class="note" id="s-a-note" hidden style="margin:-4px 0 8px">Part <b>A</b></p>
@@ -373,8 +395,28 @@ nav a[aria-current=page]{color:var(--acc2)}
       <div class="acts" id="s-edit" hidden style="margin:0 0 8px;align-items:center"><button class="btn sm" id="s-turn" disabled>↻ Turn 90°</button><button class="btn sm" id="s-reset" hidden>Reset layout</button><span class="note" style="margin:0">Drag a part to move it. Tap a part, then Turn 90°.</span></div>
       <div class="legend" id="s-legend"><span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span></div>
       <p class="note" id="s-detail"></p>
-      <div class="acts" style="margin-top:14px"><button class="btn pri" id="s-add">Add to order list</button><button class="btn" id="s-copy">Copy result</button><button class="btn" id="s-pdf">Save PDF</button></div>
+      <p class="note" id="s-stock" hidden style="color:var(--ink)"></p>
+      <div class="acts" style="margin-top:14px"><button class="btn pri" id="s-add">Add to order list</button><button class="btn" id="s-copy">Copy result</button><button class="btn" id="s-pdf">Save PDF</button><button class="btn" id="s-cut">Mark job as cut</button></div>
+      <div id="s-cutmsg"></div>
     </div>
+  </div>
+</section>
+
+<!-- ============ STOCK (shop inventory) ============ -->
+<section id="v-stock" class="view olist" hidden>
+  <div class="card">
+    <div class="row2">
+      <div><label for="i-find">Find</label><input type="text" id="i-find" autocomplete="off" placeholder="e.g. 2x2, 11 ga, drop"></div>
+      <div><label for="i-min">Shortest leftover to keep</label><input type="text" id="i-min" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <p class="note">Everything the shop has on hand. Add stock on the Bars and Sheets tabs (Stock on hand). When a job is cut, tap "Mark job as cut": the bars and sheets it used come off this list and leftovers at least this long go back on. Change any number here to match what is really on the rack.</p>
+    <p class="note" id="i-sync" style="margin-bottom:0"></p>
+  </div>
+  <div class="card"><div id="i-list"></div></div>
+  <div class="acts" style="margin-top:14px">
+    <button class="btn" id="i-undo" disabled>Undo last change</button>
+    <button class="btn" id="i-copy">Copy list</button>
+    <button class="btn" id="i-print">Print</button>
   </div>
 </section>
 
@@ -482,6 +524,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 <nav aria-label="Tools"><div id="nav-sw"></div>
   <a href="#bars" data-v="bars"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="9" width="20" height="6" rx="1"/><path d="M9 9v6M15 9v6"/></svg><span id="nav-bars">Bars</span></a>
   <a href="#sheets" data-v="sheets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 12h18M12 4v16"/></svg>Sheets</a>
+  <a href="#stock" data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V8l9-5 9 5v13M7 21v-9h10v9M7 15h10M7 18h10"/></svg>Stock</a>
   <a href="#order" data-v="order"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4h8v3H8zM6 6H5v15h14V6h-1M8 12h8M8 16h5"/></svg>Order list <span class="badge" id="o-badge"></span></a>
   <a href="#calc" data-v="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4"/></svg>Calculator</a>
   <a href="#convert" data-v="convert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>mm ↔ inch</a>
@@ -572,7 +615,8 @@ const planMode=pm=>pm==='best'||pm==='mix'?'best':'order';
 function bRender(){
   const o=$('#b-out'),errs=[];
   const parts=bs.parts.map((p,i)=>({tag:p.tag||String.fromCharCode(65+i),len:p.lenBad?NaN:p.len,qty:p.qty})).filter(p=>!(p.len===''&&String(p.qty).trim()===''));
-  const mode=planMode(bs.pmode),r=optimizeBars({stock:bs.stock,kerf:bs.kerf,trim:bs.trim,drop:bs.drop,parts:parts.filter(p=>p.len!==''),inOrder:mode==='order'},fmtMM);
+  const mode=planMode(bs.pmode),onHand=bOnHand(),r=optimizeBars({stock:bs.stock,kerf:bs.kerf,trim:bs.trim,drop:bs.drop,parts:parts.filter(p=>p.len!==''),inOrder:mode==='order',onHand:bs.noInv?null:onHand},fmtMM);
+  bInvDraw();
   if(blank(bs.stock)&&!bs.parts.some(p=>!blank(p.len))){o.innerHTML='<p class="empty">Pick the material, enter the bar length and your parts to see the cutting plan.</p>';return}
   // Free version limit (Manuel, decided 2026-12-10): Simple works out up to 500 parts per job.
   // A license key lifts every limit, Simple mode included (Manuel, 2026-12-11).
@@ -580,32 +624,34 @@ function bRender(){
   if(isSimple&&!r.errs.length&&r.cuts>FREE_MAX){o.innerHTML=`<div class="card"><p class="err">The free version works out up to ${FREE_MAX} parts per job. This job has ${r.cuts}.</p><p class="note">Switch to Full for bigger jobs, or split the job into smaller lists.</p></div>`;return}
   if(r.errs.length){o.innerHTML=`<div class="card">${r.errs.map(e=>`<p class="err">${esc(e)}</p>`).join('')}</div>`;return}
   if(!r.groups.length){o.innerHTML='<p class="empty">Add parts to see the cutting plan.</p>';return}
-  const plan=r;
+  const plan=r,maxL=Math.max(...r.list.map(p=>p.stock),r.stock);
   const pickHTML=`<div class="shapes" id="b-pmode" role="group" aria-label="Cut plan" style="margin:0 0 12px"><button aria-pressed="${mode==='order'}" data-pm="order">Cut in order</button><button aria-pressed="${mode==='best'}" data-pm="best">Best fit (least waste)</button></div><p class="note" style="margin:-4px 0 12px">${mode==='order'?'Parts are cut in the order you entered them: all of A, then B, and so on.':'Parts are mixed between bars to use the least material.'}</p>`;
-  const pc=v=>(v/r.stock*100).toFixed(3)+'%';
-  const barHTML=pat=>{let h='';
+  let pc;
+  const barHTML=pat=>{let h='';pc=v=>(v/pat.stock*100).toFixed(3)+'%';
     if(r.trim)h+=`<i class="t" style="width:${pc(r.trim)}" title="Start trim"></i>`;
     pat.pcs.forEach((g,j)=>{h+=`<i style="width:${pc(g.len)}" title="${esc(g.tag)} ${esc(fmtMM(g.len))}">${g.len/r.stock>.07?esc(g.tag):''}</i>`;
       if(r.kerf&&(j<pat.pcs.length-1||pat.off>0||r.drop>0))h+=`<i class="k" style="width:max(2px,${pc(r.kerf)})"></i>`});
     h+=`<i class="o" title="Offcut" style="${r.drop?`flex:0 0 ${pc(pat.off)}`:''}">${pat.off/r.stock>.12?esc(fmtMM(pat.off)):''}</i>`;
     if(r.drop)h+=`<i class="t" style="width:${pc(r.drop)}" title="End drop"></i>`;
-    return`<div class="bar" role="img" aria-label="Bar cut into ${pat.pcs.map(g=>esc(g.tag)+' '+esc(fmtMM(g.len))).join(', ')}, offcut ${esc(fmtMM(pat.off+(r.drop||0)))}">${h}</div>`};
+    return`<div class="bar" style="width:${(pat.stock/maxL*100).toFixed(2)}%" role="img" aria-label="Bar cut into ${pat.pcs.map(g=>esc(g.tag)+' '+esc(fmtMM(g.len))).join(', ')}, offcut ${esc(fmtMM(pat.off+(r.drop||0)))}">${h}</div>`};
   const offTxt=pat=>fmtMM(pat.off+(r.drop||0))+(r.drop?` (incl. ${fmtMM(r.drop)} drop)`:'');
   const counts=pat=>{const c=new Map();pat.pcs.forEach(g=>c.set(g,(c.get(g)||0)+1));return[...c]};
   const L=v=>unit==='in'?+(v/IN).toFixed(2):Math.round(v);
   o.innerHTML=`
   <div class="stats">
-    <div class="stat"><b>${plan.count}</b><span>${WOOD?'boards':'bars'} of ${esc(fmtMM(r.stock))}</span></div>
+    <div class="stat"><b>${plan.count}</b><span>${r.stockPieces?'new ':''}${WOOD?'boards':'bars'} of ${esc(fmtMM(r.stock))}</span></div>
     <div class="stat"><b>${(plan.waste*100).toFixed(1)}%</b><span>waste incl. kerf</span></div>
     <div class="stat"><b>${r.cuts}</b><span>parts to cut</span></div>
     <div class="stat"><b>${L(plan.total)}</b><span>${u()} of stock</span></div>
   </div>
   <p class="wt" style="margin:-6px 0 14px">${(()=>{const m=matInfo();if(tubeBad())return '<span class="err">Check the material: the wall is too thick for this size.</span>';return esc(m.desc+(bs.mat.note?', '+bs.mat.note:''))+(m.kgPerMM?` · ≈ ${esc(wtTxt(m.kgPerMM*plan.total))} of stock`:'')})()}</p>
+  ${bStockHTML(r,onHand)}
   <h2>Cutting plan</h2>
   ${pickHTML}
-  ${plan.list.map((pat,i)=>`<div class="pat"><h3><span>Pattern ${i+1}</span><span class="num">× ${pat.n} ${WOOD?'board':'bar'}${pat.n>1?'s':''}</span></h3>${barHTML(pat)}
+  ${plan.list.map((pat,i)=>`<div class="pat"><h3><span>Pattern ${i+1}${pat.fromStock?` <small style="color:var(--acc2)">from stock: ${esc(lenTxt(pat.stock))} piece</small>`:''}</span><span class="num">× ${pat.n} ${pat.fromStock?'piece':WOOD?'board':'bar'}${pat.n>1?'s':''}</span></h3>${barHTML(pat)}
     <ul class="cuts">${counts(pat).map(([g,k])=>`<li><b>${esc(g.tag)}</b> ${esc(fmtMM(g.len))} × ${k}</li>`).join('')}<li>Offcut <b>${esc(offTxt(pat))}</b></li></ul></div>`).join('')}
-  <div class="acts" style="margin-top:14px"><button class="btn pri" id="b-add">Add to order list</button><button class="btn" id="b-copy">Copy cut list</button><button class="btn" id="b-pdf">Save PDF</button></div>
+  <div class="acts" style="margin-top:14px"><button class="btn pri" id="b-add">Add to order list</button><button class="btn" id="b-copy">Copy cut list</button><button class="btn" id="b-pdf">Save PDF</button><button class="btn" id="b-cut">Mark job as cut</button></div>
+  <div id="b-cutmsg"></div>
   <p class="note">${mode==='order'?'Cut in order starts a new bar when the next part does not fit.':'Best fit: best-fill search per bar, checked against first-fit decreasing.'} Offcut is what is left after the last cut.</p>`;
   $('#b-copy').onclick=()=>{
     const lines=[...(document.body.classList.contains('simple')?[]:[matInfo().desc+(bs.mat.note?', '+bs.mat.note:'')]),`Cut list: ${plan.count} × ${fmtMM(r.stock)} bars, ${saws.some(w=>w.name===bs.saw)&&$('#saws [aria-pressed=true]')?'saw '+bs.saw+', ':''}blade ${fmtMM(r.kerf)}, start trim ${fmtMM(r.trim)}${r.drop?`, end drop ${fmtMM(r.drop)}`:''}`,`Waste ${(plan.waste*100).toFixed(1)}%`,mode==='order'?'Cut in order':'Best fit',''];
@@ -613,8 +659,11 @@ function bRender(){
     copy(lines.join('\n'))};
   document.querySelectorAll('#b-pmode [data-pm]').forEach(b=>b.onclick=()=>{bs.pmode=b.dataset.pm;bSave();bRender()});
   $('#b-pdf').onclick=()=>pdfOpen(barsPDF(r,plan,mode,parts),'Cut list');
+  bCutSetup(r);
   $('#b-add').onclick=()=>{const simple=document.body.classList.contains('simple'),m=simple?{desc:(bs.sdesc||'').trim()||(WOOD?'Lumber':'Bar stock'),kgPerMM:null}:matInfo();
-    oAdd({job:JSON.parse(JSON.stringify({trade:WOOD?'wood':'metal',simple:simple,bs})),kind:'bar',desc:m.desc,note:simple?'':bs.mat.note||'',len:r.stock,qty:plan.count,kgPerMM:m.kgPerMM,cut:{pmode:mode,kerf:r.kerf,trim:r.trim,drop:r.drop,parts:parts.filter(p=>p.len!=='').map(p=>({tag:p.tag,len:p.len,qty:Math.round(parse(p.qty))}))}});};
+    if(!plan.count){toast('Everything comes from stock. Nothing to order.');return}
+    // with stock on hand, only the parts that need new bars go on the order line (so a new stock length works out right)
+    oAdd({job:JSON.parse(JSON.stringify({trade:WOOD?'wood':'metal',simple:simple,bs})),kind:'bar',desc:m.desc,note:simple?'':bs.mat.note||'',len:r.stock,qty:plan.count,kgPerMM:m.kgPerMM,cut:{pmode:mode,kerf:r.kerf,trim:r.trim,drop:r.drop,parts:r.stockPieces?r.newParts:parts.filter(p=>p.len!=='').map(p=>({tag:p.tag,len:p.len,qty:Math.round(parse(p.qty))}))}});};
 }
 
 /* ================= STANDARD SIZES ================= */
@@ -820,6 +869,173 @@ $('#m-dims').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)retur
   {const sl=e.target.previousElementSibling;if(sl&&sl.tagName==='SELECT'&&e.isTrusted){const o=[...sl.options].find(o=>o.value&&Math.abs(readMM(o.value)-bs.mat[k])<.01);sl.value=o?o.value:''}}
   bSave();mWt();clearTimeout(bDeb);bDeb=setTimeout(bRender,150)});
 $('#m-note').addEventListener('input',e=>{bs.mat.note=e.target.value;bSave()});
+
+/* ================= STOCK (shop inventory, 1.14.0) ================= */
+// Manuel 2026-12-14: the shop enters material on hand; Bars and Sheets use stock first and only order the rest;
+// "Mark job as cut" takes the used pieces off and puts leftovers (like a 50" drop) back on; numbers can be changed by hand.
+// inv.items: {id,kind:'bar'|'sheet',trade,key,desc,note,len(mm),wid(mm, sheets),qty,rem(leftover piece),m(material snapshot),at}
+const TRADE=WOOD?'wood':'metal';
+const invBlank=()=>({rev:0,at:0,items:[]});
+let inv=load('cc.inv',null);if(!inv||!Array.isArray(inv.items))inv=invBlank();
+let invUndo=null;
+const invMin=()=>{const v=+load('cc.invMin',0);return v>0?v:12*IN}; // shortest leftover worth keeping (mm); default 12"
+// stock lengths may be typed in feet and inches (20', 4' 2") when working in inches
+const readLen=t=>{if(unit!=='in')return readMM(t);const v=parseInches(t);return v==null||isNaN(v)?NaN:v*IN};
+const invId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const r2=v=>Math.round((+v||0)*100)/100;
+// pieces used up stay as deleted markers for a while, so other shop PCs learn they are gone
+function invTomb(){const now=Date.now();inv.items.forEach(i=>{if(i.qty<=0&&!i.del){i.del=true;i.at=now}});inv.items=inv.items.filter(i=>!(i.del&&now-i.at>60*864e5))}
+function invSnap(){invUndo=JSON.stringify(inv.items)}
+function invSave(){inv.rev=(inv.rev||0)+1;inv.at=Date.now();store('cc.inv',inv);if(typeof invPush==='function')invPush()}
+function invChanged(){invSave();bRender();sCalc();if(!$('#v-stock').hidden)iRender()}
+// material keys: same key = same material, so stock entered on one job matches the next
+function barKey(){const simple=document.body.classList.contains('simple');
+  if(simple){const t=(bs.sdesc||'').trim().toLowerCase();return t?`bar|${TRADE}|s:${t}`:null}
+  const m=matInfo();if(!m.ok)return null;const sh=shapeOf(),d=bs.mat;
+  return`bar|${TRADE}|${d.metal||''}|${sh.id}|`+(sh.custom?(d.ctext||'').trim().toLowerCase():sh.dims.filter(x=>x[0]!=='i').map(([k])=>r2(d[k])).join('x'))}
+function barDesc(){const simple=document.body.classList.contains('simple');return simple?(bs.sdesc||'').trim():matInfo().desc}
+function sheetKey(){return`sheet|${TRADE}|${ss.metal||''}|${r2(ss.thick)}`}
+function sheetDesc(){const t=ss.thick>0?ss.thick:0;return withMetal(ss.metal,'Sheet',SHEET_MATS())+(t?' '+fmtMM(t)+' thick':'')}
+// show the description in the unit picked now (it is saved in the unit used when the stock was added)
+function invDesc(it){try{
+  if(it.kind==='bar'&&it.m&&allShapes().some(x=>x.id===it.m.shape)){const keep=bs.mat;bs.mat=it.m;const d=matInfo().desc;bs.mat=keep;return d}
+  if(it.kind==='sheet'&&it.m){const t=+it.m.thick||0;return withMetal(it.m.metal,'Sheet',SHEET_MATS())+(t?' '+fmtMM(t)+' thick':'')}}catch(e){}
+  return it.desc}
+const invOf=(kind,key)=>key?inv.items.filter(i=>!i.del&&i.kind===kind&&i.key===key&&i.qty>0):[];
+function invAddPiece(o){// o: {kind,key,desc,note,len,wid,qty,rem,m}; adds to a line with the same size if there is one
+  const same=inv.items.find(i=>!i.del&&i.kind===o.kind&&i.key===o.key&&Math.abs(i.len-o.len)<.05&&Math.abs((i.wid||0)-(o.wid||0))<.05&&!!i.rem===!!o.rem);
+  if(same){same.qty+=o.qty;same.at=Date.now();return same}
+  const it={id:invId(),trade:TRADE,at:Date.now(),...o};inv.items.push(it);return it}
+const invSize=it=>it.kind==='sheet'?`${lenTxt(it.len)} × ${lenTxt(it.wid)}`:lenTxt(it.len);
+const pieceWord=(it,n)=>it.kind==='sheet'?(it.rem?'piece':'sheet')+(n===1?'':'s'):(it.rem?'drop':WOOD?'board':'bar')+(n===1?'':'s');
+
+/* ---- Bars: stock on hand card + plan ---- */
+// a job stays "marked as cut" until the job itself is changed
+const bSig=()=>JSON.stringify([bs.stock,bs.kerf,bs.trim,bs.drop,bs.parts,bs.mat,bs.sdesc,bs.pmode]);
+const sSig=()=>JSON.stringify([ss.sheetL,ss.sheetW,ss.margin,ss.gap,ss.partL,ss.partW,ss.qty,ss.more,ss.shape,ss.metal,ss.thick,ss.rotate]);
+function bOnHand(){if(bs.cutDone&&bs.cutSig!==bSig()){bs.cutDone=false;bs.cutHand=null;bSave()}if(bs.cutDone&&bs.cutHand)return bs.cutHand; // a job marked as cut keeps the plan it was cut with
+  return invOf('bar',barKey()).map(i=>({len:i.len,qty:i.qty,id:i.id}))}
+function bInvDraw(){const el=$('#b-inv-list');if(!el)return;const k=barKey();
+  $('#b-inv-len').placeholder=unit==='in'?'Length, e.g. 50 or 20\'':'Length mm';
+  if(!k){el.innerHTML=`<p class="note" style="margin:0">${document.body.classList.contains('simple')?'Type the material above to see and add stock for it.':'Pick the material and size to see and add stock for it.'}</p>`;return}
+  const L=invOf('bar',k).sort((a,b)=>b.len-a.len);
+  el.innerHTML=L.length?`<div class="chips" style="margin:0">${L.map(i=>`<span class="ichip"><b>${i.qty} ×</b> ${esc(lenTxt(i.len))}${i.rem?' <small>drop</small>':''}<button data-ib="${i.id}" aria-label="Change">✎</button></span>`).join('')}</div>`
+    :'<p class="note" style="margin:0">None in stock for this material.</p>'}
+$('#b-inv-add').onclick=()=>{const k=barKey();if(!k){toast(document.body.classList.contains('simple')?'Type the material first':'Pick the material and size first');return}
+  const len=readLen($('#b-inv-len').value),q=Math.round(parse($('#b-inv-qty').value||'1'));
+  if(!(len>0)){toast('Enter the length of the piece');$('#b-inv-len').focus();return}if(!(q>0)){toast('Enter how many');return}
+  const std=STD_BARS.some(v=>Math.abs(v-len)<.5)||Math.abs(len-(+bs.stock||0))<.5;
+  invSnap();invAddPiece({kind:'bar',key:k,desc:barDesc(),note:bs.mat.note||'',len,qty:q,rem:!std,m:document.body.classList.contains('simple')?null:JSON.parse(JSON.stringify(bs.mat))});
+  $('#b-inv-len').value='';$('#b-inv-qty').value='';invChanged();toast(`Added ${q} × ${lenTxt(len)} to stock`)};
+$('#b-inv-list').addEventListener('click',e=>{const b=e.target.closest('[data-ib]');if(b){location.hash='stock';iFocus=b.dataset.ib;iRender()}});
+function bStockHTML(r,onHand){
+  if(bs.cutDone)return`<div class="card stockbox"><b>Job marked as cut</b> ${bs.cutAt?'on '+esc(new Date(bs.cutAt).toLocaleString()):''}. Stock was updated.<div class="acts" style="margin-top:8px"><button class="btn sm" data-bundo="1"${invUndo?'':' hidden'}>Undo</button><button class="btn sm" data-bnew="1">Plan it again</button></div></div>`;
+  if(!onHand.length)return'';
+  const have=onHand.reduce((t,h)=>t+h.qty,0);
+  const tog=`<div class="seg" role="group" aria-label="Stock on hand" style="margin:10px 0 0;display:inline-flex"><button data-inv="1" aria-pressed="${!bs.noInv}">Use stock first</button><button data-inv="0" aria-pressed="${!!bs.noInv}">Plan new bars only</button></div>`;
+  if(bs.noInv)return`<div class="card stockbox">${have} piece${have>1?'s':''} of this material in stock, not used in this plan.${tog}</div>`;
+  return`<div class="card stockbox"><b>${r.stockPieces?`${r.stockPieces} piece${r.stockPieces>1?'s':''} from stock`:'No stock piece fits these parts'}</b>${r.stockPieces?`, ${r.count?`order ${r.count} new ${WOOD?'board':'bar'}${r.count>1?'s':''}`:'nothing to order'}`:''}. ${have} in stock for this material.${tog}</div>`}
+$('#b-out').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.inv){bs.noInv=b.dataset.inv==='0';bSave();bRender()}
+  if(b.dataset.bundo){invDoUndo();bs.cutDone=false;bs.cutHand=null;bSave();bRender()}
+  if(b.dataset.bnew){bs.cutDone=false;bs.cutHand=null;bSave();bRender()}});
+// what cutting this plan does to stock: pieces used, leftovers to keep
+function bCutPlan(r){const used=new Map(),left=[],min=invMin();
+  r.list.forEach(p=>{if(p.fromStock)used.set(p.id,(used.get(p.id)||0)+p.n);
+    const L=p.off+(r.drop||0);if(L>=min-.01)left.push({len:L,n:p.n})});
+  return{used,left}}
+let bCutArm=0;
+function bCutSetup(r){const b=$('#b-cut');if(!b)return;
+  if(bs.cutDone){b.hidden=true;return}
+  b.onclick=()=>{const k=barKey();if(!k){toast(document.body.classList.contains('simple')?'Type the material first so stock can be kept':'Pick the material first so stock can be kept');return}
+    const {used,left}=bCutPlan(r),nl=left.reduce((t,x)=>t+x.n,0),nu=[...used.values()].reduce((t,x)=>t+x,0);
+    if(Date.now()-bCutArm>4000){bCutArm=Date.now();b.textContent='Tap again to update stock';
+      $('#b-cutmsg').innerHTML=`<p class="note">This takes ${nu} piece${nu===1?'':'s'} out of stock and adds ${nl} leftover${nl===1?'':'s'}${nl?' ('+left.map(x=>`${x.n} × ${esc(lenTxt(x.len))}`).join(', ')+')':''} of at least ${esc(lenTxt(invMin()))}.</p>`;
+      setTimeout(()=>{if(b.isConnected){b.textContent='Mark job as cut';$('#b-cutmsg').innerHTML=''}},4000);return}
+    bCutArm=0;const hand=bs.noInv?[]:bOnHand();invSnap();
+    used.forEach((n,id)=>{const it=inv.items.find(i=>i.id===id);if(it){it.qty=Math.max(0,it.qty-n);it.at=Date.now()}});
+    invTomb();
+    left.forEach(x=>invAddPiece({kind:'bar',key:k,desc:barDesc(),note:bs.mat.note||'',len:x.len,qty:x.n,rem:true,m:document.body.classList.contains('simple')?null:JSON.parse(JSON.stringify(bs.mat))}));
+    bs.cutHand=hand;bs.cutDone=true;bs.cutAt=Date.now();bs.cutSig=bSig();bSave();invChanged();
+    toast(`Stock updated: ${nu} used, ${nl} leftover${nl===1?'':'s'} added`)}}
+
+/* ---- Sheets: sheets on hand card + order count ---- */
+const sameSheet=(i,L,W)=>(Math.abs(i.len-L)<.5&&Math.abs(i.wid-W)<.5)||(Math.abs(i.len-W)<.5&&Math.abs(i.wid-L)<.5);
+function sOnHand(){if(ss.cutDone&&ss.cutSig!==sSig()){ss.cutDone=false;ss.cutHave=null;store('cc.sheet3',ss)}
+  if(ss.cutDone&&ss.cutHave!=null)return ss.cutHave;
+  return invOf('sheet',sheetKey()).filter(i=>sameSheet(i,+ss.sheetL,+ss.sheetW)).reduce((t,i)=>t+i.qty,0)}
+function sInvDraw(){const el=$('#s-inv-list');if(!el)return;
+  $('#s-inv-l').placeholder=ss.sheetL>0?'Length '+showMM(ss.sheetL):'Length';$('#s-inv-w').placeholder=ss.sheetW>0?'Width '+showMM(ss.sheetW):'Width';
+  const L=invOf('sheet',sheetKey()).sort((a,b)=>b.len*b.wid-a.len*a.wid);
+  el.innerHTML=L.length?L.map(i=>{const cur=sameSheet(i,+ss.sheetL,+ss.sheetW);return`<div class="irow"><span><b>${i.qty} ×</b> ${esc(invSize(i))}${i.rem?' <small>leftover</small>':''}${cur?' <small style="color:var(--acc2)">nesting on this size</small>':''}</span><span>${cur?'':`<button class="btn sm" data-suse="${i.id}">Use</button>`}<button class="btn sm" data-ib="${i.id}" aria-label="Change">✎</button></span></div>`}).join('')
+    :`<p class="note" style="margin:0">None in stock for ${esc(sheetDesc())}.</p>`}
+$('#s-inv-add').onclick=()=>{const l=$('#s-inv-l').value.trim()?readLen($('#s-inv-l').value):+ss.sheetL,w=$('#s-inv-w').value.trim()?readLen($('#s-inv-w').value):+ss.sheetW,q=Math.round(parse($('#s-inv-qty').value||'1'));
+  if(!(l>0&&w>0)){toast('Enter the sheet length and width');return}if(!(q>0)){toast('Enter how many');return}
+  const full=Math.abs(l-(+ss.sheetL||0))<.5&&Math.abs(w-(+ss.sheetW||0))<.5||[[96,48],[120,48],[120,60],[144,60],[96,60],[2500,1250],[3000,1500]].some(([a,b])=>{const A=a>500?a:a*IN,B=b>500?b:b*IN;return sameSheet({len:l,wid:w},A,B)});
+  invSnap();invAddPiece({kind:'sheet',key:sheetKey(),desc:sheetDesc(),note:ss.note||'',len:Math.max(l,w),wid:Math.min(l,w),qty:q,rem:!full,m:{metal:ss.metal||'',thick:ss.thick||''}});
+  ['l','w','qty'].forEach(x=>$('#s-inv-'+x).value='');invChanged();toast(`Added ${q} sheet${q>1?'s':''} to stock`)};
+$('#s-inv-list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ib){location.hash='stock';iFocus=b.dataset.ib;iRender();return}
+  if(b.dataset.suse){const it=inv.items.find(i=>i.id===b.dataset.suse);if(!it)return;ss.sheetL=it.len;ss.sheetW=it.wid;store('cc.sheet3',ss);sFill();sCalc();toast('Nesting on the '+invSize(it)+' piece')}});
+// stock line under the Sheets result: how many come from stock and how many to order
+function sStock(n){const el=$('#s-stock'),have=sOnHand(),from=Math.min(have,n||0),buy=Math.max(0,(n||0)-from);
+  el.hidden=!(n&&(have||ss.cutDone));
+  if(ss.cutDone)el.innerHTML=`<b>Job marked as cut</b>. Stock was updated. <button class="btn sm" data-sundo="1"${invUndo?'':' hidden'}>Undo</button> <button class="btn sm" data-snew="1">Plan it again</button>`;
+  else el.innerHTML=`<b>${from} sheet${from===1?'':'s'} from stock</b> (${have} on hand), ${buy?`order ${buy}`:'nothing to order'}.`;
+  $('#s-cut').hidden=!!ss.cutDone;return{from,buy}}
+$('#s-stock').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sundo)invDoUndo();ss.cutDone=false;ss.cutHave=null;store('cc.sheet3',ss);sCalc()});
+let sCutArm=0;
+$('#s-cut').onclick=()=>{const r=sLast,n=r.sheets||0,b=$('#s-cut');if(!n){toast('Enter the parts and quantity first');return}
+  const {from}=sStock(n);let lec=null;
+  try{lec=r.multi?sEndCut(r.all[n-1].parts):r.lastParts?sEndCut(r.lastParts):null}catch(e){}
+  const min=invMin(),keep=lec&&lec.left>=min-.01&&ss.sheetW>=min-.01?{len:lec.left,wid:+ss.sheetW}:null;
+  if(Date.now()-sCutArm>4000){sCutArm=Date.now();b.textContent='Tap again to update stock';
+    $('#s-cutmsg').innerHTML=`<p class="note">This takes ${from} sheet${from===1?'':'s'} out of stock${keep?` and adds the leftover ${esc(lenTxt(keep.len))} × ${esc(lenTxt(keep.wid))}`:''}.</p>`;
+    setTimeout(()=>{b.textContent='Mark job as cut';$('#s-cutmsg').innerHTML=''},4000);return}
+  sCutArm=0;b.textContent='Mark job as cut';$('#s-cutmsg').innerHTML='';invSnap();
+  let left=from;invOf('sheet',sheetKey()).filter(i=>sameSheet(i,+ss.sheetL,+ss.sheetW)).sort((a,b)=>(b.rem?1:0)-(a.rem?1:0)).forEach(i=>{const t=Math.min(left,i.qty);if(t){i.qty-=t;i.at=Date.now()}left-=t});
+  invTomb();
+  if(keep)invAddPiece({kind:'sheet',key:sheetKey(),desc:sheetDesc(),note:ss.note||'',len:Math.max(keep.len,keep.wid),wid:Math.min(keep.len,keep.wid),qty:1,rem:true,m:{metal:ss.metal||'',thick:ss.thick||''}});
+  ss.cutHave=from;ss.cutDone=true;ss.cutSig=sSig();store('cc.sheet3',ss);invChanged();toast(`Stock updated: ${from} sheet${from===1?'':'s'} used${keep?', leftover added':''}`)};
+
+/* ---- Stock tab ---- */
+let iFocus=null,iDelArm=null,iDelT=0;
+// undo: put the old list back, stamped now so it also wins on the other PCs
+function invDoUndo(){if(!invUndo)return;const old=JSON.parse(invUndo),now=Date.now(),ids=new Set(old.map(i=>i.id));
+  old.forEach(i=>i.at=now);inv.items.forEach(i=>{if(!ids.has(i.id))old.push({...i,qty:0,del:true,at:now})});inv.items=old;invUndo=null;invSave();bRender();sCalc();iRender();toast('Undone')}
+function iRender(){const el=$('#i-list');if(!el)return;
+  $('#i-min').placeholder=showMM(12*IN);if(document.activeElement!==$('#i-min'))$('#i-min').value=load('cc.invMin',0)>0?showMM(invMin()):'';
+  $('#i-undo').disabled=!invUndo;
+  const q=$('#i-find').value.trim().toLowerCase();
+  const items=inv.items.filter(i=>(i.trade||'metal')===TRADE&&!i.del);
+  const groups=new Map();items.forEach(i=>{const d=invDesc(i);if(q&&!(d+' '+(i.note||'')+' '+invSize(i)+(i.rem?' drop leftover':'')).toLowerCase().includes(q))return;
+    const g=groups.get(i.key)||{d,note:i.note,kind:i.kind,list:[]};g.list.push(i);groups.set(i.key,g)});
+  if(!items.length){el.innerHTML='<p class="empty">Nothing in stock yet. On the Bars tab pick a material and use "Add to stock". On the Sheets tab use "Sheets on hand".</p>';return}
+  if(!groups.size){el.innerHTML='<p class="empty">Nothing matches.</p>';return}
+  el.innerHTML=[...groups.values()].sort((a,b)=>a.kind.localeCompare(b.kind)||a.d.localeCompare(b.d)).map(g=>`<div class="igrp"><h3>${esc(g.d)}${g.note?` <small>${esc(g.note)}</small>`:''}</h3>
+    <table class="ord itab"><thead><tr><th style="width:84px">QTY</th><th>${g.kind==='sheet'?'Size':'Length'}</th><th style="width:48px"></th></tr></thead><tbody>${g.list.sort((a,b)=>b.len*(b.wid||1)-a.len*(a.wid||1)).map(i=>`<tr${iFocus===i.id?' class="ifocus"':''}>
+      <td><input type="text" class="q" data-iq="${i.id}" inputmode="numeric" value="${i.qty}" aria-label="Quantity"></td>
+      <td><span class="isz">${i.kind==='sheet'?`<input type="text" data-il="${i.id}" value="${esc(showMM(i.len))}" aria-label="Length" inputmode="decimal"> × <input type="text" data-iw="${i.id}" value="${esc(showMM(i.wid))}" aria-label="Width" inputmode="decimal">`:`<input type="text" data-il="${i.id}" value="${esc(showMM(i.len))}" aria-label="Length" inputmode="decimal">`} <span>${u()}</span>${i.kind==='bar'&&unit==='in'&&i.len>=24*IN?` <small class="note" style="margin:0">(${esc(lenTxt(i.len))})</small>`:''}</span>${i.rem?` <small class="itag">${i.kind==='sheet'?'leftover':'drop'}</small>`:''}</td>
+      <td><button class="x" data-idel="${i.id}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div>`).join('');
+  if(iFocus){const f=el.querySelector('.ifocus input');if(f){f.scrollIntoView({block:'center'});f.focus();f.select()}iFocus=null}}
+$('#i-find').addEventListener('input',iRender);
+$('#i-min').addEventListener('change',e=>{const v=readLen(e.target.value);store('cc.invMin',v>0?v:0);iRender();bRender()});
+$('#i-list').addEventListener('change',e=>{const d=e.target.dataset,id=d.iq||d.il||d.iw;if(!id)return;const it=inv.items.find(i=>i.id===id);if(!it)return;
+  invSnap();
+  if(d.iq){const n=Math.round(parse(e.target.value));if(!(n>=0)){e.target.value=it.qty;return}it.qty=n}
+  else{const v=readLen(e.target.value);if(!(v>0)){e.target.value=showMM(d.il?it.len:it.wid);return}if(d.il)it.len=v;else it.wid=v}
+  it.at=Date.now();invSave();bRender();sCalc();$('#i-undo').disabled=false;toast('Stock changed')});
+$('#i-list').addEventListener('click',e=>{const id=e.target.dataset.idel;if(!id)return;
+  if(iDelArm!==id||Date.now()-iDelT>3000){iDelArm=id;iDelT=Date.now();toast('Tap × again to remove it');return}
+  invSnap();const it=inv.items.find(i=>i.id===id);if(it){it.qty=0;it.del=true;it.at=Date.now()}iDelArm=null;invChanged()});
+$('#i-undo').onclick=invDoUndo;
+const iText=()=>{const L=['Material in stock',''],by=new Map();
+  inv.items.filter(i=>(i.trade||'metal')===TRADE&&i.qty>0).forEach(i=>{const d=invDesc(i)+(i.note?', '+i.note:'');by.has(d)||by.set(d,[]);by.get(d).push(i)});
+  by.forEach((l,d)=>{L.push(d);l.forEach(i=>L.push(`  QTY ${i.qty} – ${invSize(i)}${i.rem?(i.kind==='sheet'?' leftover':' drop'):''}`));L.push('')});return L.join('\n').trim()};
+$('#i-copy').onclick=()=>copy(iText());
+$('#i-print').onclick=()=>{const w=window.open('','_blank');if(!w){toast('Pop-up was blocked');return}
+  w.document.write(`<pre style="font:14px/1.5 Arial,sans-serif">${esc(iText())}</pre>`);w.document.close();w.print()};
 
 /* ================= ORDER LIST ================= */
 let order=load('cc.order',[]);
@@ -1197,7 +1413,7 @@ function sCalcMulti(){
   $('#s-detail').textContent=n?R.sheets.map((S,i)=>{const c={};S.parts.forEach(p=>c[p.tag]=(c[p.tag]||0)+1);return`Sheet ${i+1}: `+Object.entries(c).map(([t,k])=>`${t} × ${k}`).join(', ')+` (${pct(S.usage)})`}).join('. ')+'.'+(lec?` Last sheet: end cut at ${fmtMM(lec.x)}, one leftover piece ${fmtMM(lec.left)} × ${fmtMM(ss.sheetW)}.`:''):'';
   const ar=ss.sheetL>0&&ss.sheetW>0?Math.min(3,Math.max(.6,ss.sheetL/ss.sheetW)):2;
   $('#draw').parentElement.style.aspectRatio=ar;
-  sDraw(r);
+  sDraw(r);sInvDraw();sStock(n);
 }
 function sCalc(){
   if(sMulti())return sCalcMulti();
@@ -1223,15 +1439,16 @@ function sCalc(){
   $('#s-detail').textContent=d;
   const ar=ss.sheetL>0&&ss.sheetW>0?Math.min(3,Math.max(.6,ss.sheetL/ss.sheetW)):2;
   $('#draw').parentElement.style.aspectRatio=ar;
-  sDraw(r);
+  sDraw(r);sInvDraw();sStock(r.sheets||0);
 }
 [...sLen,'qty','rotate'].forEach(k=>$('#'+k).addEventListener('input',()=>{sReadField(k);sCalc()}));
 $('#s-note').addEventListener('input',e=>{ss.note=e.target.value;store('cc.sheet3',ss)});
 $('#s-add').onclick=()=>{const r=sLast;if(!r.count){toast('Nothing to add yet');return}
   if(!r.sheets){toast('Enter the quantity needed first');return}
+  const buy=ss.cutDone?r.sheets:sStock(r.sheets).buy;if(!buy){toast('Everything comes from stock. Nothing to order.');return}
   const t=ss.thick>0?ss.thick:0;
   const mt=metalOf(ss.metal,SHEET_MATS());
-  oAdd({sjob:JSON.parse(JSON.stringify({trade:WOOD?'wood':'metal',ss})),kind:'sheet',desc:withMetal(ss.metal,'Sheet',SHEET_MATS())+(t?' '+fmtMM(t)+' thick':''),note:ss.note||'',len:ss.sheetL,wid:ss.sheetW,qty:r.sheets,kgEach:t?ss.sheetL*ss.sheetW*t*dens(mt):null})};
+  oAdd({sjob:JSON.parse(JSON.stringify({trade:WOOD?'wood':'metal',ss})),kind:'sheet',desc:withMetal(ss.metal,'Sheet',SHEET_MATS())+(t?' '+fmtMM(t)+' thick':''),note:ss.note||'',len:ss.sheetL,wid:ss.sheetW,qty:buy,kgEach:t?ss.sheetL*ss.sheetW*t*dens(mt):null})};
 custSetup('s','cc.mySheetMats',()=>mySheetMats,L=>mySheetMats=L,()=>ss.metal,v=>{ss.metal=v;store('cc.sheet3',ss)},()=>{$('#s-metal').innerHTML=metalHTML(ss.metal,SHEET_MATS())});
 $('#s-copy').onclick=()=>{const r=sLast;if(!r.count){toast('Nothing to copy yet');return}
   if(r.multi){copy([`${withMetal(ss.metal,'Sheet',SHEET_MATS())} ${fmtMM(ss.sheetL)} × ${fmtMM(ss.sheetW)}, margin ${fmtMM(ss.margin)}, gap ${fmtMM(ss.gap)}`,
@@ -1347,11 +1564,12 @@ function barsPDF(r,plan,mode,parts){
   let y=pdfTable(d,36,82,[{h:'Stock',w:110},{h:'',w:250}],[['Material',matTxt||'–'],['Bar length',fmtMM(r.stock)],['Blade thickness',fmtMM(r.kerf)],['Start trim',fmtMM(r.trim)],['End drop',fmtMM(r.drop||0)],['Plan',mode==='order'?'Cut in order':'Best fit (least waste)']]);
   const tot=pdfTable(d,420,82,[{h:'Part',w:60},{h:'Length',w:150},{h:'Qty',w:60}],parts.filter(p=>p.len!=='').map(p=>[p.tag,fmtMM(p.len),String(Math.round(parse(p.qty)))]));
   y=Math.max(y,tot)+24;
-  d.text(36,y,`${plan.count} ${WOOD?'boards':'bars'} of ${fmtMM(r.stock)} · ${r.cuts} parts · waste ${(plan.waste*100).toFixed(1)}% incl. kerf`,{size:12,bold:true});y+=26;
-  const X=36,BW=720,BH=24,k=BW/r.stock;
-  const drawPat=(pat,i)=>{
+  d.text(36,y,`${r.stockPieces?`${r.stockPieces} piece${r.stockPieces>1?'s':''} from stock + ${plan.count} new`:plan.count} ${WOOD?'boards':'bars'} of ${fmtMM(r.stock)} · ${r.cuts} parts · waste ${(plan.waste*100).toFixed(1)}% incl. kerf`,{size:12,bold:true});y+=26;
+  const X=36,BMAX=720,BH=24,k=BMAX/Math.max(r.stock,...plan.list.map(p=>p.stock||0));
+  const drawPat=(pat,i)=>{const BW=(pat.stock||r.stock)*k;
     if(y+BH+58>570){d.newPage();y=66}
-    d.text(X,y,`Pattern ${i+1}`,{size:12,bold:true});d.text(X+d.width(`Pattern ${i+1}  `,12,true),y,`× ${pat.n} ${WOOD?'board':'bar'}${pat.n>1?'s':''}`,{size:12,color:PDFC.acc,bold:true});y+=8;
+    const hd=`Pattern ${i+1}${pat.fromStock?' (from stock, '+lenTxt(pat.stock)+' piece)':''}`;
+    d.text(X,y,hd,{size:12,bold:true});d.text(X+d.width(hd+'  ',12,true),y,`× ${pat.n} ${pat.fromStock?'piece':WOOD?'board':'bar'}${pat.n>1?'s':''}`,{size:12,color:PDFC.acc,bold:true});y+=8;
     let x=X;d.rect(X,y,BW,BH,{fill:PDFC.off,stroke:null});
     if(r.trim){d.rect(x,y,r.trim*k,BH,{fill:PDFC.trim,stroke:null});x+=r.trim*k}
     pat.pcs.forEach((g,j)=>{const w=g.len*k;d.rect(x,y,w,BH,{fill:'#ffffff',stroke:PDFC.ink,lw:.6});
@@ -1476,7 +1694,7 @@ document.querySelectorAll('#trade button').forEach(b=>{b.setAttribute('aria-pres
 if(WOOD){$('#m-metal-l').textContent='Species';$('#m-metal').setAttribute('aria-label','Species');$('#s-metal-l').textContent='Material';$('#s-metal').setAttribute('aria-label','Material');
   $('#m-help').textContent='Pick from the size lists, or type your own size. Lumber sizes are actual sizes, named by their nominal size (2×4 = 1 1/2″ × 3 1/2″).';
   $('#stock-l').textContent='Board length';$('#nav-bars').textContent='Lumber';$('#m-note').placeholder='e.g. #2, select, KD, PT';$('#s-note').placeholder='e.g. cabinet grade, BC, prefinished';$('#thick').placeholder='or type, e.g. 3/4'}
-const TITLES={bars:WOOD?'Lumber cutting':'Bar cutting',sheets:'Parts per sheet',order:'Order list',convert:'mm ↔ inch',calc:'Calculator'};
+const TITLES={bars:WOOD?'Lumber cutting':'Bar cutting',sheets:'Parts per sheet',stock:'Material in stock',order:'Order list',convert:'mm ↔ inch',calc:'Calculator'};
 // Switches sit on the left sidebar on wide windows, in the header on narrow ones (Manuel)
 {const m=$('#hmenu'),b=$('#hmore'),set=o=>{m.classList.toggle('open',o);b.setAttribute('aria-expanded',o)};
 b.onclick=e=>{e.stopPropagation();set(!m.classList.contains('open'))};
@@ -1590,7 +1808,7 @@ function route(){
   let h=location.hash.slice(1),v=TITLES[h]?h:(load('cc.tab','bars') in TITLES?load('cc.tab','bars'):'bars');
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  $('#title').textContent=TITLES[v];$('#units').style.visibility=v==='convert'?'hidden':'visible';if(v==='order')oRender();
+  $('#title').textContent=TITLES[v];$('#units').style.visibility=v==='convert'?'hidden':'visible';if(v==='order')oRender();if(v==='stock'){iRender();if(typeof invSync==='function')invSync()}
   store('cc.tab',v);if(v==='sheets')sDraw(sLast);
 }
 addEventListener('hashchange',route);
@@ -1598,7 +1816,29 @@ addEventListener('hashchange',route);
 let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#install').classList.add('on')});
 $('#install').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('#install').classList.remove('on')};
 
-paintUnit();bFill();bChips();mDraw();bRender();sFill();sCalc();cRender();oBadge();route();
+/* ---- Stock shared through the account (Manuel 2026-12-14): every PC and phone signed in to the same account sees the same stock.
+   Each piece carries a change time (at); the server and the app keep the newest change of each piece. Works offline, sends when back. ---- */
+let invDirty=load('cc.invDirty',false),invBusy=false,invT=0,invLast=0;
+function invMerge(a,b){const m=new Map(a.map(i=>[i.id,i]));b.forEach(i=>{const o=m.get(i.id);if(!o||(+i.at||0)>(+o.at||0))m.set(i.id,i)});return[...m.values()]}
+function invPush(){invDirty=true;store('cc.invDirty',true);clearTimeout(invT);invT=setTimeout(invSync,1200)}
+async function invSync(){if(!auth||!auth.token||invBusy)return;invBusy=true;const sent=invDirty?JSON.stringify(inv.items):null;
+  try{const r=await authApi('inv',sent?{token:auth.token,items:JSON.parse(sent)}:{token:auth.token});
+    if(r&&r.status===200&&Array.isArray(r.items)){
+      const before=JSON.stringify(inv.items);
+      if(sent&&before===sent){inv.items=r.items;invDirty=false;store('cc.invDirty',false)} // server has everything we had
+      else inv.items=invDirty?invMerge(r.items,inv.items):r.items; // keep edits made while sending (newest wins)
+      store('cc.inv',inv);invLast=Date.now();
+      if(JSON.stringify(inv.items)!==before){bRender();sCalc();if(!$('#v-stock').hidden)iRender()}}
+  }catch(e){}
+  invBusy=false;invSyncTxt();if(invDirty&&JSON.stringify(inv.items)!==sent)setTimeout(invSync,1500)}
+function invSyncTxt(){const el=$('#i-sync');if(!el)return;
+  el.textContent=!auth?'Stock is kept on this computer. Sign in to share it with every PC in the shop signed in to the same account.'
+    :invLast?`Shared with every PC signed in as ${auth.account&&auth.account.email||'this account'}. ${invDirty?'Changes waiting to send.':'Up to date '+new Date(invLast).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'.'}`
+    :'Shared through your account. Connecting…'}
+addEventListener('focus',()=>{if(Date.now()-invLast>2e4)invSync()});
+setInterval(()=>{if(document.visibilityState==='visible')invSync()},3e4);
+setTimeout(invSync,1500);
+paintUnit();bFill();bChips();mDraw();bRender();sFill();sCalc();cRender();oBadge();route();invSyncTxt();
 try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
