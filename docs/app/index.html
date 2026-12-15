@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>try{var t=JSON.parse(localStorage.getItem("cc.theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CutPilot Online: Cutting List Calculator</title>
 <meta name="description" content="Free-trial online cutting list calculator for steel bar, tube and lumber, plus parts per sheet and inch/mm. Works on phones and offline.">
 <link rel="canonical" href="https://cutpilotpro.com/app/">
 <meta name="claude:search" content="CutPilot, a workshop app for steel fabrication: a linear cutting list optimizer for bar stock and tube (square, rectangular and round tube, DOM, square, round and flat bar, angle) with weight per foot, a parts-per-sheet nesting calculator for steel sheet, an order list that gathers the material for a job to copy, email or print for the buyer, and an inch to mm converter with fractions.">
-<meta name="theme-color" content="#15181c">
+<meta name="theme-color" content="#14263d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CutPilot">
@@ -22,7 +23,7 @@
    PICTURE: bars and sheets drawn to scale, kerf in safety orange, offcuts hatched.
    COLOUR and TYPE: white and graphite, steel grey, safety orange accent; Barlow Condensed for figures, Barlow for text.
    LAYOUT: one shell, header with units, three tabs in a bottom bar; inputs then result on phones, side by side on wide screens. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--card:light-dark(#f3f4f5,#1c1f23);--ink:light-dark(#15181c,#eceef0);--mute:light-dark(#5b636b,#9aa3ab);--line:light-dark(#d9dde1,#2e3338);--acc:#f25c05;--acc2:light-dark(#c24600,#ff8a47);--steel1:light-dark(#aeb6bd,#6d767e);--steel2:light-dark(#dde1e4,#9aa3ab);--bad:light-dark(#b3261e,#ff8a80);--sheet:light-dark(#c9d0d6,#4a545d);--part:light-dark(#fff,#dfe5ea);--rot:light-dark(#ffd2b8,#f5b089)}
+:root{color-scheme:light dark;--page:light-dark(#f5f8fb,#0b131d);--bg:light-dark(#ffffff,#0f1823);--card:light-dark(#e8eef4,#182434);--ink:light-dark(#14263d,#e9eef4);--mute:light-dark(#4f6276,#9db0c4);--line:light-dark(#c9d4df,#2a3a4e);--nav:light-dark(#14263d,#08101a);--navsel:light-dark(#203a5c,#1a2b40);--navtxt:#a9bbcf;--acc:#f25c05;--acc2:light-dark(#c24600,#ff8a47);--steel1:light-dark(#8fa3b8,#5f7186);--steel2:light-dark(#d3dde8,#93a5b8);--bad:light-dark(#b3261e,#ff8a80);--sheet:light-dark(#c2cfdc,#3b4b5e);--part:light-dark(#fff,#dfe5ea);--rot:light-dark(#ffd2b8,#f5b089)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -38,9 +39,9 @@
 body.simple #mat-card,body.simple .full-only,body.simple #trade,body.simple #s-metal-row,body.simple #b-out .wt{display:none!important}
 .simple-only{display:none}body.simple .simple-only{display:block}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
 h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:4}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--page);z-index:4}
 h1{font-size:30px;line-height:1.05;margin:0}
 h2{font-size:22px;margin:0 0 10px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
@@ -48,7 +49,30 @@ h2{font-size:22px;margin:0 0 10px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 main{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px)}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
-@media(min-width:900px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}.inputs{position:sticky;top:84px}}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}
+  /* 1.17.0 less scrolling (Manuel): the result stays in view beside the inputs while you scroll them */
+  .grid>:last-child{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;overscroll-behavior:contain;padding-right:4px}}
+/* foldable input cards: tap the heading to open or close; closed cards show a one-line summary */
+.card>h2.fh{display:flex;align-items:baseline;gap:10px;cursor:pointer;user-select:none;margin-bottom:10px}
+.card>h2.fh::after{content:"▾";margin-left:auto;font:600 16px Barlow,sans-serif;color:var(--mute);transition:transform .15s}
+.card.fold>h2.fh{margin-bottom:0}.card.fold>h2.fh::after{transform:rotate(-90deg)}
+.card.fold>:not(h2){display:none!important}
+.fsum{display:none;font:500 14px/1.3 Barlow,sans-serif;color:var(--mute);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.fold .fsum{display:block}.fsum b{color:var(--ink);font-weight:600}
+.card.fold{padding:12px 16px;cursor:pointer}.card.fold:hover{outline:1px solid var(--line)}
+details.tips{margin-top:8px}details.tips summary{cursor:pointer;color:var(--acc2);font-size:14px;font-weight:600;list-style:none}
+details.tips summary::-webkit-details-marker{display:none}details.tips summary::before{content:"ⓘ ";}
+details.tips[open] summary{margin-bottom:4px}
+/* settings page */
+.note a[href="#settings"]{color:var(--acc2);font-weight:600}
+.setg{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));align-items:start;max-width:1100px}
+.setg .card+.card{margin-top:0}.setg h2{margin-bottom:12px}.setg .seg{display:flex;width:100%;max-width:360px}.setg .seg button{flex:1}
+#set-saws .sw{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}#set-saws .sw div{flex:1;min-width:0}#set-saws .sw small{display:block;color:var(--mute)}
+#hset{display:none;text-decoration:none}
+@media(max-width:899px){nav a.nav-set{display:none}#hmenu #hset{display:flex;align-items:center;justify-content:center}}
+/* jump button: Results / Back to top */
+#jump{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.25);background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+@media(min-width:900px){#jump{bottom:24px;right:24px}}
 .card{background:var(--card);border-radius:14px;padding:16px}
 .card+.card{margin-top:14px}
 label{display:block;font-size:14px;color:var(--mute);font-weight:500}
@@ -194,10 +218,14 @@ nav a[aria-current=page]{color:var(--acc2)}
 }
 @media(min-width:900px){
   body{padding:0 0 0 220px}
-  nav{top:0;right:auto;width:220px;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:76px 12px 12px;gap:4px;background:var(--card)}
-  nav a{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 14px;border-radius:10px;font-size:16px}
-  nav a[aria-current=page]{background:var(--bg)}
-  nav::before{content:"CutPilot";position:absolute;top:18px;left:26px;font:700 28px "Barlow Condensed",sans-serif;color:var(--ink)}
+  /* 1.17.0 Steel blue (Manuel picked it 2026-12-15): navy side bar, orange for the current tool and switches */
+  nav{top:0;right:auto;width:220px;flex-direction:column;border-top:0;border-right:0;padding:76px 12px 12px;gap:4px;background:var(--nav)}
+  nav a{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 14px;border-radius:10px;font-size:16px;color:var(--navtxt)}
+  nav a:hover{color:#fff}
+  nav a[aria-current=page]{background:var(--navsel);color:#fff;box-shadow:inset 3px 0 0 var(--acc)}
+  nav::before{content:"CutPilot";position:absolute;top:18px;left:26px;font:700 28px "Barlow Condensed",sans-serif;color:#fff}
+  #nav-sw .seg{border-color:#2d4a6e}#nav-sw .seg button{color:#dbe5ef}#nav-sw .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+  nav #lic-status{color:var(--navtxt)!important}nav #lic-status a{color:#ff8a47}
   .toast{bottom:24px;left:calc(50% + 110px)}
   .cv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;max-width:1000px}
   .cv .card+.card{margin-top:0}
@@ -210,7 +238,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 /* ---- sign-in screen (1.9.7) ---- */
 #auth-box{position:fixed;inset:0;z-index:49;display:grid;grid-template-columns:minmax(320px,44%) 1fr;background:var(--bg);overflow:auto}
 #auth-box[hidden]{display:none}
-.au-side{background:#15181c;color:#eceef0;padding:40px clamp(28px,4vw,64px);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.au-side{background:#14263d;color:#eceef0;padding:40px clamp(28px,4vw,64px);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
 .au-side::after{content:"";position:absolute;right:-120px;top:-120px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(242,92,5,.22),transparent 70%)}
 .au-brand{display:flex;align-items:center;gap:12px;font:700 30px "Barlow Condensed",Barlow,sans-serif;letter-spacing:.3px}
 .au-brand img{width:44px;height:44px;border-radius:10px}
@@ -276,7 +304,7 @@ nav a[aria-current=page]{color:var(--acc2)}
     <button class="btn sm" id="install">Install</button>
     <button class="btn sm" id="upd" hidden title="Check for a newer version">Update</button>
     <button class="btn sm" id="newjob" title="Clear Bars and Sheets">New job</button>
-    <div id="switches"><div class="seg" role="group" aria-label="Simple or full" id="mode"><button data-mode="simple">Simple</button><button data-mode="full">Full</button></div><div class="seg" role="group" aria-label="Metal or wood" id="trade"><button data-trade="metal">Metal</button><button data-trade="wood">Wood</button></div><div id="lic-status" class="note" style="margin:0;font-size:13px"></div></div>
+    <a class="btn sm" id="hset" href="#settings">⚙ Settings</a><div id="switches"><div id="lic-status" class="note" style="margin:0;font-size:13px"></div></div>
     </div>
     <div class="seg" role="group" aria-label="Units" id="units">
       <button id="u-in" aria-pressed="true">inch</button><button id="u-mm" aria-pressed="false">mm</button>
@@ -304,7 +332,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <p class="wt" id="m-wt"></p>
         <p class="note" id="m-help">Pick from the size lists, or type your own size. Walls and sheet also take gauges like 11 ga.</p>
       </div>
-      <div class="card">
+      <div class="card" id="b-len">
         <div class="simple-only" style="margin-bottom:12px"><label for="b-sdesc">Material (for the order list)</label><input type="text" id="b-sdesc" autocomplete="off" placeholder="e.g. 2x2x1/8 square tube"></div>
         <h2>Stock length</h2>
         <div class="chips" id="b-chips"></div>
@@ -318,10 +346,9 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="full-only">
         <h3 style="margin:18px 0 6px;font-size:16px">Saw</h3>
         <div class="shapes" id="saws" role="group" aria-label="Saw"></div>
-        <div class="row2" style="margin-top:8px"><div><input type="text" id="saw-name" autocomplete="off" placeholder="Saw name, e.g. Cold saw" aria-label="Saw name"></div><div><button class="btn sm" id="saw-save" style="width:100%;min-height:44px">Save as this saw</button></div></div>
-        <p class="note">Save each machine once with its blade thickness, start trim and end drop, then tap it to use it.</p>
+        <p class="note">Tap a saw to use its blade thickness, start trim and end drop. <a href="#settings">Add or change saws in Settings</a></p>
         </div>
-        <p class="note">Start trim is cut off the start of every bar to square it. End drop is the piece left at the end that the saw can't cut, like what the vise has to hold. Use 0 if you don't have one.</p>
+        <details class="tips"><summary>What are start trim and end drop?</summary><p class="note">Start trim is cut off the start of every bar to square it. End drop is the piece left at the end that the saw can't cut, like what the vise has to hold. Use 0 if you don't have one.</p></details>
       </div>
       <div class="card" id="b-inv">
         <h2>Stock on hand</h2>
@@ -329,7 +356,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="row3" style="margin-top:8px"><div><input type="text" id="b-inv-len" inputmode="decimal" autocomplete="off" aria-label="Length of the piece in stock"></div><div><input type="text" id="b-inv-qty" inputmode="numeric" autocomplete="off" placeholder="Qty" aria-label="How many pieces"></div><div><button class="btn sm" id="b-inv-add" style="width:100%;min-height:44px">Add to stock</button></div></div>
         <p class="note">Bars and drops of this material you already have. The cut plan uses them first and only orders the rest.</p>
       </div>
-      <div class="card">
+      <div class="card" id="b-parts">
         <h2>Parts</h2>
         <div class="ph"><span>Tag</span><span>Length</span><span>Qty</span><span></span></div>
         <div class="parts" id="parts"></div>
@@ -348,7 +375,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 <section id="v-sheets" class="view" hidden>
   <div class="grid">
     <div class="inputs">
-      <div class="card">
+      <div class="card" id="s-sheet">
         <h2>Your sheet</h2>
         <div class="chips" id="s-chips"></div>
         <div class="row3" id="s-new" hidden style="margin:0 0 12px"><div><input type="text" id="s-new-l" inputmode="decimal" autocomplete="off" aria-label="Custom sheet length"></div><div><input type="text" id="s-new-w" inputmode="decimal" autocomplete="off" aria-label="Custom sheet width"></div><div><button class="btn sm" id="s-new-save" style="width:100%;min-height:44px">Save sheet</button></div></div>
@@ -373,7 +400,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="acts" style="margin-top:8px"><button class="btn sm" id="s-inv-add">Add to stock</button></div>
         <p class="note">Full sheets and leftover pieces of this material and thickness. Full sheets of the size you nest on are used first, so you only order the rest. Tap Use on a leftover piece to nest on it.</p>
       </div>
-      <div class="card">
+      <div class="card" id="s-parts">
         <h2>Parts</h2>
         <p class="note" id="s-a-note" hidden style="margin:-4px 0 8px">Part <b>A</b></p>
         <div class="seg" role="group" aria-label="Part shape" id="s-shape" style="margin:0 0 10px"><button data-sh="rect">▭ Rectangle</button><button data-sh="round">○ Round</button></div>
@@ -389,7 +416,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="acts" style="margin:4px 0 10px"><button class="btn sm" id="s-more-add">+ Add another part</button></div>
         <div class="sdrop" id="s-drop" role="button" tabindex="0" aria-label="Add part files: drop DXF files here or choose files"><b>Drop part files here</b><br>DXF flat patterns, or <u>choose files</u><input type="file" id="s-file" accept=".dxf,.step,.stp,.sldprt,.stl,.igs,.iges" multiple hidden></div>
         <label class="tog"><input type="checkbox" id="rotate" checked> Allow rotating parts 90°</label>
-        <p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight together (for laser, plasma or router); Push to corner keeps the offcut in one clean piece. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square. Dropped DXF parts are nested by their real shape: turned and flipped end for end so they fit together, paired up where two fit tighter than one (two triangles make a square), and small parts can sit inside big holes. With rotation off they only flip end for end, so the grain still runs one way. With several sizes or DXF parts you can fine-tune the nest by hand: drag a part to move it (it snaps tight to the parts or edge next to it, at your gap), tap it and Turn 90°, or Reset layout. Full screen shows the nest as big as your screen, with zoom.</p>
+        <details class="tips"><summary>How the nesting works</summary><p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight together (for laser, plasma or router); Push to corner keeps the offcut in one clean piece. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square. Dropped DXF parts are nested by their real shape: turned and flipped end for end so they fit together, paired up where two fit tighter than one (two triangles make a square), and small parts can sit inside big holes. With rotation off they only flip end for end, so the grain still runs one way. With several sizes or DXF parts you can fine-tune the nest by hand: drag a part to move it (it snaps tight to the parts or edge next to it, at your gap), tap it and Turn 90°, or Reset layout. Full screen shows the nest as big as your screen, with zoom.</p></details>
       </div>
     </div>
     <div>
@@ -530,8 +557,56 @@ nav a[aria-current=page]{color:var(--acc2)}
     </details>
   </div>
 </section>
+<!-- ============ SETTINGS (1.17.0, Manuel: one place for every setting) ============ -->
+<section id="v-settings" class="view setg" hidden>
+  <div class="card">
+    <h2>Look</h2>
+    <div class="seg" role="group" aria-label="Color mode" id="set-theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
+    <p class="note">Auto follows your computer or phone. Dark is easier on the eyes in a dim shop.</p>
+  </div>
+  <div class="card">
+    <h2>Units</h2>
+    <div class="seg" role="group" aria-label="Units" id="set-units"><button data-u="in">inch</button><button data-u="mm">mm</button></div>
+    <p class="note">You can also switch at the top of every page.</p>
+  </div>
+  <div class="card">
+    <h2>Workshop</h2>
+    <label>View</label>
+    <div class="seg" role="group" aria-label="Simple or full" id="mode"><button data-mode="simple">Simple</button><button data-mode="full">Full</button></div>
+    <p class="note">Simple is just the cut list with blade, trim and drop. Full adds materials, weights, saws and stock.</p>
+    <label style="margin-top:10px">Trade</label>
+    <div class="seg" role="group" aria-label="Metal or wood" id="trade"><button data-trade="metal">Metal</button><button data-trade="wood">Wood</button></div>
+    <p class="note">Wood keeps its own jobs, lengths, sheet sizes and saws.</p>
+  </div>
+  <div class="card" id="set-saws-card">
+    <h2>Saws</h2>
+    <div id="set-saws"></div>
+    <div class="row2" style="margin:10px 0 6px"><div style="grid-column:1/-1"><label for="saw-name">Saw name</label><input type="text" id="saw-name" autocomplete="off" placeholder="e.g. Cold saw"></div></div>
+    <div class="row3"><div><label for="saw-k">Blade thickness</label><input type="text" id="saw-k" inputmode="decimal" autocomplete="off"></div><div><label for="saw-t">Start trim</label><input type="text" id="saw-t" inputmode="decimal" autocomplete="off"></div><div><label for="saw-d">End drop</label><input type="text" id="saw-d" inputmode="decimal" autocomplete="off"></div></div>
+    <div class="acts" style="margin-top:8px"><button class="btn sm pri" id="saw-save">Save saw</button><button class="btn sm" id="saw-clear">Clear</button></div>
+    <p class="note">Save each machine once. On Bars, tap a saw to use it. Saving with the same name changes that saw.</p>
+  </div>
+  <div class="card">
+    <h2>Saved sizes</h2>
+    <label>Bar lengths</label><div class="chips" id="set-bars" style="margin:4px 0 12px"></div>
+    <label>Sheet sizes</label><div class="chips" id="set-sheets" style="margin:4px 0 6px"></div>
+    <p class="note">Add them on Bars and Sheets with Save this length and Save this size.</p>
+  </div>
+  <div class="card">
+    <h2>Stock</h2>
+    <label for="set-min">Shortest leftover to keep</label><input type="text" id="set-min" inputmode="decimal" autocomplete="off" style="max-width:200px">
+    <p class="note">Shorter drops are counted as scrap when you mark a job as cut. Same setting as on the Stock page.</p>
+  </div>
+  <div class="card">
+    <h2>License and account</h2>
+    <p id="set-lic" style="margin:0 0 10px"></p>
+    <div class="acts"><button class="btn sm" id="set-key">Enter or change key</button><button class="btn sm" id="set-out" hidden>Sign out</button></div>
+  </div>
+</section>
 </main>
 
+
+<button id="jump" class="btn" hidden></button>
 <nav aria-label="Tools"><div id="nav-sw"></div>
   <a href="#bars" data-v="bars"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="9" width="20" height="6" rx="1"/><path d="M9 9v6M15 9v6"/></svg><span id="nav-bars">Bars</span></a>
   <a href="#sheets" data-v="sheets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 12h18M12 4v16"/></svg>Sheets</a>
@@ -539,6 +614,7 @@ nav a[aria-current=page]{color:var(--acc2)}
   <a href="#order" data-v="order"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4h8v3H8zM6 6H5v15h14V6h-1M8 12h8M8 16h5"/></svg>Order list <span class="badge" id="o-badge"></span></a>
   <a href="#calc" data-v="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4"/></svg>Calculator</a>
   <a href="#convert" data-v="convert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>mm ↔ inch</a>
+  <a href="#settings" data-v="settings" class="nav-set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -610,16 +686,17 @@ function bDrawParts(){
 }
 // Saw templates (Manuel: cold saw and band saw lose different amounts): {name,kerf,trim,drop} in mm
 let saws=load('cc.saws',[]);
-function sawDraw(){$('#saws').innerHTML=saws.length?saws.map((w,i)=>`<span style="display:inline-flex;gap:2px"><button aria-pressed="${bs.saw===w.name&&Math.abs((+bs.kerf||0)-w.kerf)<.001&&Math.abs((+bs.trim||0)-w.trim)<.001&&Math.abs((+bs.drop||0)-(w.drop||0))<.001}" data-saw="${i}" title="kerf ${esc(fmtMM(w.kerf))}, start trim ${esc(fmtMM(w.trim))}, end drop ${esc(fmtMM(w.drop||0))}">${esc(w.name)} <small style="opacity:.7">kerf ${esc(fmtMM(w.kerf))} · trim ${esc(fmtMM(w.trim))} · drop ${esc(fmtMM(w.drop||0))}</small></button><button data-sawdel="${i}" aria-label="Remove ${esc(w.name)}" style="padding:0 10px">×</button></span>`).join(''):'<span class="note" style="margin:0">No saws saved yet.</span>'}
+function sawDraw(){$('#saws').innerHTML=saws.length?saws.map((w,i)=>`<span style="display:inline-flex;gap:2px"><button aria-pressed="${bs.saw===w.name&&Math.abs((+bs.kerf||0)-w.kerf)<.001&&Math.abs((+bs.trim||0)-w.trim)<.001&&Math.abs((+bs.drop||0)-(w.drop||0))<.001}" data-saw="${i}" title="kerf ${esc(fmtMM(w.kerf))}, start trim ${esc(fmtMM(w.trim))}, end drop ${esc(fmtMM(w.drop||0))}">${esc(w.name)} <small style="opacity:.7">kerf ${esc(fmtMM(w.kerf))} · trim ${esc(fmtMM(w.trim))} · drop ${esc(fmtMM(w.drop||0))}</small></button></span>`).join(''):'<span class="note" style="margin:0">No saws saved yet. <a href="#settings">Add one in Settings</a>.</span>'}
 let sawDelArm=-1,sawDelT=0;
 $('#saws').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.sawdel!==undefined){const i=+b.dataset.sawdel;if(sawDelArm!==i||Date.now()-sawDelT>3000){sawDelArm=i;sawDelT=Date.now();toast('Tap × again to remove '+saws[i].name);return}
     saws.splice(i,1);store('cc.saws',saws);sawDelArm=-1;sawDraw();return}
   const w=saws[+b.dataset.saw];bs.kerf=w.kerf;bs.trim=w.trim;bs.drop=w.drop||0;bs.saw=w.name;$('#kerf').value=showMM(w.kerf);$('#trim').value=showMM(w.trim);$('#drop').value=showMM(bs.drop);sawDraw();bChanged()});
 $('#saw-save').onclick=()=>{const name=$('#saw-name').value.trim();if(!name){toast('Type a name for the saw first');$('#saw-name').focus();return}
-  if(blank(bs.kerf)||blank(bs.trim)){toast('Enter the saw kerf and start trim first');return}
-  const w={name,kerf:+bs.kerf,trim:+bs.trim,drop:+bs.drop||0},i=saws.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());if(i>=0)saws[i]=w;else saws.push(w);
-  store('cc.saws',saws);bs.saw=name;bSave();$('#saw-name').value='';sawDraw();toast('Saved '+name)};
+  const k=readMM($('#saw-k').value),t=readMM($('#saw-t').value||'0'),d=readMM($('#saw-d').value||'0');
+  if($('#saw-k').value.trim()===''||isNaN(k)||k<0){toast('Enter the blade thickness');$('#saw-k').focus();return}
+  const w={name,kerf:k,trim:t>0?t:0,drop:d>0?d:0},i=saws.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());if(i>=0)saws[i]=w;else saws.push(w);
+  store('cc.saws',saws);['#saw-name','#saw-k','#saw-t','#saw-d'].forEach(q=>$(q).value='');sawDraw();setRender();toast('Saved '+name)};
 function bFill(){sawDraw();$('#b-sdesc').value=bs.sdesc||'';['stock','kerf','trim','drop'].forEach(k=>$('#'+k).value=showMM(bs[k]));bDrawParts()}
 const nextTag=()=>{const used=new Set(bs.parts.map(p=>p.tag));for(let i=0;i<26;i++){const t=String.fromCharCode(65+i);if(!used.has(t))return t}return''};
 $('#b-sdesc').addEventListener('input',e=>{bs.sdesc=e.target.value;bSave()});
@@ -1732,7 +1809,7 @@ document.querySelectorAll('#trade button').forEach(b=>{b.setAttribute('aria-pres
 if(WOOD){$('#m-metal-l').textContent='Species';$('#m-metal').setAttribute('aria-label','Species');$('#s-metal-l').textContent='Material';$('#s-metal').setAttribute('aria-label','Material');
   $('#m-help').textContent='Pick from the size lists, or type your own size. Lumber sizes are actual sizes, named by their nominal size (2×4 = 1 1/2″ × 3 1/2″).';
   $('#stock-l').textContent='Board length';$('#nav-bars').textContent='Lumber';$('#m-note').placeholder='e.g. #2, select, KD, PT';$('#s-note').placeholder='e.g. cabinet grade, BC, prefinished';$('#thick').placeholder='or type, e.g. 3/4'}
-const TITLES={bars:WOOD?'Lumber cutting':'Bar cutting',sheets:'Parts per sheet',stock:'Material in stock',order:'Order list',convert:'mm ↔ inch',calc:'Calculator'};
+const TITLES={bars:WOOD?'Lumber cutting':'Bar cutting',sheets:'Parts per sheet',stock:'Material in stock',order:'Order list',convert:'mm ↔ inch',calc:'Calculator',settings:'Settings'};
 // Switches sit on the left sidebar on wide windows, in the header on narrow ones (Manuel)
 {const m=$('#hmenu'),b=$('#hmore'),set=o=>{m.classList.toggle('open',o);b.setAttribute('aria-expanded',o)};
 b.onclick=e=>{e.stopPropagation();set(!m.classList.contains('open'))};
@@ -1851,7 +1928,7 @@ function route(){
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('#title').textContent=TITLES[v];$('#units').style.visibility=v==='convert'?'hidden':'visible';if(v==='order')oRender();if(v==='stock'){iRender();if(typeof invSync==='function')invSync()}
-  store('cc.tab',v);if(v==='sheets')sDraw(sLast);
+  store('cc.tab',v);if(v==='sheets')sDraw(sLast);if(v==='settings')setRender();
 }
 addEventListener('hashchange',route);
 // install button (Android/Chrome); iPhone uses Share > Add to Home Screen
@@ -1934,6 +2011,75 @@ try{if('serviceWorker'in navigator&&location.protocol==='https:'){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(swDue)swNow()}else swCheck()});
   addEventListener('focus',swCheck);setInterval(swCheck,36e5);
 }}catch(e){}
+
+/* ---- 1.17.0 Settings page (Manuel): look, units, workshop, saws, saved sizes, leftovers, license ---- */
+function setTheme(t){try{localStorage.setItem('cc.theme',JSON.stringify(t))}catch(e){}if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;setRender()}
+function setRender(){
+  let th='auto';try{th=JSON.parse(localStorage.getItem('cc.theme'))||'auto'}catch(e){}
+  document.querySelectorAll('#set-theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===th));
+  document.querySelectorAll('#set-units button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===unit));
+  $('#set-saws').innerHTML=saws.length?saws.map((w,i)=>`<div class="sw"><div><b>${esc(w.name)}</b><small>blade ${esc(fmtMM(w.kerf))} · start trim ${esc(fmtMM(w.trim))} · end drop ${esc(fmtMM(w.drop||0))}</small></div><button class="btn sm" data-sedit="${i}">Edit</button><button class="btn sm" data-sdel="${i}" aria-label="Remove ${esc(w.name)}">Remove</button></div>`).join(''):'<p class="note" style="margin:0">No saws saved yet. Add your first one below.</p>';
+  ['#saw-k','#saw-t','#saw-d'].forEach(q=>$(q).placeholder=unit==='in'?'e.g. 1/8':'e.g. 3');
+  $('#set-bars').innerHTML=myBars.length?myBars.map((mm,i)=>`<span class="chip mine"><button disabled style="opacity:1;cursor:default">${esc(fmtMM(mm))}</button><button class="del" data-sbdel="${i}" aria-label="Remove ${esc(fmtMM(mm))}">×</button></span>`).join(''):'<span class="note" style="margin:0">None saved. The standard lengths are always there.</span>';
+  const f=v=>fmtMM(v).replace('″','');
+  $('#set-sheets').innerHTML=mySheets.length?mySheets.map(([l,w],i)=>`<span class="chip mine"><button disabled style="opacity:1;cursor:default">${esc(f(l))} × ${esc(fmtMM(w))}</button><button class="del" data-ssdel="${i}" aria-label="Remove ${esc(f(l))} by ${esc(fmtMM(w))}">×</button></span>`).join(''):'<span class="note" style="margin:0">None saved.</span>';
+  $('#set-min').placeholder=showMM(12*IN);if(document.activeElement!==$('#set-min'))$('#set-min').value=load('cc.invMin',0)>0?showMM(invMin()):'';
+  $('#set-lic').textContent=$('#lic-status').innerText.replace(/\s*Sign (out|in)\s*$/,'').trim()||'Trial';
+  $('#set-out').hidden=!auth}
+$('#set-theme').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme(b.dataset.th)});
+$('#set-units').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setUnit(b.dataset.u);setRender()}});
+$('#u-mm').addEventListener('click',setRender);$('#u-in').addEventListener('click',setRender);
+let sDelArm='',sDelT=0;const armed=(k,msg)=>{if(sDelArm!==k||Date.now()-sDelT>3000){sDelArm=k;sDelT=Date.now();toast(msg);return false}sDelArm='';return true};
+$('#set-saws').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sedit!==undefined){const w=saws[+b.dataset.sedit];$('#saw-name').value=w.name;$('#saw-k').value=showMM(w.kerf);$('#saw-t').value=showMM(w.trim);$('#saw-d').value=showMM(w.drop||0);$('#saw-name').focus();return}
+  if(b.dataset.sdel!==undefined){const i=+b.dataset.sdel;if(!armed('s'+i,'Tap Remove again to remove '+saws[i].name))return;saws.splice(i,1);store('cc.saws',saws);sawDraw();setRender()}});
+$('#saw-clear').onclick=()=>['#saw-name','#saw-k','#saw-t','#saw-d'].forEach(q=>$(q).value='');
+$('#set-bars').addEventListener('click',e=>{const b=e.target.closest('[data-sbdel]');if(!b)return;const i=+b.dataset.sbdel;if(!armed('b'+i,'Tap × again to remove '+fmtMM(myBars[i])))return;myBars.splice(i,1);store('cc.myBars2',myBars);bChips();setRender()});
+$('#set-sheets').addEventListener('click',e=>{const b=e.target.closest('[data-ssdel]');if(!b)return;const i=+b.dataset.ssdel;if(!armed('h'+i,'Tap × again to remove that sheet size'))return;mySheets.splice(i,1);store('cc.mySheets',mySheets);sChips();setRender()});
+$('#set-min').addEventListener('change',e=>{const v=readLen(e.target.value);store('cc.invMin',v>0?v:0);iRender();bRender();setRender()});
+$('#set-key').onclick=()=>licAsk();$('#set-out').onclick=()=>{authSignOut();setTimeout(setRender,300)};
+
+/* ---- 1.17.0 less scrolling (Manuel): fold finished input cards, keep the result in view, jump button ---- */
+(()=>{
+const V=el=>(el&&el.value||'').trim(),on=sel=>{const b=document.querySelector(sel+' [aria-pressed=true]');return b?b.childNodes[0].textContent.trim():''};
+const nInv=sel=>{const n=document.querySelectorAll(sel+' .ichip').length;return n?`<b>${n}</b> size${n>1?'s':''} in stock`:'None in stock'};
+const F={
+  'mat-card':{done:()=>matInfo().ok,sum:()=>{const m=matInfo();return`<b>${esc(m.desc)}</b>${bs.mat.note?' · '+esc(bs.mat.note):''}`}},
+  'b-len':{done:()=>+bs.stock>0,sum:()=>{const x=[];if(document.body.classList.contains('simple')&&V($('#b-sdesc')))x.push(esc(V($('#b-sdesc'))));
+    if(+bs.stock>0)x.push(`<b>${esc(lenTxt(+bs.stock))} bar</b>`);const sw=on('#saws');if(sw)x.push('saw '+esc(sw));
+    if(+bs.stock>0||+bs.kerf>0)x.push('blade '+esc(fmtMM(+bs.kerf||0)));if(+bs.trim)x.push('trim '+esc(fmtMM(+bs.trim)));if(+bs.drop)x.push('drop '+esc(fmtMM(+bs.drop)));return x.join(' · ')||'Not set'}},
+  'b-inv':{start:true,sum:()=>nInv('#b-inv-list')},
+  's-sheet':{done:()=>+ss.sheetL>0&&+ss.sheetW>0,sum:()=>{const x=[];if(+ss.sheetL>0&&+ss.sheetW>0)x.push(`<b>${esc(fmtMM(+ss.sheetL).replace('″',''))} × ${esc(fmtMM(+ss.sheetW))}</b>`);
+    const ts=$('#thick-sel select'),t=V($('#thick'))||(ts&&ts.value?ts.selectedOptions[0].textContent:'');if(t)x.push(esc(t));const m=on('#s-metal');if(m)x.push(esc(m));
+    if(+ss.margin)x.push('margin '+esc(fmtMM(+ss.margin)));return x.join(' · ')||'Not set'}},
+  's-inv':{start:true,sum:()=>nInv('#s-inv-list')}};
+const cards=Object.keys(F).map(id=>document.getElementById(id)).filter(Boolean);
+cards.forEach(c=>{const h=c.querySelector(':scope>h2');if(!h)return;
+  h.classList.add('fh');h.setAttribute('role','button');h.tabIndex=0;h.title='Open or close';
+  const sp=document.createElement('span');sp.className='fsum';h.appendChild(sp);
+  /* the simple-mode field sits above the heading: keep the heading first so the closed card is one line */
+  if(c.firstElementChild!==h)c.insertBefore(h,c.firstElementChild);
+  const tog=e=>{if(e&&e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;if(e)e.preventDefault();setFold(c,!c.classList.contains('fold'))};
+  h.addEventListener('click',e=>{e.stopPropagation();tog()});h.addEventListener('keydown',tog);
+  c.addEventListener('click',e=>{if(c.classList.contains('fold'))setFold(c,false)})});
+function setFold(c,f){c.classList.toggle('fold',f);const h=c.querySelector(':scope>h2');if(h)h.setAttribute('aria-expanded',String(!f));if(f)paint()}
+function paint(){cards.forEach(c=>{if(!c.classList.contains('fold'))return;try{c.querySelector('.fsum').innerHTML=F[c.id].sum()}catch(_){}})}
+/* on open: fold what is already filled in, so the Parts list is near the top */
+function autoFold(){cards.forEach(c=>{const f=F[c.id];let d=false;try{d=f.start||f.done()}catch(_){}setFold(c,d)})}
+autoFold();
+let pq=0;const later=()=>{if(!pq)pq=requestAnimationFrame(()=>{pq=0;paint()})};
+['input','change','click'].forEach(t=>document.addEventListener(t,later,true));
+/* New job empties the cards: open them again so they can be filled in */
+$('#newjob').addEventListener('click',()=>setTimeout(()=>{if($('#newjob').textContent==='New job')autoFold()},0));
+/* jump button: on a phone the result is under the inputs ("See result"), and anywhere far down gives "Back to top" */
+const J=$('#jump');let jt='';
+function jump(){const v=document.querySelector('.view:not([hidden])'),g=v&&v.querySelector(':scope>.grid'),wide=innerWidth>=900;let t='';
+  if(g&&!wide){const r=g.lastElementChild.getBoundingClientRect();if(r.top>innerHeight-80)t='res'}
+  if(!t&&scrollY>500)t='top';
+  if(t!==jt){jt=t;J.hidden=!t;J.textContent=t==='res'?'↓ See result':'↑ Back to top'}}
+J.onclick=()=>{if(jt==='res'){const v=document.querySelector('.view:not([hidden]) .grid');scrollTo({top:scrollY+v.lastElementChild.getBoundingClientRect().top-70,behavior:'smooth'})}else scrollTo({top:0,behavior:'smooth'})};
+addEventListener('scroll',jump,{passive:true});addEventListener('resize',jump);addEventListener('hashchange',()=>setTimeout(jump,50));setInterval(jump,1000);jump();
+})();
 }
 </script>
 </body>
