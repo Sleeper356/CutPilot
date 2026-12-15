@@ -1421,7 +1421,7 @@ function sDraw(r){
   if(ss.margin>0)h+=`<rect x="${ox+ss.margin*k}" y="${oy+ss.margin*k}" width="${Math.max(0,(ss.sheetL-2*ss.margin)*k)}" height="${Math.max(0,(ss.sheetW-2*ss.margin)*k)}" fill="none" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width=".8" opacity=".5"/>`;
   // center the nest on the sheet: split the leftover evenly on both sides
   let cx=0,cy=0;if(parts.length&&nestPos==='center'&&!parts.edited){const m=+ss.margin||0,x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((ss.sheetL-m-x1)-(x0-m))/2);cy=Math.max(0,((ss.sheetW-m-y1)-(y0-m))/2)}
-  const Z=sFS()?sZoom:{z:1,px:0,py:0};sGeo=r.multi?{k:k*Z.z,parts}:null;const ed=!!sGeo;
+  const Z=sFS()?sZoom:{z:1,px:0,py:0};sGeo=parts.length?{k:k*Z.z,parts,cx,cy}:null;const ed=!!sGeo;
   parts.forEach((p,i)=>{const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=Math.max(.5,p.l*k),hh=Math.max(.5,p.w*k);
     if(ed)h+=`<g data-pi="${i}"${sPick&&sPick.i===i&&sPick.parts===parts?' class="sel"':''}>`;
     const fill=r.multi?S_COL[p.c%S_COL.length]:p.rot?'var(--rot)':'var(--part)',op=1;
@@ -1440,8 +1440,8 @@ function sDraw(r){
   h+=`<text transform="translate(${ox-8},${oy+ss.sheetW*k/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" fill="var(--mute)">${esc(fmtMM(ss.sheetW))}</text>`;
   s.innerHTML=Z.z!==1?`<g id="s-zg" transform="translate(${Z.px} ${Z.py}) scale(${Z.z})">${h}</g>`:h;sEditUI();
 }
-// Move parts by hand (Manuel 2026-12-14: "move parts around inside the nest... easy to operate"). Jobs with several sizes
-// or DXF parts: drag a part to move it (it stops at the gap from other parts and the edge margin), tap it and Turn 90°.
+// Move parts by hand (Manuel 2026-12-14: "move parts around inside the nest... easy to operate"). Every job (one size,
+// several sizes, round or DXF parts; Manuel 2026-12-15 wanted plain squares and circles movable too): drag a part to move it (it stops at the gap from other parts and the edge margin), tap it and Turn 90°.
 let sPick=null,sDrag=null,sGeo=null;
 function sOutline(p,r){// part outline in sheet mm: [{c,p:[x,y..]}]
   const sh=r.shapes&&r.shapes[p.c];let L;
@@ -1480,13 +1480,17 @@ function sSnap(P,i){const p=P[i],R=sNearR();
   for(const[ax,ay]of[[1,0],[0,1],[1,0]]){const a=reach(-ax,-ay),b=reach(ax,ay);
     const s=a===null&&b===null?0:b===null||(a!==null&&a<=b)?-a:b;p.x+=ax*s;p.y+=ay*s}}
 function sEdited(parts){parts.edited=true;clearTimeout(sDeepT);if(sCache.key)sCache.deep=true}
-function sEditUI(){const on=!!(sLast&&sLast.multi&&sLast.parts&&sLast.parts.length);$('#s-edit').hidden=!on;
-  $('#s-fs-turn').hidden=!on;if(!on)return;$('#s-fs-turn').disabled=$('#s-turn').disabled=!(sPick&&sPick.parts===sLast.parts&&!sLast.parts[sPick.i]?.round);$('#s-reset').hidden=!(sLast.all||[]).some(S=>S.parts.edited)}
+// the drawing centres an untouched nest; before the first hand edit, write that offset into the parts so nothing jumps
+function sBake(P){const dx=sGeo.cx||0,dy=sGeo.cy||0;if(P.edited||!(dx||dy))return[0,0];P.forEach(p=>{p.x+=dx;p.y+=dy});sGeo.cx=sGeo.cy=0;P.edited=true;return[dx,dy]}
+const sShown=()=>sGeo&&sGeo.parts;
+function sEditUI(){const P=sShown(),on=!!(P&&P.length);$('#s-edit').hidden=!on;
+  $('#s-fs-turn').hidden=!on;if(!on)return;$('#s-fs-turn').disabled=$('#s-turn').disabled=!(sPick&&sPick.parts===P&&P[sPick.i]&&!P[sPick.i].round);
+  $('#s-reset').hidden=!(sLast.multi?(sLast.all||[]).some(S=>S.parts.edited):sLast.parts.edited||(sLast.lastParts&&sLast.lastParts.edited))}
 {const svg=$('#draw');
   const at=e=>{const b=svg.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
   svg.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-pi]');
     if(!g&&sFS()&&sZoom.z>1){sPan={pt:at(e),px:sZoom.px,py:sZoom.py,id:e.pointerId,moved:false};try{svg.setPointerCapture(e.pointerId)}catch(_){}return}
-    if(!g&&sPick){sPick=null;sDraw(sLast);return}if(!g||!sGeo||!sLast.multi)return;
+    if(!g&&sPick){sPick=null;sDraw(sLast);return}if(!g||!sGeo)return;
     const i=+g.dataset.pi,p=sGeo.parts[i];sDrag={i,g,p,x0:p.x,y0:p.y,pt:at(e),moved:false,id:e.pointerId,ok:true};
     if(e.pointerType==='mouse'||sPick&&sPick.i===i&&sPick.parts===sGeo.parts){try{svg.setPointerCapture(e.pointerId)}catch(_){}}});
   svg.addEventListener('pointermove',e=>{if(sPan&&e.pointerId===sPan.id){const[q0,q1]=at(e);sPan.moved=true;sZoom.px=sPan.px+q0-sPan.pt[0];sZoom.py=sPan.py+q1-sPan.pt[1];
@@ -1499,7 +1503,7 @@ function sEditUI(){const on=!!(sLast&&sLast.multi&&sLast.parts&&sLast.parts.leng
   const end=e=>{if(sPan&&e.pointerId===sPan.id){const mv=sPan.moved;sPan=null;if(!mv&&sPick){sPick=null;sDraw(sLast)}return}
     if(!sDrag||e.pointerId!==sDrag.id)return;const d=sDrag;sDrag=null;if(d.raf)cancelAnimationFrame(d.raf);
     if(!d.moved){sPick={i:d.i,parts:sGeo.parts};sDraw(sLast);return}
-    const k=sGeo.k,p=d.p,tx=d.x0+d.dx/k,ty=d.y0+d.dy/k,P=sGeo.parts;
+    const P=sGeo.parts,[bx,by]=sBake(P);d.x0+=bx;d.y0+=by;const k=sGeo.k,p=d.p,tx=d.x0+d.dx/k,ty=d.y0+d.dy/k;
     // 1) the spot where it was dropped, or the nearest free spot around it (Manuel: "just in the general area they moved it to")
     let at=sNear(P,d.i,{...p,x:tx,y:ty});
     // 2) else as far as it can go along the drag
@@ -1510,7 +1514,7 @@ function sEditUI(){const on=!!(sLast&&sLast.multi&&sLast.parts&&sLast.parts.leng
     if(at){p.x=at.x;p.y=at.y;sSnap(P,d.i);sEdited(P)}else toast('No room there');
     sPick={i:d.i,parts:sGeo.parts};sCalc()};
   svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',e=>{if(sDrag&&e.pointerId===sDrag.id){sDrag=null;sDraw(sLast)}});
-  $('#s-turn').onclick=()=>{if(!sPick||sPick.parts!==sLast.parts)return;const P=sLast.parts,p=P[sPick.i];if(!p||p.round)return;
+  $('#s-turn').onclick=()=>{const P=sShown();if(!P||!sPick||sPick.parts!==P)return;const p=P[sPick.i];if(!p||p.round)return;sBake(P);
     const a=((p.ang!=null?p.ang:p.rot?90:0)+90)%360,c={...p,ang:a,rot:!p.rot,l:p.w,w:p.l,x:p.x+(p.l-p.w)/2,y:p.y+(p.w-p.l)/2};
     // keep it on the sheet, then look for the nearest free spot if the turn bumps a neighbour
     const m=+ss.margin||0;c.x=Math.min(Math.max(c.x,m),ss.sheetL-m-c.l);c.y=Math.min(Math.max(c.y,m),ss.sheetW-m-c.w);
@@ -1518,7 +1522,7 @@ function sEditUI(){const on=!!(sLast&&sLast.multi&&sLast.parts&&sLast.parts.leng
     for(let rad=1;!ok&&rad<=40;rad++)for(const[ux,uy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const t={...c,x:c.x+ux*rad*st,y:c.y+uy*rad*st};if(sFree(P,sPick.i,t,sLast)){Object.assign(c,{x:t.x,y:t.y});ok=true;break}}
     if(!ok){toast('No room to turn it here. Drag it to an open spot first.');return}
     Object.assign(p,c);sEdited(P);sCalc()};
-  $('#s-reset').onclick=()=>{sCache={};sPick=null;sCalc();toast('Layout reset')}}
+  $('#s-reset').onclick=()=>{sCache={};sOne={};sPick=null;sCalc();toast('Layout reset')}}
 // Full screen nest view with zoom (Manuel 2026-12-14: "full screen page of the nest, so it's up closer").
 let sZoom={z:1,px:0,py:0},sPan=null;
 const sFS=()=>$('#s-fig').classList.contains('fs');
@@ -1549,7 +1553,7 @@ function sLabelAt(L,l,w){let best=null,ba=0;for(const q of L){if(!q.c)continue;c
   return best&&best[0]>=0&&best[0]<=l&&best[1]>=0&&best[1]<=w?best:null}
 function sPartLoops(sh,it,p){return CutShape.turn(sh,it.l,it.w,p.ang!=null?p.ang:Math.abs(p.l-it.l)>1e-6?90:0)}
 function sMulti(){return Array.isArray(ss.more)&&ss.more.some(sPartOk)}
-let sCache={},sDeepT=0;
+let sCache={},sDeepT=0,sOne={};// sOne: one-size layout kept while the job is unchanged, so hand moves stay
 function sCalcMulti(){
   const src=[{tag:'A',l:ss.partL,w:ss.partW,qty:ss.qty,round:sRound()},...ss.more].filter(sPartOk),list=src.map(p=>({tag:String(p.tag||'?'),l:+p.l,w:p.round?+p.l:+p.w,qty:+p.qty,round:!!p.round,...(p.file?{file:true,name:p.name}:{})}));
   const shapes=src.map(p=>p.file?p.loops:null);
@@ -1587,7 +1591,10 @@ function sCalc(){
   $('#s-count-l').textContent='parts per sheet';$('#s-spare-l').textContent='spare parts';$('#s-pick').hidden=true;
   $('#s-legend').innerHTML='<span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span>';
   const over=document.body.classList.contains('simple')&&!canFull()&&+ss.qty>500;
-  const r=over?{count:0,parts:[],usagePerSheet:0}:sRound()?nestRound({...ss,dia:ss.partL}):nest({...ss});r.lastParts=r.sheets?sLastParts(r):null;sLast=r;
+  const key=JSON.stringify([ss.sheetL,ss.sheetW,ss.margin,ss.gap,ss.rotate,ss.partL,ss.partW,ss.qty,ss.shape||'rect',over]);let r;
+  if(sOne.key===key)r=sOne.r;
+  else{r=over?{count:0,parts:[],usagePerSheet:0}:sRound()?nestRound({...ss,dia:ss.partL}):nest({...ss});r.lastParts=r.sheets?sLastParts(r):null;sOne={key,r};sPick=null}
+  sLast=r;
   if(sRound())$('#s-legend').innerHTML='<span><i style="background:var(--part)"></i>Round part</span><span><i style="background:var(--sheet)"></i>Offcut</span>';
   const pct=v=>(v*100).toFixed(1)+'%';
   $('#s-count').textContent=r.count;$('#s-use').textContent=pct(r.usagePerSheet||0);
