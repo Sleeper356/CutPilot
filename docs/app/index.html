@@ -63,6 +63,16 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px)}
 details.tips{margin-top:8px}details.tips summary{cursor:pointer;color:var(--acc2);font-size:14px;font-weight:600;list-style:none}
 details.tips summary::-webkit-details-marker{display:none}details.tips summary::before{content:"ⓘ ";}
 details.tips[open] summary{margin-bottom:4px}
+/* 1.17.1 wide screens (Manuel: use the empty space on a full-screen monitor): from 1560px the inputs sit in two columns and the page uses the full width. Smaller windows are unchanged. */
+.icol+.icol{margin-top:14px}
+@media(min-width:1560px){
+  main{max-width:none;padding-left:32px;padding-right:32px}
+  .grid{grid-template-columns:minmax(0,780px) minmax(0,1fr);gap:28px}
+  .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  .icol+.icol{margin-top:0}
+  .setg{max-width:none}
+}
+@media(min-width:2200px){.grid{grid-template-columns:minmax(0,880px) minmax(0,1fr)}}
 /* settings page */
 .note a[href="#settings"]{color:var(--acc2);font-weight:600}
 .setg{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));align-items:start;max-width:1100px}
@@ -317,7 +327,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 <!-- ============ BARS ============ -->
 <section id="v-bars" class="view">
   <div class="grid">
-    <div class="inputs">
+    <div class="inputs"><div class="icol">
       <div class="card" id="mat-card">
         <h2>Material</h2>
         <label id="m-metal-l">Metal</label>
@@ -350,6 +360,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         </div>
         <details class="tips"><summary>What are start trim and end drop?</summary><p class="note">Start trim is cut off the start of every bar to square it. End drop is the piece left at the end that the saw can't cut, like what the vise has to hold. Use 0 if you don't have one.</p></details>
       </div>
+      </div><div class="icol">
       <div class="card" id="b-inv">
         <h2>Stock on hand</h2>
         <div id="b-inv-list"></div>
@@ -366,7 +377,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         </div>
         <p class="note" id="sample">Filled with a sample job. Replace it with yours.</p>
       </div>
-    </div>
+    </div></div>
     <div><div id="b-out" aria-live="polite"></div></div>
   </div>
 </section>
@@ -374,7 +385,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 <!-- ============ SHEETS ============ -->
 <section id="v-sheets" class="view" hidden>
   <div class="grid">
-    <div class="inputs">
+    <div class="inputs"><div class="icol">
       <div class="card" id="s-sheet">
         <h2>Your sheet</h2>
         <div class="chips" id="s-chips"></div>
@@ -400,6 +411,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="acts" style="margin-top:8px"><button class="btn sm" id="s-inv-add">Add to stock</button></div>
         <p class="note">Full sheets and leftover pieces of this material and thickness. Full sheets of the size you nest on are used first, so you only order the rest. Tap Use on a leftover piece to nest on it.</p>
       </div>
+      </div><div class="icol">
       <div class="card" id="s-parts">
         <h2>Parts</h2>
         <p class="note" id="s-a-note" hidden style="margin:-4px 0 8px">Part <b>A</b></p>
@@ -418,7 +430,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <label class="tog"><input type="checkbox" id="rotate" checked> Allow rotating parts 90°</label>
         <details class="tips"><summary>How the nesting works</summary><p class="note">Turn rotation off if grain or a brushed finish must run one way. Edge margin is kept clear on every side. One part size uses straight edge-to-edge cuts, mixing upright and rotated blocks to fill the corners. With several sizes, parts are packed tight together (for laser, plasma or router); Push to corner keeps the offcut in one clean piece. Round parts are set in staggered rows when that fits more; mixed with other parts, each takes a square. Dropped DXF parts are nested by their real shape: turned and flipped end for end so they fit together, paired up where two fit tighter than one (two triangles make a square), and small parts can sit inside big holes. With rotation off they only flip end for end, so the grain still runs one way. With several sizes or DXF parts you can fine-tune the nest by hand: drag a part to move it (it snaps tight to the parts or edge next to it, at your gap), tap it and Turn 90°, or Reset layout. Full screen shows the nest as big as your screen, with zoom.</p></details>
       </div>
-    </div>
+    </div></div>
     <div>
       <div class="stats">
         <div class="stat"><b id="s-count">0</b><span id="s-count-l">parts per sheet</span></div>
