@@ -1839,7 +1839,18 @@ addEventListener('focus',()=>{if(Date.now()-invLast>2e4)invSync()});
 setInterval(()=>{if(document.visibilityState==='visible')invSync()},3e4);
 setTimeout(invSync,1500);
 paintUnit();bFill();bChips();mDraw();bRender();sFill();sCalc();cRender();oBadge();route();invSyncTxt();
-try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+/* Browser/pinned app updates itself (Manuel 2026-12-15): look for a new version on open and whenever the app comes back to the screen.
+   When one is in, reload right away if the page was just opened or is out of sight; otherwise the next time it is put away. Inputs are saved, so nothing is lost. */
+try{if('serviceWorker'in navigator&&location.protocol==='https:'){
+  const t0=Date.now();let had=!!navigator.serviceWorker.controller,swReg=null,swAt=0,swDue=false;
+  const swNow=()=>{try{location.reload()}catch(e){}};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}
+    if(document.visibilityState==='hidden'||Date.now()-t0<15e3)swNow();else{swDue=true;toast('CutPilot was updated. The new version loads when you switch away and come back.')}});
+  const swCheck=()=>{if(swReg&&Date.now()-swAt>6e4){swAt=Date.now();swReg.update().catch(()=>{})}};
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r;swAt=Date.now()}).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(swDue)swNow()}else swCheck()});
+  addEventListener('focus',swCheck);setInterval(swCheck,36e5);
+}}catch(e){}
 }
 </script>
 </body>
