@@ -1802,6 +1802,10 @@ $('#lic-go').onclick=async()=>{const b=$('#lic-go');b.disabled=true;b.textConten
   $('#lic-box').hidden=true;$('#lic-key').value='';licPaint();lockCheck();setSimple(false);bRender();sCalc();route();toast('CutPilot Full unlocked')};
 // check a saved key again at start (a copied or edited key stops working)
 if(lic)licCheck(lic.key,true).then(r=>{if(!r.ok||(lic.exp&&lic.exp*1000<Date.now())){lic=null;store('cc.license',null);licPaint();lockCheck();bRender();sCalc()}}).catch(()=>{});
+// 1.16.0 (Manuel 2026-12-15): a key removed in the admin portal is turned off. Ask the server at start and every 6 hours; offline = keep working.
+async function keyRevoked(){if(!lic||!lic.key||lic.src==='ls')return;
+  try{const r=await authApi('keystatus',{key:lic.key});if(r&&r.revoked===true&&lic){lic=null;store('cc.license',null);licPaint();lockCheck();bRender();sCalc();toast('This license key was turned off. Contact CutPilot support if this is a mistake.')}}catch(e){}}
+setTimeout(keyRevoked,4000);setInterval(keyRevoked,6*36e5);
 function authErr(m){const e=$('#auth-err');e.textContent=m||'';e.hidden=!m}
 let authOpt=false;const AUTH_WHY=$('#auth-why').innerHTML;
 function authShow(on,opt){const B=$('#auth-box');authOpt=!!(on&&opt);$('#auth-cancel').hidden=!authOpt;$('#auth-why').innerHTML=authOpt?'Sign in so your license, jobs and saved settings go with you to any computer or phone.':AUTH_WHY;if(on===!B.hidden)return;B.hidden=!on;if(on){authErr('');authGoogle();setTimeout(()=>$('#auth-email').focus(),50)}}
