@@ -147,7 +147,12 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .ichip button{border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer;min-width:32px;min-height:32px}
 .irow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.irow:last-child{border-bottom:0}.irow>span:last-child{display:flex;gap:6px}
 .stockbox{border:1px solid var(--acc2);margin:0 0 14px}
-.igrp+.igrp{margin-top:18px}.igrp h3{margin:0 0 6px;font:600 17px Barlow,sans-serif}.igrp h3 small{color:var(--mute);font-weight:500}
+.igrp{border-bottom:1px solid var(--line)}.igrp:last-child{border-bottom:0}
+.igrp summary{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 4px;cursor:pointer;font:600 17px Barlow,sans-serif;list-style:none}
+.igrp summary::-webkit-details-marker{display:none}.igrp summary::before{content:'▸';color:var(--acc2);margin-right:-2px}.igrp[open] summary::before{content:'▾'}
+.igrp summary>span:first-of-type{flex:1}.igrp summary small{color:var(--mute);font-weight:500}.isum{color:var(--acc2);font-size:15px;white-space:nowrap}
+.igrp table{margin:0 0 12px}
+#i-tabs.itabs{display:flex;flex-wrap:wrap;gap:6px}#i-tabs:empty{display:none}#i-tabs small{opacity:.7;margin-left:2px}
 .itab{table-layout:fixed}.isz{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.isz input{width:96px;min-height:40px}
 tr.ifocus td{background:color-mix(in srgb,var(--acc2) 12%,transparent)}
 .ord td,.ord th{padding:10px 6px;vertical-align:middle}
@@ -412,7 +417,8 @@ nav a[aria-current=page]{color:var(--acc2)}
     <p class="note">Everything the shop has on hand. Add stock on the Bars and Sheets tabs (Stock on hand). When a job is cut, tap "Mark job as cut": the bars and sheets it used come off this list and leftovers at least this long go back on. Change any number here to match what is really on the rack.</p>
     <p class="note" id="i-sync" style="margin-bottom:0"></p>
   </div>
-  <div class="card"><div id="i-list"></div></div>
+  <div class="shapes itabs" id="i-tabs" role="group" aria-label="Material type" style="margin:14px 0 0"></div>
+  <div class="card" style="margin-top:10px"><div id="i-list"></div></div>
   <div class="acts" style="margin-top:14px">
     <button class="btn" id="i-undo" disabled>Undo last change</button>
     <button class="btn" id="i-copy">Copy list</button>
@@ -742,7 +748,7 @@ const BAR_MATS=()=>[...(WOOD?SPECIES:METALS),...myMats],SHEET_MATS=()=>[...(WOOD
 const metalOf=(id,L=BAR_MATS())=>L.find(m=>m[0]===id);
 const metalHTML=(cur,L=BAR_MATS())=>L.map(([id,n])=>id.startsWith('c:')?`<span style="display:inline-flex;gap:2px"><button data-metal="${esc(id)}" aria-pressed="${id===cur}">${esc(n)}</button><button data-cdel="${esc(id)}" aria-label="Remove ${esc(n)}" style="padding:0 10px">×</button></span>`:`<button data-metal="${id}" aria-pressed="${id===cur}">${n}</button>`).join('')+'<button data-cadd="1" style="border-style:dashed">+ Custom</button>';
 const dens=mt=>mt&&mt[2]>0?mt[2]:KG_MM3;
-const withMetal=(id,name,L=BAR_MATS())=>{const m=metalOf(id,L);return m?m[1]+' '+name.charAt(0).toLowerCase()+name.slice(1):name};
+const withMetal=(id,name,L=BAR_MATS())=>{const m=metalOf(id,L);return m?m[1]+' '+(/^[A-Z]{2}/.test(name)?name:name.charAt(0).toLowerCase()+name.slice(1)):name}; // keep DOM as DOM
 const SHAPES=[
  {id:'sqtube',name:'Square tube',dims:[['a','Size','sqtube'],['t','Wall','wall']],area:d=>d.a*d.a-Math.max(0,d.a-2*d.t)**2,desc:d=>`${f(d.a)} × ${f(d.a)} × ${fw(d.t)} wall`},
  {id:'rectube',name:'Rect tube',dims:[['a','Height','rect'],['b','Width','rect'],['t','Wall','wall']],area:d=>d.a*d.b-Math.max(0,d.a-2*d.t)*Math.max(0,d.b-2*d.t),desc:d=>`${f(d.a)} × ${f(d.b)} × ${fw(d.t)} wall`},
@@ -1001,6 +1007,9 @@ $('#s-cut').onclick=()=>{const r=sLast,n=r.sheets||0,b=$('#s-cut');if(!n){toast(
 
 /* ---- Stock tab ---- */
 let iFocus=null,iDelArm=null,iDelT=0;
+let iTab=load('cc.invTab','all'),iOpen=new Set(load('cc.invOpen',[]));
+// material type of a stock line, used for the tabs on the Stock page
+function iCat(i){if(i.kind==='sheet')return'Sheet';const sh=i.m&&allShapes().find(x=>x.id===i.m.shape);return sh?sh.name:'Other'}
 // undo: put the old list back, stamped now so it also wins on the other PCs
 function invDoUndo(){if(!invUndo)return;const old=JSON.parse(invUndo),now=Date.now(),ids=new Set(old.map(i=>i.id));
   old.forEach(i=>i.at=now);inv.items.forEach(i=>{if(!ids.has(i.id))old.push({...i,qty:0,del:true,at:now})});inv.items=old;invUndo=null;invSave();bRender();sCalc();iRender();toast('Undone')}
@@ -1009,17 +1018,30 @@ function iRender(){const el=$('#i-list');if(!el)return;
   $('#i-undo').disabled=!invUndo;
   const q=$('#i-find').value.trim().toLowerCase();
   const items=inv.items.filter(i=>(i.trade||'metal')===TRADE&&!i.del);
+  // 1.14.1 (Manuel: "a tab for each tube size or gauge and a drop down, so it won't get too messy"):
+  // tabs by material type at the top, each size/gauge folds open to show its pieces
   const groups=new Map();items.forEach(i=>{const d=invDesc(i);if(q&&!(d+' '+(i.note||'')+' '+invSize(i)+(i.rem?' drop leftover':'')).toLowerCase().includes(q))return;
-    const g=groups.get(i.key)||{d,note:i.note,kind:i.kind,list:[]};g.list.push(i);groups.set(i.key,g)});
-  if(!items.length){el.innerHTML='<p class="empty">Nothing in stock yet. On the Bars tab pick a material and use "Add to stock". On the Sheets tab use "Sheets on hand".</p>';return}
-  if(!groups.size){el.innerHTML='<p class="empty">Nothing matches.</p>';return}
-  el.innerHTML=[...groups.values()].sort((a,b)=>a.kind.localeCompare(b.kind)||a.d.localeCompare(b.d)).map(g=>`<div class="igrp"><h3>${esc(g.d)}${g.note?` <small>${esc(g.note)}</small>`:''}</h3>
+    const g=groups.get(i.key)||{key:i.key,d,note:i.note,kind:i.kind,cat:iCat(i),list:[]};g.list.push(i);groups.set(i.key,g)});
+  if(!items.length){$('#i-tabs').innerHTML='';el.innerHTML='<p class="empty">Nothing in stock yet. On the Bars tab pick a material and use "Add to stock". On the Sheets tab use "Sheets on hand".</p>';return}
+  const cats=new Map();[...groups.values()].forEach(g=>cats.set(g.cat,(cats.get(g.cat)||0)+1));
+  const catList=[...cats.keys()].sort((x,y)=>(x==='Sheet')-(y==='Sheet')||x.localeCompare(y));
+  if(iFocus){const it=inv.items.find(i=>i.id===iFocus);if(it){iTab=iCat(it);iOpen.add(it.key)}}
+  if(iTab!=='all'&&!cats.has(iTab))iTab='all';
+  $('#i-tabs').innerHTML=catList.length>1?`<button data-itab="all" aria-pressed="${iTab==='all'}">All</button>`+catList.map(c=>`<button data-itab="${esc(c)}" aria-pressed="${iTab===c}">${esc(c)} <small>${cats.get(c)}</small></button>`).join(''):'';
+  const show=[...groups.values()].filter(g=>catList.length<2||iTab==='all'||g.cat===iTab);
+  if(!show.length){el.innerHTML='<p class="empty">Nothing matches.</p>';return}
+  const sum=g=>{const n=g.list.reduce((t,i)=>t+i.qty,0);if(g.kind==='sheet')return`${n} sheet${n===1?'':'s'}`;
+    const tot=g.list.reduce((t,i)=>t+i.qty*i.len,0);return`${n} piece${n===1?'':'s'} · ${lenTxt(tot)} total`};
+  el.innerHTML=show.sort((a,b)=>a.kind.localeCompare(b.kind)||a.cat.localeCompare(b.cat)||a.d.localeCompare(b.d)).map(g=>`<details class="igrp" data-ikey="${esc(g.key)}"${q||iOpen.has(g.key)?' open':''}><summary><span>${esc(g.d)}${g.note?` <small>${esc(g.note)}</small>`:''}</span><span class="isum">${esc(sum(g))}</span></summary>
     <table class="ord itab"><thead><tr><th style="width:84px">QTY</th><th>${g.kind==='sheet'?'Size':'Length'}</th><th style="width:48px"></th></tr></thead><tbody>${g.list.sort((a,b)=>b.len*(b.wid||1)-a.len*(a.wid||1)).map(i=>`<tr${iFocus===i.id?' class="ifocus"':''}>
       <td><input type="text" class="q" data-iq="${i.id}" inputmode="numeric" value="${i.qty}" aria-label="Quantity"></td>
       <td><span class="isz">${i.kind==='sheet'?`<input type="text" data-il="${i.id}" value="${esc(showMM(i.len))}" aria-label="Length" inputmode="decimal"> × <input type="text" data-iw="${i.id}" value="${esc(showMM(i.wid))}" aria-label="Width" inputmode="decimal">`:`<input type="text" data-il="${i.id}" value="${esc(showMM(i.len))}" aria-label="Length" inputmode="decimal">`} <span>${u()}</span>${i.kind==='bar'&&unit==='in'&&i.len>=24*IN?` <small class="note" style="margin:0">(${esc(lenTxt(i.len))})</small>`:''}</span>${i.rem?` <small class="itag">${i.kind==='sheet'?'leftover':'drop'}</small>`:''}</td>
-      <td><button class="x" data-idel="${i.id}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div>`).join('');
+      <td><button class="x" data-idel="${i.id}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></details>`).join('');
   if(iFocus){const f=el.querySelector('.ifocus input');if(f){f.scrollIntoView({block:'center'});f.focus();f.select()}iFocus=null}}
 $('#i-find').addEventListener('input',iRender);
+$('#i-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-itab]');if(!b)return;iTab=b.dataset.itab;store('cc.invTab',iTab);iRender()});
+$('#i-list').addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('details[data-ikey]');if(!d||$('#i-find').value.trim())return;
+  d.open?iOpen.add(d.dataset.ikey):iOpen.delete(d.dataset.ikey);store('cc.invOpen',[...iOpen])},true);
 $('#i-min').addEventListener('change',e=>{const v=readLen(e.target.value);store('cc.invMin',v>0?v:0);iRender();bRender()});
 $('#i-list').addEventListener('change',e=>{const d=e.target.dataset,id=d.iq||d.il||d.iw;if(!id)return;const it=inv.items.find(i=>i.id===id);if(!it)return;
   invSnap();
