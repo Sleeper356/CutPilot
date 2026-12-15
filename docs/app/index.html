@@ -249,6 +249,11 @@ nav a[aria-current=page]{color:var(--acc2)}
 /* shape picture tiles (1.9.8) */
 .shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
 #b-pmode{display:flex;flex-wrap:wrap}
+/* 1.14.2 (Manuel: saved saw not highlighted all the way around): saws are full-width buttons that wrap their text */
+#saws{display:flex;flex-direction:column;gap:6px}#saws>span{display:flex!important;gap:6px;width:100%}
+#saws button[data-saw]{flex:1;white-space:normal;text-align:left;min-height:44px;height:auto;padding:6px 14px;line-height:1.25;border-radius:14px}
+#saws button[data-saw] small{display:block;margin-top:2px}#saws button[data-sawdel]{flex:none;min-width:44px;border-radius:14px}
+.shapes>span:has(>[data-cdel]){grid-column:span 2;display:flex!important}.shapes>span>[data-metal]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .shapes .shp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:auto;min-height:78px;padding:10px 4px 8px;border-radius:12px;white-space:normal;text-align:center;line-height:1.1;font:600 13px Barlow,sans-serif;width:100%}
 .shapes .shp svg{fill:var(--steel1);color:var(--mute)}
 .shapes .shp:hover{border-color:var(--acc2)}
@@ -906,7 +911,7 @@ function sheetDesc(){const t=ss.thick>0?ss.thick:0;return withMetal(ss.metal,'Sh
 function invDesc(it){try{
   if(it.kind==='bar'&&it.m&&allShapes().some(x=>x.id===it.m.shape)){const keep=bs.mat;bs.mat=it.m;const d=matInfo().desc;bs.mat=keep;return d}
   if(it.kind==='sheet'&&it.m){const t=+it.m.thick||0;return withMetal(it.m.metal,'Sheet',SHEET_MATS())+(t?' '+fmtMM(t)+' thick':'')}}catch(e){}
-  return it.desc}
+  return String(it.desc||'').replace(/\bdOM\b/g,'DOM')}
 const invOf=(kind,key)=>key?inv.items.filter(i=>!i.del&&i.kind===kind&&i.key===key&&i.qty>0):[];
 function invAddPiece(o){// o: {kind,key,desc,note,len,wid,qty,rem,m}; adds to a line with the same size if there is one
   const same=inv.items.find(i=>!i.del&&i.kind===o.kind&&i.key===o.key&&Math.abs(i.len-o.len)<.05&&Math.abs((i.wid||0)-(o.wid||0))<.05&&!!i.rem===!!o.rem);
@@ -1060,7 +1065,7 @@ $('#i-print').onclick=()=>{const w=window.open('','_blank');if(!w){toast('Pop-up
   w.document.write(`<pre style="font:14px/1.5 Arial,sans-serif">${esc(iText())}</pre>`);w.document.close();w.print()};
 
 /* ================= ORDER LIST ================= */
-let order=load('cc.order',[]);
+let order=load('cc.order',[]);order.forEach(o=>{if(o.desc)o.desc=o.desc.replace(/\bdOM\b/g,'DOM')}); // 1.14.2: old lines said dOM
 let oMeta=load('cc.orderMeta',{from:'',reply:false}); // from: who sent the order; reply: this list came in from someone else
 const oMetaSave=()=>store('cc.orderMeta',oMeta);
 const sameLen=(a,b)=>Math.abs(a-b)<.01;
