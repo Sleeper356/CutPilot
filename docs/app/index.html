@@ -1280,12 +1280,17 @@ $('#o-email').onclick=async()=>{if(!order.length){toast('The list is empty');ret
   // computer's default mail app, and Windows/Outlook drop mailto links longer than about 2000 characters, so long lists are copied instead.
   const link=await oLink(),lk=link?`Open this order in CutPilot (PC program or browser) to see the cut plans and make changes:\n${link}\n\n`:'';
   const T=oText(),M=b=>`mailto:${encodeURIComponent(to).replace(/%40/g,'@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(b)}`;
-  let body=lk+T,cut=false;if(M(body).length>1900){cut=true;body=`${lk}${T.split('\n')[0]}\n\n(The list is pasted below.)\n\n`;if(M(body).length>1900)body=`${T.split('\n')[0]}\n\n(The list is pasted below.)\n\n`;copy(lk+T,'The list is long, so it was copied. Click in the email and press Ctrl+V.')}
+  // 1.18.4 (Manuel: web email still showed the long link): a mailto email can only be plain text, so the logo + Open order button
+  // email is put on the clipboard as HTML and the email opens empty: click in it and press Ctrl+V. Plain text stays the fallback.
+  let html=false;if(link&&navigator.clipboard&&window.ClipboardItem){try{const h=oHtml(link).replace('cid:cplogo','https://cutpilotpro.com/app/icon-192.png');
+    await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([lk+T],{type:'text/plain'})})]);html=true}catch(e){}}
+  if(html){const n=$('#o-attnote');n.hidden=false;n.innerHTML='<b>The order is copied.</b> Click in the email and press <b>Ctrl+V</b> to paste it with the CutPilot logo and Open order button.';toast('Order copied. Click in the email and press Ctrl+V.')}
+  let body=html?'':lk+T,cut=false;if(!html&&M(body).length>1900){cut=true;body=`${lk}${T.split('\n')[0]}\n\n(The list is pasted below.)\n\n`;if(M(body).length>1900)body=`${T.split('\n')[0]}\n\n(The list is pasted below.)\n\n`;copy(lk+T,'The list is long, so it was copied. Click in the email and press Ctrl+V.')}
   const web=`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lk+T)}`;
   let left=false;const gone=()=>{left=true};addEventListener('blur',gone,{once:true});document.addEventListener('visibilitychange',gone,{once:true});
   location.href=M(body);
   setTimeout(()=>{removeEventListener('blur',gone);if(left)return;const n=$('#o-attnote');n.hidden=false;
-    n.innerHTML=`Didn't Outlook open? The browser sends email to your computer's default mail app. To make that Outlook on Windows: Settings › Apps › Default apps, search <b>mailto</b>, pick Outlook. Or <a href="${esc(web)}" target="_blank" rel="noopener">write it in Outlook on the web</a>, or use Copy list / Copy order link and paste it in any email.`},2500)};
+    n.innerHTML=(html?'<b>The order is copied</b> (paste it with Ctrl+V). ':'')+`Didn't Outlook open? The browser sends email to your computer's default mail app. To make that Outlook on Windows: Settings › Apps › Default apps, search <b>mailto</b>, pick Outlook. Or <a href="${esc(web)}" target="_blank" rel="noopener">write it in Outlook on the web</a>, or use Copy list / Copy order link and paste it in any email.`},2500)};
 let oClearArm=0;$('#o-clear').onclick=e=>{if(!order.length)return;if(Date.now()-oClearArm>3000){oClearArm=Date.now();e.target.textContent='Tap again to clear';setTimeout(()=>e.target.textContent='Clear list',3000);return}
   order=[];store('cc.order',order);oMeta={from:'',reply:false};oMetaSave();oRender();e.target.textContent='Clear list'};
 
