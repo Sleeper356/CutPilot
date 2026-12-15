@@ -200,7 +200,7 @@ footer a{color:#cfd5da}
 <section class="band shots" id="pricing">
   <div class="wrap">
     <h2>Pricing</h2>
-    <p class="draft">Every download starts with a 14-day free trial of everything, one trial per computer. Sign in with Google or your email to start it, no card needed. After that, CutPilot needs a plan or a license key. Buying online is coming soon: once it opens, pay with the email you sign in with and the app unlocks by itself.</p><br>
+    <p class="draft">Every download starts with a 14-day free trial of everything, one trial per computer. Sign in with Google or your email to start it, no card needed. After that, CutPilot needs a plan or a license key. Buy online below: pay with the email you sign in with and the app unlocks by itself.</p><br>
     <div class="bill" role="group" aria-label="Billing">
       <button id="bm" aria-pressed="false">Monthly</button><button id="by" aria-pressed="true">Yearly, save 33%</button>
     </div>
@@ -286,9 +286,9 @@ footer a{color:#cfd5da}
     document.querySelectorAll('.price[data-m]').forEach(p=>{p.querySelector('.pv').textContent='$'+(y?p.dataset.y:p.dataset.m);p.querySelector('.pu').textContent=y?'/ year':'/ month'});
     document.querySelectorAll('.per[data-m]').forEach(p=>p.textContent=y?p.dataset.y:p.dataset.m)};
   bm.onclick=()=>setBill(false);by.onclick=()=>setBill(true);
-  // Stripe payment links (fill in when the Stripe plans exist). The app's Buy link passes #a=<account id>, kept for this visit.
-  // Live links stay empty until Stripe live mode is on. Stripe TEST links are used only after visiting with #test (e.g. /buy/#a=...&test), for checking the flow.
-  const PAY_LIVE={full_m:'',full_y:'',shop_m:'',shop_y:''},PORTAL_LIVE='';
+  // Stripe payment links (live since 2026-12-15). The app's Buy link passes #a=<account id>, kept for this visit.
+  // Stripe TEST links are used only after visiting with #test (e.g. /buy/#a=...&test), for checking the flow.
+  const PAY_LIVE={full_m:'https://buy.stripe.com/28E6oA8WUdgKarifVt97G00',full_y:'https://buy.stripe.com/6oUcMYgpmb8C0QI24D97G01',shop_m:'https://buy.stripe.com/7sY00cddafoSdDuaB997G02',shop_y:'https://buy.stripe.com/eVq3cogpmccG1UM24D97G03'},PORTAL_LIVE='https://billing.stripe.com/p/login/28E6oA8WUdgKarifVt97G00';
   const PAY_TEST={full_m:'https://buy.stripe.com/test_8x26oA2GHgieg5w8rb4Vy04',full_y:'https://buy.stripe.com/test_dRm4gs8118PM6uW9vf4Vy05',shop_m:'https://buy.stripe.com/test_8x23co1CD4zw1aC4aV4Vy02',shop_y:'https://buy.stripe.com/test_dRmaEQ6WXaXU5qS5eZ4Vy03'},PORTAL_TEST='https://billing.stripe.com/p/login/test_7sY4gs9552ro9H822N4Vy00';
   if(/[#&]test\b/.test(location.hash)){try{sessionStorage.setItem('cpT','1')}catch(e){}}
   const TEST=(()=>{try{return sessionStorage.getItem('cpT')==='1'}catch(e){return false}})(),PAY=TEST?PAY_TEST:PAY_LIVE,PORTAL=TEST?PORTAL_TEST:PORTAL_LIVE;
