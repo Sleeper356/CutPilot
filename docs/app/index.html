@@ -483,6 +483,7 @@ nav a[aria-current=page]{color:var(--acc2)}
   <div class="acts" style="margin-top:14px">
     <button class="btn pri" id="o-email">Email list</button>
     <button class="btn" id="o-copy">Copy list</button>
+    <button class="btn" id="o-link">Copy order link</button>
     <button class="btn" id="o-print">Print</button>
     <button class="btn" id="o-save">Save order file</button>
     <button class="btn" id="o-open">Open order file</button><input type="file" id="o-file" accept=".cutcalc,.json" hidden>
@@ -1215,8 +1216,19 @@ function oLoadJob(o,quiet){const J=o.job||o.sjob;if(!J)return false;const isBar=
     location.hash=isBar?'bars':'sheets';location.reload();return true}
   if(isBar){bs=JSON.parse(JSON.stringify(J.bs));if(!bs.mat)bs.mat=B_EMPTY().mat;bSave();bFill();mDraw();bRender()}else{ss={...S_DEF,...J.ss};store('cc.sheet3',ss);sFill();sCalc()}
   if(!quiet)location.hash=isBar?'bars':'sheets';return true}
+// 1.18.0 order links (Manuel): one link in the email opens the order in the PC program or in the browser.
+// The order file is packed into the link (deflate-raw + base64url), after the # so it never goes to a server.
+const b64u=u8=>{let b='';for(let i=0;i<u8.length;i+=8192)b+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+async function packOrder(txt){const s=new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw'));return b64u(new Uint8Array(await new Response(s).arrayBuffer()))}
+async function unpackOrder(d){d=decodeURIComponent(d).replace(/-/g,'+').replace(/_/g,'/');const bin=atob(d+'==='.slice((d.length+3)%4));const u8=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+const ORDER_PAGE='https://cutpilotpro.com/o/#';
+async function oLink(){try{return ORDER_PAGE+await packOrder(JSON.stringify(JSON.parse(oFile())))}catch(e){return''}}
+let oPending=null; // a linked order waits here until the person is signed in and has a trial, key or plan
+function oOpenPending(){if(oPending&&canFull()&&!needSignIn()){const t=oPending;oPending=null;oOpen(t)}}
 function oOpen(text){let j;try{j=JSON.parse(text)}catch(e){toast('That is not a CutPilot order file');return}
   if(!j||j.app!=='CutCalc'||!Array.isArray(j.items)){toast('That is not a CutPilot order file');return}
+  if(j._via==='link'&&!(canFull()&&!needSignIn())){oPending=text;toast('Sign in or enter your license key, then the order opens');return}
   order=j.items;oMeta={from:j.from||'',reply:true};oMetaSave();if(j.from){$('#o-to').value=j.from;store('cc.orderTo',j.from)}
   if(j.job!=null){$('#o-job').value=j.job;store('cc.orderJob',j.job)}store('cc.order',order);
   if(canFull())setSimple(false);const first=order.find(o=>o.job&&o.job.trade===(WOOD?'wood':'metal'))||order.find(o=>o.sjob&&o.sjob.trade===(WOOD?'wood':'metal'));if(first)oLoadJob(first,true);
@@ -1241,16 +1253,22 @@ $('#o-job').value=load('cc.orderJob','');$('#o-to').value=load('cc.orderTo','');
 $('#o-job').addEventListener('input',e=>store('cc.orderJob',e.target.value));
 $('#o-to').addEventListener('input',e=>store('cc.orderTo',e.target.value));
 const oBad=()=>{if(order.some(o=>o.err)){toast('A line has a stock length that is too short. Fix the red line first.');return true}return false};
+$('#o-link').onclick=async()=>{if(!order.length){toast('The list is empty');return}if(oBad())return;if(!oMeta.reply){order.forEach(o=>{o.orig={len:o.len,qty:o.qty}});store('cc.order',order)}
+  if(!oMeta.reply&&!oMeta.from&&auth&&auth.account&&auth.account.email){oMeta.from=auth.account.email;oMetaSave()}
+  const l=await oLink();if(l)copy(l,'Order link copied. Paste it in any email or text.');else toast('Could not make the link')};
 $('#o-copy').onclick=()=>{if(!order.length){toast('The list is empty');return}if(oBad())return;copy(oText(),'Order list copied')};
 $('#o-print').onclick=()=>{try{print()}catch(e){}};
-$('#o-email').onclick=()=>{if(!order.length){toast('The list is empty');return}if(oBad())return;
+$('#o-email').onclick=async()=>{if(!order.length){toast('The list is empty');return}if(oBad())return;
+  if(!oMeta.reply&&!oMeta.from&&auth&&auth.account&&auth.account.email){oMeta.from=auth.account.email;oMetaSave()}
   const job=$('#o-job').value.trim(),to=$('#o-to').value.trim(),subject=(oMeta.reply?'RE: ':'')+'Material order'+(job?' – '+job:'');
   // the sender's own copy: remember lengths and QTYs as sent, so the buyer's changes can be marked
   if(!oMeta.reply){order.forEach(o=>{o.orig={len:o.len,qty:o.qty}});store('cc.order',order)}
   if(window.cutcalc&&cutcalc.email){toast('Opening Outlook…');(async()=>{if(!oMeta.reply&&cutcalc.me){try{const me=await cutcalc.me();if(me){oMeta.from=me;oMetaSave()}}catch(e){}}
-    const r=await cutcalc.email({to,subject,body:oText(),attach:{name:oFileName(),content:oFile()}});const n=$('#o-attnote');n.hidden=!r.saved;if(r.saved)n.innerHTML=`Your mail app can't attach files by itself. The order file <b>${esc(r.saved)}</b> is saved on your Desktop and shown in a folder window: drag it into the email so the buyer can open and change the list.`;
+    const link=await oLink(),body=oText()+(link?`\n\nOpen this order in CutPilot (PC program or browser) to see the cut plans and make changes:\n${link}`:'');
+    const r=await cutcalc.email({to,subject,body,attach:{name:oFileName(),content:oFile()}});const n=$('#o-attnote');n.hidden=!r.saved;if(r.saved)n.innerHTML=`Your mail app can't attach files by itself. The order file <b>${esc(r.saved)}</b> is saved on your Desktop and shown in a folder window: drag it into the email so the buyer can open and change the list.`;
     if(!r.ok&&!r.saved)toast('Could not open Outlook. Use Copy list instead.');else if(r.via==='mailto'&&!r.saved)toast('Opened your default mail app')})();return}
-  location.href=`mailto:${encodeURIComponent(to).replace(/%40/g,'@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(oText())}`};
+  const link=await oLink(),body=oText()+(link?`\n\nOpen this order in CutPilot (PC program or browser) to see the cut plans and make changes:\n${link}`:'');
+  location.href=`mailto:${encodeURIComponent(to).replace(/%40/g,'@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`};
 let oClearArm=0;$('#o-clear').onclick=e=>{if(!order.length)return;if(Date.now()-oClearArm>3000){oClearArm=Date.now();e.target.textContent='Tap again to clear';setTimeout(()=>e.target.textContent='Clear list',3000);return}
   order=[];store('cc.order',order);oMeta={from:'',reply:false};oMetaSave();oRender();e.target.textContent='Clear list'};
 
@@ -1871,7 +1889,7 @@ async function licCheck(key,recheck){key=String(key||'').trim();if(!key)return{o
     if(!await crypto.subtle.verify({name:'Ed25519'},pk,b64(m[2]),new TextEncoder().encode(m[1])))return{ok:false,msg:'That key is not valid.'};
     const p=JSON.parse(new TextDecoder().decode(b64(m[1])));if(p.x&&p.x*1000<Date.now())return{ok:false,msg:'That key has expired.'};
     return{ok:true,name:p.n||'',kind:p.k||'full',exp:p.x||0,src:'cp'}}catch(e){return{ok:false,msg:'This browser cannot check keys. Use the PC program.'}}}
-function licPaint(){const el=$('#lic-status');if(!el)return;
+function licPaint(){setTimeout(oOpenPending,0);const el=$('#lic-status');if(!el)return;
   el.innerHTML=(lic?`Unlocked${lic.name?' · '+esc(lic.name):''}`:accLic()&&accLic().src==='key'?`Unlocked${accLic().name?' · '+esc(accLic().name):''}`:accLic()?`${accLic().plan==='shop'?'Shop':'Full'} plan${accLic().ending&&accLic().until?' until '+new Date(accLic().until).toLocaleDateString():''}`:needSignIn()?`Not signed in`:trialLeft()>0?`Trial: ${trialLeft()} day${trialLeft()>1?'s':''} left · <a href="#" id="lic-open">Buy or enter key</a>`:`Locked · <a href="#" id="lic-open">Buy or enter key</a>`)
     +(auth?`<br>${esc(auth.account.email)} · <a href="#" id="auth-out">Sign out</a>`:lic&&authOn()?` · <a href="#" id="auth-in">Sign in</a>`:'');
   const si=$('#auth-in');if(si)si.onclick=e=>{e.preventDefault();authShow(true,true)}
@@ -2011,6 +2029,10 @@ setInterval(()=>{if(document.visibilityState==='visible')dataSync()},3e4);
 setTimeout(dataSync,800);
 try{if(sessionStorage.getItem('cc.synced')){sessionStorage.removeItem('cc.synced');setTimeout(()=>toast('Updated with changes from your other device'),400)}}catch(e){}
 paintUnit();bFill();bChips();mDraw();bRender();sFill();sCalc();cRender();oBadge();route();invSyncTxt();
+// 1.18.0: an order link (cutpilotpro.com/o/ -> app/#order=<data>) opens the emailed order
+function oHash(){const m=location.hash.match(/^#order=(.+)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search+'#order');route();
+  unpackOrder(m[1]).then(t=>{const j=JSON.parse(t);j._via='link';oOpen(JSON.stringify(j))}).catch(()=>toast('This order link is damaged. Ask for the order file instead.'))}
+oHash();addEventListener('hashchange',oHash);
 /* Browser/pinned app updates itself (Manuel 2026-12-15): look for a new version on open and whenever the app comes back to the screen.
    When one is in, reload right away if the page was just opened or is out of sight; otherwise the next time it is put away. Inputs are saved, so nothing is lost. */
 try{if('serviceWorker'in navigator&&location.protocol==='https:'){
