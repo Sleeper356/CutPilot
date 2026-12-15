@@ -25,7 +25,7 @@
    PICTURE: a big drawn bar with parts, kerf and offcut hatching, plus real app screenshots.
    COLOUR and TYPE: the app's own: near-black, steel greys, safety orange #f25c05; Barlow Condensed + Barlow.
    LAYOUT: dark hero band with the bar across full width, then features grid, screenshots, install steps, footer. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--card:light-dark(#f3f4f5,#1c1f23);--ink:light-dark(#15181c,#eceef0);--mute:light-dark(#5b636b,#9aa3ab);--line:light-dark(#d9dde1,#2e3338);--acc:#f25c05;--acc2:light-dark(#c24600,#ff8a47);--dark:#15181c;--s1:#aeb6bd;--s2:#dde1e4}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1823);--card:light-dark(#e8eef4,#182434);--ink:light-dark(#14263d,#e9eef4);--mute:light-dark(#4f6276,#9db0c4);--line:light-dark(#c9d4df,#2a3a4e);--acc:#f25c05;--acc2:light-dark(#c24600,#ff8a47);--dark:#14263d;--s1:#8fa3b8;--s2:#d3dde8}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -77,7 +77,7 @@ ol.steps b{display:block;font-size:18px}
 .note p{margin:0 0 8px}.note p:last-child{margin:0}
 .cta{background:var(--acc);color:#fff;text-align:center}
 .cta h2{font-size:clamp(34px,5vw,54px)}.cta p{margin:12px auto 26px;max-width:52ch;font-size:19px}
-.cta .btn.main{background:#15181c}.cta .btn.main:hover{background:#000}
+.cta .btn.main{background:#14263d}.cta .btn.main:hover{background:#000}
 footer{background:var(--dark);color:#9aa3ab;font-size:15px;padding:28px max(5vw,16px)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
 footer a{color:#cfd5da}
@@ -156,7 +156,7 @@ footer a{color:#cfd5da}
     <h2>Everything for the cut, nothing extra.</h2>
     <div class="feat">
       <div class="f"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="14" width="34" height="12" rx="2"/><path d="M14 14v12M25 14v12"/></svg>
-        <h3>Bar cutting</h3><p>Cutting lists for tube, bar, angle and lumber. Pick <b>cut in order</b> or <b>best fit</b> for the least waste. Blade thickness and end trim included. Save the cut list as a PDF for the saw.</p></div>
+        <h3>Bar cutting</h3><p>Cutting lists for tube, bar, angle and lumber. Pick <b>cut in order</b> or <b>best fit</b> for the least waste. Blade thickness and end trim included. Finished settings fold up and the plan stays next to your parts, so there is no scrolling back and forth. Save the cut list as a PDF for the saw.</p></div>
       <div class="f"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="7" width="34" height="26" rx="2"/><path d="M15 7v26M26 7v26M3 20h34"/></svg>
         <h3>Parts per sheet</h3><p>See how many parts fit on a sheet of steel or plywood, with the layout drawn to scale. Pick a standard size or add your own custom sheet sizes. Mix several part sizes on one job, and round parts too. Parts are packed tight together, round parts nested as real circles, centered on the sheet or pushed to a corner, shown sheet by sheet. The last sheet is packed to one end, so a single end cut leaves one usable leftover piece. Drag and drop your DXF part files onto the page and CutPilot nests them by their real shape: parts are turned and flipped to fit together, paired up (two triangles make a square) and small parts can sit inside big holes. Want it your way? Drag any part to move it and it snaps tight to its neighbours at your gap, or tap Turn 90°. Full screen shows the nest as big as your screen, with zoom. Save the nest as a PDF to print or send to the shop floor.</p></div>
       <div class="f"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="8" y="5" width="24" height="31" rx="2"/><path d="M14 14h12M14 21h12M14 28h7"/></svg>
@@ -166,7 +166,7 @@ footer a{color:#cfd5da}
       <div class="f"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="4" width="22" height="32" rx="3"/><path d="M14 10h12v6H14zM15 23h1M20 23h1M25 23h1M15 29h1M20 29h1M25 29h1"/></svg>
         <h3>Shop calculator</h3><p>A calculator that works in feet, inches and fractions, plus an inch to mm converter. Round to 1/16″, 1/32″ or 1/64″.</p></div>
       <div class="f"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="20" cy="20" r="14"/><path d="M20 6v28M8 13l24 14"/></svg>
-        <h3>Saw templates</h3><p>Save each saw with its blade thickness and trim, then pick it with one click. Standard sizes and weight per foot are built in.</p></div>
+        <h3>Saw templates and Settings</h3><p>Save each saw with its blade thickness and trim in Settings, then pick it with one click. Settings also has light or dark mode, units and your saved sizes. Standard sizes and weight per foot are built in.</p></div>
       <div class="f"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 12h28M6 20h18M6 28h10"/><path d="M30 24v10m-5-5 5 5 5-5"/></svg>
         <h3>Simple or Full</h3><p>Simple shows only what the saw needs. Full adds materials, sizes, weights, saw templates and wood. <a href="#compare">Compare</a></p></div>
     </div>
@@ -177,11 +177,11 @@ footer a{color:#cfd5da}
   <div class="wrap">
     <h2>See the plan before you cut.</h2>
     <div class="sg">
-      <figure><img src="shot-app.jpg?v=1131" width="1536" height="1308" alt="CutPilot true-shape nesting: 54 L-brackets interlocked and 56 triangle gussets paired into squares on one 96 by 48 inch sheet" loading="lazy"><figcaption>Parts per sheet: 54 brackets and 56 gussets from DXF files on one 96″ × 48″ sheet. Brackets hook into each other and gussets flip into pairs, leaving one clean 27″ × 48″ leftover.</figcaption></figure>
-      <figure><img src="shot-bars.jpg" width="1180" height="1582" alt="CutPilot best-fit cutting plan for 2 inch square tube: 18 parts on 3 bars of 240 inches" loading="lazy"><figcaption>Bar cutting: 18 parts of 2″ square tube on 3 bars, with weight and offcuts.</figcaption></figure>
+      <figure><img src="shot-app.jpg?v=1170" width="2732" height="1720" alt="CutPilot true-shape nesting: 54 L-brackets interlocked and 56 triangle gussets paired into squares on one 96 by 48 inch sheet" loading="lazy"><figcaption>Parts per sheet: 54 brackets and 56 gussets from DXF files on one 96″ × 48″ sheet. Brackets hook into each other and gussets flip into pairs, leaving one clean 27″ × 48″ leftover.</figcaption></figure>
+      <figure><img src="shot-bars.jpg?v=1170" width="1180" height="1582" alt="CutPilot best-fit cutting plan for 2 inch square tube: 18 parts on 3 bars of 240 inches" loading="lazy"><figcaption>Bar cutting: 18 parts of 2″ square tube on 3 bars, with weight and offcuts.</figcaption></figure>
       <figure style="max-width:460px"><img src="shot-stock.jpg?v=1150" width="1060" height="2408" alt="CutPilot cutting plan that uses stock first: a 50 inch drop, an 8 foot piece and a 20 foot bar from stock, then only 1 new bar to order" loading="lazy"><figcaption>Shop stock: the plan uses the drops and bars already on the rack first, so only 1 new bar goes on the order list.</figcaption></figure>
       <figure style="max-width:460px"><img src="shot-inv.jpg" width="1060" height="2230" alt="CutPilot Stock page: material sorted into tabs by type, each tube size or gauge folds open to show its bars and drops with piece count and total length" loading="lazy"><figcaption>The Stock page: every bar and drop on the rack, sorted in tabs by material type. Each size or gauge folds open with its piece count and total length, and you can change any number by hand.</figcaption></figure>
-      <figure style="max-width:420px"><img src="shot-drop.jpg" width="760" height="551" alt="CutPilot drop box on the Parts per sheet page: drag DXF part files in, each becomes a part with its outline" loading="lazy"><figcaption>Drag and drop: drop your DXF flat patterns on the Parts per sheet page. Each file becomes a part with its real outline, ready to nest.</figcaption></figure>
+      <figure style="max-width:420px"><img src="shot-drop.jpg?v=1170" width="744" height="546" alt="CutPilot drop box on the Parts per sheet page: drag DXF part files in, each becomes a part with its outline" loading="lazy"><figcaption>Drag and drop: drop your DXF flat patterns on the Parts per sheet page. Each file becomes a part with its real outline, ready to nest.</figcaption></figure>
     </div>
   </div>
 </section>
