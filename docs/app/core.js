@@ -1,5 +1,6 @@
 // Cut Calc core: number parsing, bar cutting optimizer, sheet nesting. No DOM. All lengths in mm.
-(function(root){
+// named so the page can also start it inside a background worker (1.22.3)
+function cutCoreLib(root){
 const MM_PER_IN=25.4;
 // "1200", "12,5", "12 3/4", "3/8" -> number, or NaN
 function parse(t){
@@ -404,4 +405,5 @@ function nestRound(o){
 }
 const api={MM_PER_IN,parse,toFraction,parseInches,parseMm,optimizeBars,nest,nestMulti,nestRound,maxRectsPack,blPack};
 if(typeof module!=='undefined')module.exports=api;else root.CutCore=api;
-})(this);
+}
+cutCoreLib(this);
