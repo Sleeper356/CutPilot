@@ -1846,8 +1846,8 @@ function dxfDoc(H){const f=unit==='in'?1/25.4:1,n=v=>String(+(v*f).toFixed(5)),E
         0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,4,...L,0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES',...E,0,'ENDSEC',0,'EOF');
       let s='';for(let i=0;i<T.length;i+=2)s+=String(T[i]).padStart(3)+'\r\n'+T[i+1]+'\r\n';return s}};
   return d}
-// where the parts sit on the sheet: the same centering as the drawing and the PDF
-function sOff(parts,partial){let cx=0,cy=0;if(parts.length&&nestPos==='center'&&!parts.edited){const m=+ss.margin||0,L=+ss.sheetL,W=+ss.sheetW,x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((L-m-x1)-(x0-m))/2);cy=Math.max(0,((W-m-y1)-(y0-m))/2)}return[cx,cy]}
+// where the parts sit on the sheet: the same centering as the drawing and the PDF (sEdge: the 1.21.3 edge-gap rule, when present)
+function sOff(parts,partial){let cx=0,cy=0;if(parts.length&&nestPos==='center'&&!parts.edited){const m=typeof sEdge==='function'?sEdge():+ss.margin||0,L=+ss.sheetL,W=+ss.sheetW,x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((L-m-x1)-(x0-m))/2);cy=Math.max(0,((W-m-y1)-(y0-m))/2)}return[cx,cy]}
 // the sheet layouts, as in the PDF: one-size jobs share one layout for the full sheets + the last sheet
 function sLayouts(){const r=sLast;
   if(r.multi)return r.all.map((S,i)=>({name:`Sheet ${i+1}`,parts:S.parts,partial:i===r.all.length-1}));
