@@ -14,9 +14,9 @@
 /* VOICE: plain shop talk, short sentences, like a tool catalogue page.
    IDEA: a length of steel bar marked out for cutting, the thing the app makes.
    PICTURE: a big drawn bar with parts, kerf and offcut hatching, plus real app screenshots.
-   COLOUR and TYPE: the app's own: near-black, steel greys, safety orange #f25c05; Barlow Condensed + Barlow.
+   COLOUR and TYPE: the app's own: near-black, steel greys, steel blue #2f5f8a (orange removed 2026-12-16, Manuel); Barlow Condensed + Barlow.
    LAYOUT: dark hero band with the bar across full width, then features grid, screenshots, install steps, footer. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--card:light-dark(#f3f4f5,#1c1f23);--ink:light-dark(#15181c,#eceef0);--mute:light-dark(#5b636b,#9aa3ab);--line:light-dark(#d9dde1,#2e3338);--acc:#f25c05;--acc2:light-dark(#c24600,#ff8a47);--dark:#15181c;--s1:#aeb6bd;--s2:#dde1e4}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--card:light-dark(#f3f4f5,#1c1f23);--ink:light-dark(#15181c,#eceef0);--mute:light-dark(#5b636b,#9aa3ab);--line:light-dark(#d9dde1,#2e3338);--acc:light-dark(#2f5f8a,#4a82b8);--acc2:light-dark(#24507a,#8db8e0);--dark:#15181c;--s1:#aeb6bd;--s2:#dde1e4}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -34,16 +34,16 @@ nav a.l{color:#cfd5da;text-decoration:none;font-weight:500}nav a.l:hover{color:#
 .hero p.lead{font-size:clamp(18px,2vw,21px);color:#cfd5da;max-width:58ch;margin:18px 0 28px}
 .btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:12px;font:600 18px Barlow,sans-serif;text-decoration:none;border:2px solid transparent}
-.btn.main{background:var(--acc);color:#fff}.btn.main:hover{background:#d94f00}
+.btn.main{background:var(--acc);color:#fff}.btn.main:hover{background:#24507a}
 .btn.ghost{border-color:#4a5158;color:#fff}.btn.ghost:hover{border-color:#fff}
-.btn:focus-visible,a:focus-visible{outline:3px solid #ffb27a;outline-offset:3px}
+.btn:focus-visible,a:focus-visible{outline:3px solid #8db8e0;outline-offset:3px}
 .small{font-size:14px;color:#9aa3ab;margin-top:12px}
 /* the bar */
 .bar{margin-top:clamp(36px,5vw,64px)}
 .bar .row{display:flex;height:clamp(56px,8vw,92px);border-radius:6px;overflow:hidden;box-shadow:0 18px 30px -18px #000}
 .bar .p{flex:var(--w) 0 0;display:grid;place-items:center;font:700 clamp(15px,2vw,22px) "Barlow Condensed",sans-serif;color:#15181c;background:linear-gradient(#eef1f3,var(--s1) 55%,#8d969e);border-right:3px solid #15181c}
 .bar .p small{display:block;font:500 clamp(11px,1.2vw,14px) Barlow,sans-serif;color:#2c3237;text-align:center}
-.bar .off{flex:var(--w) 0 0;background:repeating-linear-gradient(135deg,#f25c05 0 8px,#ffd2b8 8px 16px);display:grid;place-items:center;font:700 clamp(13px,1.6vw,18px) "Barlow Condensed",sans-serif;color:#15181c}
+.bar .off{flex:var(--w) 0 0;background:repeating-linear-gradient(135deg,#2f5f8a 0 8px,#cfe0f0 8px 16px);display:grid;place-items:center;font:700 clamp(13px,1.6vw,18px) "Barlow Condensed",sans-serif;color:#15181c}
 .bar .cap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;color:#9aa3ab;font-size:14px}
 .bar .p{animation:in .5s ease-out backwards}.bar .p:nth-child(2){animation-delay:.08s}.bar .p:nth-child(3){animation-delay:.16s}.bar .p:nth-child(4){animation-delay:.24s}.bar .p:nth-child(5){animation-delay:.32s}
 @keyframes in{from{opacity:0;transform:translateY(10px)}}
@@ -82,7 +82,7 @@ footer a{color:#cfd5da}
 .cmp td small{display:block;color:var(--mute);font-size:14px}
 .y{color:var(--acc);font-weight:700}.n{color:var(--mute)}
 .grp td{background:var(--card);font-weight:600}
-.draft{display:inline-block;background:#fff3e0;color:#8a3a00;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600;margin-top:10px}
+.draft{display:inline-block;background:#e3edf7;color:#1d3f61;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600;margin-top:10px}
 .bill{display:inline-flex;border:2px solid var(--line);border-radius:12px;padding:3px;margin-top:22px}
 .bill button{min-height:44px;padding:0 18px;border:0;border-radius:9px;background:none;color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
 .bill button[aria-pressed=true]{background:var(--ink);color:var(--bg)}

@@ -20,10 +20,10 @@
 <style>
 /* VOICE: workshop tool, plain and fast, readable with gloves on.
    IDEA: the saw ticket clipped to the rack, one app for bar, sheet and conversion.
-   PICTURE: bars and sheets drawn to scale, kerf in safety orange, offcuts hatched.
-   COLOUR and TYPE: white and graphite, steel grey, safety orange accent; Barlow Condensed for figures, Barlow for text.
+   PICTURE: bars and sheets drawn to scale, kerf in steel blue, offcuts hatched.
+   COLOUR and TYPE: white and graphite, steel grey, steel blue accent (orange removed 1.20.3, Manuel); Barlow Condensed for figures, Barlow for text.
    LAYOUT: one shell, header with units, three tabs in a bottom bar; inputs then result on phones, side by side on wide screens. */
-:root{color-scheme:light dark;--page:light-dark(#f5f8fb,#0b131d);--bg:light-dark(#ffffff,#0f1823);--card:light-dark(#e8eef4,#182434);--ink:light-dark(#14263d,#e9eef4);--mute:light-dark(#4f6276,#9db0c4);--line:light-dark(#c9d4df,#2a3a4e);--nav:light-dark(#14263d,#08101a);--navsel:light-dark(#203a5c,#1a2b40);--navtxt:#a9bbcf;--acc:#f25c05;--acc2:light-dark(#c24600,#ff8a47);--steel1:light-dark(#8fa3b8,#5f7186);--steel2:light-dark(#d3dde8,#93a5b8);--bad:light-dark(#b3261e,#ff8a80);--sheet:light-dark(#c2cfdc,#3b4b5e);--part:light-dark(#fff,#dfe5ea);--rot:light-dark(#ffd2b8,#f5b089)}
+:root{color-scheme:light dark;--page:light-dark(#f5f8fb,#0b131d);--bg:light-dark(#ffffff,#0f1823);--card:light-dark(#e8eef4,#182434);--ink:light-dark(#14263d,#e9eef4);--mute:light-dark(#4f6276,#9db0c4);--line:light-dark(#c9d4df,#2a3a4e);--nav:light-dark(#14263d,#08101a);--navsel:light-dark(#203a5c,#1a2b40);--navtxt:#a9bbcf;--acc:light-dark(#2f5f8a,#4a82b8);--acc2:light-dark(#24507a,#8db8e0);--steel1:light-dark(#8fa3b8,#5f7186);--steel2:light-dark(#d3dde8,#93a5b8);--bad:light-dark(#b3261e,#ff8a80);--sheet:light-dark(#c2cfdc,#3b4b5e);--part:light-dark(#fff,#dfe5ea);--rot:light-dark(#cfe0f0,#7fa6cc)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -125,7 +125,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .bar i{display:flex;align-items:center;justify-content:center;font:600 14px "Barlow Condensed",sans-serif;font-style:normal;color:#15181c;background:linear-gradient(180deg,var(--steel2),var(--steel1));border-right:1px solid rgba(0,0,0,.25);overflow:hidden;white-space:nowrap;flex:none}
 .bar .k{background:var(--acc);border:0}
 .bar .t{background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px)}
-.bar .o{background:repeating-linear-gradient(-45deg,rgba(242,92,5,.28) 0 6px,transparent 6px 12px);color:var(--acc2);border:0;flex:1 1 auto}
+.bar .o{background:repeating-linear-gradient(-45deg,rgba(47,95,138,.28) 0 6px,transparent 6px 12px);color:var(--acc2);border:0;flex:1 1 auto}
 .cuts{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}
 .cuts b{font-family:"Barlow Condensed",sans-serif;font-size:17px}
 .err{color:var(--bad);font-weight:600}
@@ -228,14 +228,14 @@ nav a[aria-current=page]{color:var(--acc2)}
 }
 @media(min-width:900px){
   body{padding:0 0 0 220px}
-  /* 1.17.0 Steel blue (Manuel picked it 2026-12-15): navy side bar, orange for the current tool and switches */
+  /* 1.17.0 Steel blue (Manuel picked it 2026-12-15): navy side bar, steel blue accent (1.20.3: all orange removed, Manuel 2026-12-16) */
   nav{top:0;right:auto;width:220px;flex-direction:column;border-top:0;border-right:0;padding:76px 12px 12px;gap:4px;background:var(--nav)}
   nav a{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 14px;border-radius:10px;font-size:16px;color:var(--navtxt)}
   nav a:hover{color:#fff}
   nav a[aria-current=page]{background:var(--navsel);color:#fff;box-shadow:inset 3px 0 0 var(--acc)}
   nav::before{content:"CutPilot";position:absolute;top:18px;left:26px;font:700 28px "Barlow Condensed",sans-serif;color:#fff}
   #nav-sw .seg{border-color:#2d4a6e}#nav-sw .seg button{color:#dbe5ef}#nav-sw .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
-  nav #lic-status{color:var(--navtxt)!important}nav #lic-status a{color:#ff8a47}
+  nav #lic-status{color:var(--navtxt)!important}nav #lic-status a{color:#8db8e0}
   .toast{bottom:24px;left:calc(50% + 110px)}
   .cv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;max-width:1000px}
   .cv .card+.card{margin-top:0}
@@ -249,17 +249,17 @@ nav a[aria-current=page]{color:var(--acc2)}
 #auth-box{position:fixed;inset:0;z-index:49;display:grid;grid-template-columns:minmax(320px,44%) 1fr;background:var(--bg);overflow:auto}
 #auth-box[hidden]{display:none}
 .au-side{background:#14263d;color:#eceef0;padding:40px clamp(28px,4vw,64px);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
-.au-side::after{content:"";position:absolute;right:-120px;top:-120px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(242,92,5,.22),transparent 70%)}
+.au-side::after{content:"";position:absolute;right:-120px;top:-120px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(47,95,138,.22),transparent 70%)}
 .au-brand{display:flex;align-items:center;gap:12px;font:700 30px "Barlow Condensed",Barlow,sans-serif;letter-spacing:.3px}
 .au-brand img{width:44px;height:44px;border-radius:10px}
 .au-pitch h2{font:700 clamp(34px,3.6vw,52px)/1.02 "Barlow Condensed",Barlow,sans-serif;margin:0 0 22px;max-width:14ch;text-wrap:balance}
 .au-pitch ul{list-style:none;padding:0;margin:0 0 34px;display:grid;gap:14px;font-size:17px;color:#c9cfd4;max-width:38ch}
 .au-pitch li{display:flex;gap:12px;align-items:flex-start}
-.au-pitch li::before{content:"";flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;background:#f25c05 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.au-pitch li::before{content:"";flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;background:#2f5f8a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
 .au-bar{display:flex;height:34px;border-radius:4px;overflow:hidden;max-width:440px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .au-bar i{background:linear-gradient(180deg,#dde1e4,#9aa3ab);border-right:1px solid rgba(0,0,0,.3)}
-.au-bar b{width:4px;background:#f25c05}
-.au-bar em{flex:1.4;background:repeating-linear-gradient(-45deg,rgba(242,92,5,.45) 0 6px,transparent 6px 12px)}
+.au-bar b{width:4px;background:#2f5f8a}
+.au-bar em{flex:1.4;background:repeating-linear-gradient(-45deg,rgba(47,95,138,.45) 0 6px,transparent 6px 12px)}
 .au-small{color:#8a939b;font-size:14px;margin:0}
 .au-main{display:flex;align-items:center;justify-content:center;padding:40px 20px}
 .au-card{width:100%;max-width:400px}
@@ -274,8 +274,8 @@ nav a[aria-current=page]{color:var(--acc2)}
 .au-card label{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
 .au-card input{width:100%;box-sizing:border-box;height:48px;font-size:17px;padding:0 14px;border-radius:10px}
 #auth-code{font:600 26px "Barlow Condensed",sans-serif;letter-spacing:10px;text-align:center}
-.au-pri{width:100%;height:50px;margin-top:14px;font:700 17px Barlow,sans-serif;color:#fff;background:#f25c05;border:0;border-radius:10px;cursor:pointer}
-.au-pri:hover{background:#d94f00}.au-pri:disabled{opacity:.6;cursor:default}
+.au-pri{width:100%;height:50px;margin-top:14px;font:700 17px Barlow,sans-serif;color:#fff;background:#2f5f8a;border:0;border-radius:10px;cursor:pointer}
+.au-pri:hover{background:#24507a}.au-pri:disabled{opacity:.6;cursor:default}
 .au-sec{width:100%;height:48px;margin-top:10px;font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}.au-sec:hover{background:var(--card)}.au-sec:disabled{opacity:.6;cursor:default}
 .au-pw{position:relative}.au-pw input{padding-right:70px}.au-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:36px;padding:0 10px;background:none;border:0;color:var(--acc2);font:600 14px Barlow,sans-serif;cursor:pointer}
 #auth-pwrow,#auth-newpw{margin-top:14px}#auth-pwrow[hidden],#auth-newpw[hidden],#auth-mkpw[hidden],#set-pwrow[hidden]{display:none}
@@ -298,7 +298,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 .shapes .shp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:auto;min-height:78px;padding:10px 4px 8px;border-radius:12px;white-space:normal;text-align:center;line-height:1.1;font:600 13px Barlow,sans-serif;width:100%}
 .shapes .shp svg{fill:var(--steel1);color:var(--mute)}
 .shapes .shp:hover{border-color:var(--acc2)}
-.shapes .shp[aria-pressed=true]{background:light-dark(#fff3ec,#2a1c14);color:var(--ink);border:2px solid var(--acc);padding:9px 3px 7px}
+.shapes .shp[aria-pressed=true]{background:light-dark(#e3edf7,#16283b);color:var(--ink);border:2px solid var(--acc);padding:9px 3px 7px}
 .shapes .shp[aria-pressed=true] svg{fill:var(--acc)}
 .shapes .shp-add{border-style:dashed;color:var(--mute)}
 .shp-c{position:relative;display:block}.shp-c .shp-x{position:absolute;top:-6px;right:-6px;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;font-size:15px;line-height:1;background:var(--card)}
@@ -1317,7 +1317,7 @@ function sChips(){
    +'<span class="chip" style="border-style:dashed"><button data-new="1">+ Custom</button></span>';
 }
 // More part sizes on one job (Manuel, 2026-12-11). Part A uses the fields above; B, C... are listed here. Lengths in mm.
-const S_COL=['var(--part)','#f6b38a','#9cc3e6','#b9dca0','#e7c86e','#d4a5e0','#f2a0a0','#a8dadc'];
+const S_COL=['var(--part)','#bfc7d5','#9cc3e6','#b9dca0','#e7c86e','#d4a5e0','#f2a0a0','#a8dadc'];
 function sMoreDraw(){if(!Array.isArray(ss.more))ss.more=[];
   $('#s-more').innerHTML=(ss.more.length?'<div class="spart ph" style="margin-bottom:4px"><span>Tag</span><span>Shape</span><span>Length / Ø</span><span>Width</span><span>Qty</span><span></span></div>':'')+ss.more.map((p,i)=>p.file?`<div class="spart">
     <input type="text" aria-label="Tag" data-mi="${i}" data-mf="tag" value="${esc(p.tag)}" maxlength="4">
@@ -1644,13 +1644,13 @@ $('#s-copy').onclick=()=>{const r=sLast;if(!r.count){toast('Nothing to copy yet'
 new ResizeObserver(()=>sDraw(sLast)).observe($('#draw'));
 /* ---- Nest report as PDF (Manuel, 2026-12-11): one page per sheet layout plus the part list ----
    PC program: saved straight to a PDF file. Browser/phone: opens the print window, pick "Save as PDF". */
-const PDF_COL=['#ffffff','#f6b38a','#9cc3e6','#b9dca0','#e7c86e','#d4a5e0','#f2a0a0','#a8dadc'];
+const PDF_COL=['#ffffff','#bfc7d5','#9cc3e6','#b9dca0','#e7c86e','#d4a5e0','#f2a0a0','#a8dadc'];
 function sheetSVG(parts,multi,center){
   const L=+ss.sheetL,W=+ss.sheetW,m=+ss.margin||0,u=Math.max(L,W)/1000,pad=Math.max(L,W)*.06;
   let cx=0,cy=0;if(center&&parts.length&&!parts.edited){const x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=Math.max(0,((L-m-x1)-(x0-m))/2);cy=Math.max(0,((W-m-y1)-(y0-m))/2)}
   let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad*.4} ${L+pad*1.4} ${W+pad*1.4}" style="width:100%;max-height:150mm"><rect x="0" y="0" width="${L}" height="${W}" fill="#e3e7ea" stroke="#15181c" stroke-width="${3*u}"/>`;
   if(m>0)h+=`<rect x="${m}" y="${m}" width="${L-2*m}" height="${W-2*m}" fill="none" stroke="#15181c" stroke-dasharray="${8*u} ${6*u}" stroke-width="${1.5*u}" opacity=".5"/>`;
-  for(const p of parts){const X=p.x+cx,Y=p.y+cy,f=multi?PDF_COL[p.c%PDF_COL.length]:p.rot?'#ffd2b8':'#ffffff';
+  for(const p of parts){const X=p.x+cx,Y=p.y+cy,f=multi?PDF_COL[p.c%PDF_COL.length]:p.rot?'#cfe0f0':'#ffffff';
     h+=p.round?`<circle cx="${X+p.l/2}" cy="${Y+p.w/2}" r="${p.l/2}" fill="${f}" stroke="#15181c" stroke-width="${1.5*u}"/>`:`<rect x="${X}" y="${Y}" width="${p.l}" height="${p.w}" fill="${f}" stroke="#15181c" stroke-width="${1.5*u}"/>`;
     const fs=Math.min(p.w*.45,p.l*.35,22*u);if(fs>6*u)h+=`<text x="${X+p.l/2}" y="${Y+p.w/2}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" fill="#15181c">${esc(multi?p.tag:'')}</text>`}
   const fs=18*u;
@@ -1669,11 +1669,11 @@ function sReportHTML(){
   if(multi)pages=r.all.map((S,i)=>{const c={};S.parts.forEach(p=>c[p.tag]=(c[p.tag]||0)+1);
     return`<section>${head}<h2>Sheet ${i+1} of ${r.all.length}</h2><p>${Object.entries(c).map(([k,n])=>`${esc(k)} × ${n}`).join(', ')} · ${S.parts.length} parts · ${pct(S.usage)} used</p>${sheetSVG(S.parts,true,nestPos==='center')}</section>`}).join('');
   else{const n=r.sheets||1,full=r.sheets&&r.lastSheet<r.count;
-    pages=`<section>${head}<h2>${n>1?(full?`Sheets 1–${n-1} of ${n}`:`All ${n} sheets`):'Sheet 1 of 1'}</h2><p>${r.count} parts per sheet${n>1?', same layout on each sheet':''}${r.parts.some(p=>p.rot)?' · white: as entered, orange: rotated 90°':''}</p>${sheetSVG(r.parts,false,nestPos==='center')}</section>`;
+    pages=`<section>${head}<h2>${n>1?(full?`Sheets 1–${n-1} of ${n}`:`All ${n} sheets`):'Sheet 1 of 1'}</h2><p>${r.count} parts per sheet${n>1?', same layout on each sheet':''}${r.parts.some(p=>p.rot)?' · white: as entered, blue: rotated 90°':''}</p>${sheetSVG(r.parts,false,nestPos==='center')}</section>`;
     if(full){const last=r.parts.slice(0,r.lastSheet);pages+=`<section>${head}<h2>Sheet ${n} of ${n}</h2><p>${r.lastSheet} parts</p>${sheetSVG(last,false,nestPos==='center')}</section>`}}
   return`<!DOCTYPE html><html><head><meta charset="utf-8"><title>CutPilot nest${job?' – '+esc(job):''}</title><style>
 @page{size:letter landscape;margin:12mm}*{box-sizing:border-box}body{font:13px/1.4 Arial,Helvetica,sans-serif;color:#15181c;margin:0}
-header{display:flex;justify-content:space-between;border-bottom:2px solid #f25c05;padding-bottom:4px;margin-bottom:8px;font-size:12px}header b{color:#f25c05}
+header{display:flex;justify-content:space-between;border-bottom:2px solid #2f5f8a;padding-bottom:4px;margin-bottom:8px;font-size:12px}header b{color:#2f5f8a}
 h1{font-size:20px;margin:6px 0}h2{font-size:17px;margin:4px 0}p{margin:2px 0 8px}
 table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #bbb;padding:4px 10px;text-align:left}th{background:#f3f4f5}
 td i{display:inline-block;width:12px;height:12px;border:1px solid #15181c;margin-right:6px;vertical-align:-1px}
@@ -1683,7 +1683,7 @@ section{page-break-before:always}section:first-of-type{page-break-before:auto}sv
 <tr><th>Edge margin</th><td>${esc(fmtMM(+ss.margin||0))}</td></tr><tr><th>Kerf / gap</th><td>${esc(fmtMM(+ss.gap||0))}</td></tr><tr><th>Rotation</th><td>${ss.rotate?'Allowed':'Off'}</td></tr></table>
 <table><tr><th>Part</th><th>Shape</th><th>Size</th><th>Qty</th></tr>${rows}</table><p><b>${esc(sum)}</b></p></section>${pages}</body></html>`}
 /* ---- Real PDFs (Manuel, 2026-12-11): open in the browser / PDF viewer, print from there ---- */
-const PDFC={ink:'#15181c',mute:'#5b636b',acc:'#f25c05',sheet:'#e3e7ea',line:'#c9ced3',rot:'#ffd2b8',kerf:'#15181c',trim:'#9aa3ab',off:'#e3e7ea'};
+const PDFC={ink:'#15181c',mute:'#5b636b',acc:'#2f5f8a',sheet:'#e3e7ea',line:'#c9ced3',rot:'#cfe0f0',kerf:'#15181c',trim:'#9aa3ab',off:'#e3e7ea'};
 function pdfJob(){return($('#o-job')&&$('#o-job').value.trim())||''}
 function pdfDoc(title){const d=new MiniPDF(792,612),job=pdfJob(),date=new Date().toLocaleDateString();
   d.newPage=()=>{d.page();d.rect(0,0,792,6,{fill:PDFC.acc,stroke:null});d.image(MiniPDF.LOGO,128,128,36,16,22,22);d.text(64,34,'CutPilot',{size:13,bold:true,color:PDFC.acc});
@@ -1737,7 +1737,7 @@ function sheetsPDF(){
     d.text(36,66,`Sheet ${i+1} of ${r.all.length}`,{size:15,bold:true});d.text(36+d.width(`Sheet ${i+1} of ${r.all.length}  `,15,true),66,Object.entries(c).map(([k,n])=>`${k} × ${n}`).join(', ')+` · ${S.parts.length} parts · ${pct(S.usage)} used`,{size:10,color:PDFC.mute});pdfSheet(d,S.parts,true,center,box,i===r.all.length-1)});
   else{const n=r.sheets||1,part=r.sheets&&r.lastSheet<r.count;
     d.newPage();d.text(36,66,n>1?(part?`Sheets 1–${n-1} of ${n}`:`All ${n} sheets`):'Sheet 1 of 1',{size:15,bold:true});
-    d.text(250,66,`${r.count} parts per sheet${n>1?', same layout on each sheet':''}${r.parts.some(p=>p.rot)?' · white: as entered, orange: rotated 90°':''}`,{size:10,color:PDFC.mute});pdfSheet(d,n===1&&r.lastParts?r.lastParts:r.parts,false,center,box,n===1&&!!r.lastParts);
+    d.text(250,66,`${r.count} parts per sheet${n>1?', same layout on each sheet':''}${r.parts.some(p=>p.rot)?' · white: as entered, blue: rotated 90°':''}`,{size:10,color:PDFC.mute});pdfSheet(d,n===1&&r.lastParts?r.lastParts:r.parts,false,center,box,n===1&&!!r.lastParts);
     if(part){d.newPage();d.text(36,66,`Sheet ${n} of ${n}`,{size:15,bold:true});d.text(160,66,`${r.lastSheet} parts`,{size:10,color:PDFC.mute});pdfSheet(d,r.lastParts||r.parts.slice(0,r.lastSheet),false,center,box,true)}}
   pdfFooters(d);return d.bytes()}
 function barsPDF(r,plan,mode,parts){
