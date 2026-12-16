@@ -49,6 +49,7 @@ h2{font-size:22px;margin:0 0 10px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 main{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px)}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.vtop{display:flex;margin:0 0 10px}
 @media(min-width:900px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}
   /* 1.17.0 less scrolling (Manuel): the result stays in view beside the inputs while you scroll them */
   .grid>:last-child{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;overscroll-behavior:contain;padding-right:4px}}
@@ -339,6 +340,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 <main>
 <!-- ============ BARS ============ -->
 <section id="v-bars" class="view">
+  <div class="vtop"><button class="btn sm" id="b-new" title="Clear everything on the Bars tab. Sheets and the order list are kept.">Clear Bars</button></div>
   <div class="grid">
     <div class="inputs"><div class="icol">
       <div class="card" id="mat-card">
@@ -397,6 +399,7 @@ nav a[aria-current=page]{color:var(--acc2)}
 
 <!-- ============ SHEETS ============ -->
 <section id="v-sheets" class="view" hidden>
+  <div class="vtop"><button class="btn sm" id="s-new-job" title="Clear everything on the Sheets tab. Bars and the order list are kept.">Clear Sheets</button></div>
   <div class="grid">
     <div class="inputs"><div class="icol">
       <div class="card" id="s-sheet">
@@ -1875,6 +1878,11 @@ if(window.cutcalc){const ub=$('#upd');ub.hidden=false;let ready=false,staged='';
 // open the standard-size list on click (Chrome/Edge)
 let njArm=0;$('#newjob').onclick=e=>{if(Date.now()-njArm>3000){njArm=Date.now();e.target.textContent='Tap again to clear';setTimeout(()=>e.target.textContent='New job',3000);return}
   e.target.textContent='New job';bs=B_EMPTY();bSave();ss={...S_DEF};store('cc.sheet3',ss);bFill();mDraw();bRender();sFill();sCalc();toast('Cleared. The order list is kept.')};
+/* Manuel 1.21.1: each tab has its own Clear button (tap twice) that clears only that tab */
+function tabClear(id,label,fn){let arm=0,tm=0;const b=$(id);b.onclick=()=>{if(Date.now()-arm>3000){arm=Date.now();b.textContent='Tap again to clear';clearTimeout(tm);tm=setTimeout(()=>b.textContent=label,3000);return}
+  arm=0;clearTimeout(tm);b.textContent=label;fn();if(typeof autoFold==='function')setTimeout(autoFold,0)}}
+tabClear('#b-new','Clear Bars',()=>{bs=B_EMPTY();bSave();bFill();mDraw();bRender();toast('Bars cleared. Sheets and the order list are kept.')});
+tabClear('#s-new-job','Clear Sheets',()=>{ss={...S_DEF};store('cc.sheet3',ss);sFill();sCalc();toast('Sheets cleared. Bars and the order list are kept.')});
 function setUnit(nu){if(nu===unit)return;unit=nu;store('cc.unit2',unit);paintUnit();bFill();bChips();mDraw();bRender();sFill();sCalc();oRender();kShow()}
 function paintUnit(){$('#u-mm').setAttribute('aria-pressed',unit==='mm');$('#u-in').setAttribute('aria-pressed',unit==='in')}
 $('#u-mm').onclick=()=>setUnit('mm');$('#u-in').onclick=()=>setUnit('in');
