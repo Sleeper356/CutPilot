@@ -1250,7 +1250,11 @@ function oText(){
 function oHtml(link){const job=$('#o-job').value.trim(),c='#14263d';
   const rows=order.map(o=>`<div style="margin:0 0 4px">${esc(oLine(o).txt)}</div>`).join('');
   return `<div style="font-family:'Segoe UI',Arial,sans-serif;font-size:14px;color:${c}">`+
-   `<table cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#2f5f8a" style="background:#2f5f8a;border-radius:6px;padding:11px 20px"><a href="${esc(link)}" style="color:#ffffff;font-weight:bold;font-size:15px;text-decoration:none">Open order in CutPilot</a></td></tr></table>`+
+   // 1.21.5 (Manuel: the dark button still showed Outlook's blue or purple link text): a light box with a steel blue border and
+   // steel blue link text. Outlook may recolour or underline the link (it does on paste and once a link was clicked); on a light box it stays readable.
+   `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:0 0 6px"><tr><td bgcolor="#eef3f8" style="background:#eef3f8;border:2px solid #2f5f8a;border-radius:6px;padding:10px 18px;mso-padding-alt:10px 18px">`+
+   `<a href="${esc(link)}" target="_blank" style="color:#24507a;font-family:'Segoe UI',Arial,sans-serif;font-weight:bold;font-size:15px;line-height:20px;text-decoration:none"><span style="color:#24507a">Open order in CutPilot&nbsp;&#8250;</span></a>`+
+   `</td></tr></table>`+
    `<div style="color:#4f6276;font-size:12px;margin:6px 0 20px">See the cut plans and change stock lengths, in the PC program or the browser.</div>`+
    `<div style="font-weight:bold;font-size:15px;margin:0 0 8px">${oMeta.reply?'Changes to material order':'Material order'}${job?' – '+esc(job):''}</div>${rows}</div>`}
 const oFile=()=>JSON.stringify({app:'CutCalc',v:1,job:$('#o-job').value.trim(),from:oMeta.from||'',items:order},null,1);
@@ -1310,7 +1314,7 @@ $('#o-email').onclick=async()=>{if(!order.length){toast('The list is empty');ret
   if(!oMeta.reply){order.forEach(o=>{o.orig={len:o.len,qty:o.qty}});store('cc.order',order)}
   if(window.cutcalc&&cutcalc.email){toast('Opening Outlook…');(async()=>{if(!oMeta.reply&&cutcalc.me){try{const me=await cutcalc.me();if(me){oMeta.from=me;oMetaSave()}}catch(e){}}
     const link=await oLink(),body=(link?`Open this order in CutPilot (PC program or browser) to see the cut plans and make changes:\n${link}\n\n`:'')+oText();
-    const r=await cutcalc.email({to,subject,body,html:link?oHtml(link):'',attach:{name:oFileName(),content:oFile()}});const n=$('#o-attnote');n.hidden=!r.saved;if(r.saved)n.innerHTML=`Your mail app can't attach files by itself. The order file <b>${esc(r.saved)}</b> is saved on your Desktop and shown in a folder window: drag it into the email so the buyer can open and change the list.`;
+    const r=await cutcalc.email({to,subject,body,html:link?oHtml(link):'',attach:link?null:{name:oFileName(),content:oFile()}});const n=$('#o-attnote');n.hidden=!r.saved;if(r.saved)n.innerHTML=`Your mail app can't attach files by itself. The order file <b>${esc(r.saved)}</b> is saved on your Desktop and shown in a folder window: drag it into the email so the buyer can open and change the list.`;
     if(!r.ok&&!r.saved)toast('Could not open Outlook. Use Copy list instead.');else if(r.via==='mailto'&&!r.saved)toast('Opened your default mail app')})();return}
   // 1.18.1 web version (Manuel: Email list did not open Outlook from the browser). The browser can only hand a mailto link to the
   // computer's default mail app, and Windows/Outlook drop mailto links longer than about 2000 characters, so long lists are copied instead.
