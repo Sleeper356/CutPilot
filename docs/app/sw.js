@@ -1,4 +1,4 @@
-const C='cutpilot-web-1.22.0';
+const C='cutpilot-web-1.22.1';
 // Network first (Manuel 2026-12-15): a pinned or home-screen CutPilot must open the newest version, not the copy saved last time.
 // The saved copy is only used when there is no internet (or the network takes too long).
 const CORE=['./','index.html','core.js','pdf.js','dxf.js','shapenest.js','manifest.json','icon.svg','icon-192.png','icon-512.png','icon-180.png'];
