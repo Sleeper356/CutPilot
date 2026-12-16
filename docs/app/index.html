@@ -23,7 +23,7 @@
    PICTURE: bars and sheets drawn to scale, kerf in steel blue, offcuts hatched.
    COLOUR and TYPE: white and graphite, steel grey, steel blue accent (orange removed 1.20.3, Manuel); Barlow Condensed for figures, Barlow for text.
    LAYOUT: one shell, header with units, three tabs in a bottom bar; inputs then result on phones, side by side on wide screens. */
-:root{color-scheme:light dark;--page:light-dark(#f5f8fb,#0b131d);--bg:light-dark(#ffffff,#0f1823);--card:light-dark(#e8eef4,#182434);--ink:light-dark(#14263d,#e9eef4);--mute:light-dark(#4f6276,#9db0c4);--line:light-dark(#c9d4df,#2a3a4e);--nav:light-dark(#14263d,#08101a);--navsel:light-dark(#203a5c,#1a2b40);--navtxt:#a9bbcf;--acc:light-dark(#2f5f8a,#4a82b8);--acc2:light-dark(#24507a,#8db8e0);--steel1:light-dark(#8fa3b8,#5f7186);--steel2:light-dark(#d3dde8,#93a5b8);--bad:light-dark(#b3261e,#ff8a80);--sheet:light-dark(#c2cfdc,#3b4b5e);--part:light-dark(#fff,#dfe5ea);--rot:light-dark(#cfe0f0,#7fa6cc)}
+:root{color-scheme:light dark;--page:light-dark(#f5f8fb,#0b131d);--bg:light-dark(#ffffff,#0f1823);--card:light-dark(#e8eef4,#182434);--ink:light-dark(#14263d,#e9eef4);--mute:light-dark(#4f6276,#9db0c4);--line:light-dark(#c9d4df,#2a3a4e);--nav:light-dark(#14263d,#08101a);--navsel:light-dark(#203a5c,#1a2b40);--navtxt:#a9bbcf;--acc:light-dark(#2f5f8a,#4a82b8);--acc2:light-dark(#24507a,#8db8e0);--steel1:light-dark(#8fa3b8,#5f7186);--steel2:light-dark(#d3dde8,#93a5b8);--bad:light-dark(#b3261e,#ff8a80);--sheet:light-dark(#c2cfdc,#3b4b5e);--part:light-dark(#5b9bd5,#5b9bd5);--rot:light-dark(#6cc08b,#6cc08b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -122,10 +122,10 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .pat h3{margin:0 0 8px;font:600 17px Barlow,sans-serif;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pat h3 .num{font-size:20px;color:var(--acc2)}
 .bar{display:flex;height:46px;border-radius:4px;overflow:hidden;background:var(--line)}
-.bar i{display:flex;align-items:center;justify-content:center;font:600 14px "Barlow Condensed",sans-serif;font-style:normal;color:#15181c;background:linear-gradient(180deg,var(--steel2),var(--steel1));border-right:1px solid rgba(0,0,0,.25);overflow:hidden;white-space:nowrap;flex:none}
-.bar .k{background:var(--acc);border:0}
+.bar i{display:flex;align-items:center;justify-content:center;font:600 14px "Barlow Condensed",sans-serif;font-style:normal;color:#15181c;background:#5b9bd5 linear-gradient(180deg,rgba(255,255,255,.35),rgba(0,0,0,.1));border-right:2px solid #14263d;overflow:hidden;white-space:nowrap;flex:none}
+.bar .k{background:light-dark(#14263d,#e9eef4);border:0}
 .bar .t{background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px)}
-.bar .o{background:repeating-linear-gradient(-45deg,rgba(47,95,138,.28) 0 6px,transparent 6px 12px);color:var(--acc2);border:0;flex:1 1 auto}
+.bar .o{background:repeating-linear-gradient(-45deg,rgba(110,125,140,.35) 0 6px,transparent 6px 12px);color:var(--mute);border:0;flex:1 1 auto}
 .cuts{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}
 .cuts b{font-family:"Barlow Condensed",sans-serif;font-size:17px}
 .err{color:var(--bad);font-weight:600}
@@ -133,7 +133,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 /* sheet */
 .fig{position:relative;aspect-ratio:2/1;max-height:60vh;margin:4px 0 8px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
-#draw g[data-pi]{cursor:grab}#draw g.sel>*{stroke:var(--acc);stroke-width:2.5}#draw g.bad>*{fill:#f2a0a0;stroke:var(--bad)}
+#draw g[data-pi]{cursor:grab}#draw g.sel>*{stroke:light-dark(#0b1a2b,#fff);stroke-width:3}#draw g.bad>*{fill:#f2a0a0;stroke:var(--bad)}
 @media(pointer:coarse){#draw:has(g.sel){touch-action:none}}@media(pointer:fine){#draw{touch-action:none}}
 #s-fsbar{display:none}.fig.fs{position:fixed;inset:0;z-index:60;max-height:none;aspect-ratio:auto!important;margin:0;background:var(--bg)}
 .fig.fs svg{inset:60px 8px 8px 8px;width:calc(100% - 16px);height:calc(100% - 68px);touch-action:none}.fig.fs #s-fsbar{display:flex;position:absolute;top:8px;left:8px;right:8px;gap:8px;align-items:center;flex-wrap:wrap}
@@ -749,9 +749,11 @@ function bRender(){
   const plan=r,maxL=Math.max(...r.list.map(p=>p.stock),r.stock);
   const pickHTML=`<div class="shapes" id="b-pmode" role="group" aria-label="Cut plan" style="margin:0 0 12px"><button aria-pressed="${mode==='order'}" data-pm="order">Cut in order</button><button aria-pressed="${mode==='best'}" data-pm="best">Best fit (least waste)</button></div><p class="note" style="margin:-4px 0 12px">${mode==='order'?'Parts are cut in the order you entered them: all of A, then B, and so on.':'Parts are mixed between bars to use the least material.'}</p>`;
   let pc;
+  // each part tag gets its own strong colour, same set as the Sheets drawing (Manuel 2026-12-16: make the parts stand out)
+  const B_COL=['#5b9bd5','#6cc08b','#f0d264','#b38ce0','#4fc3c9','#ee8fa6','#a8c35c','#8aa6f2'],bTags=[...new Set([...(bs.parts||[]).map(p=>String(p.tag)),...r.list.flatMap(p=>p.pcs.map(g=>String(g.tag)))])];
   const barHTML=pat=>{let h='';pc=v=>(v/pat.stock*100).toFixed(3)+'%';
     if(r.trim)h+=`<i class="t" style="width:${pc(r.trim)}" title="Start trim"></i>`;
-    pat.pcs.forEach((g,j)=>{h+=`<i style="width:${pc(g.len)}" title="${esc(g.tag)} ${esc(fmtMM(g.len))}">${g.len/r.stock>.07?esc(g.tag):''}</i>`;
+    pat.pcs.forEach((g,j)=>{h+=`<i style="width:${pc(g.len)};background-color:${B_COL[Math.max(0,bTags.indexOf(String(g.tag)))%B_COL.length]}" title="${esc(g.tag)} ${esc(fmtMM(g.len))}">${g.len/r.stock>.07?esc(g.tag):''}</i>`;
       if(r.kerf&&(j<pat.pcs.length-1||pat.off>0||r.drop>0))h+=`<i class="k" style="width:max(2px,${pc(r.kerf)})"></i>`});
     h+=`<i class="o" title="Offcut" style="${r.drop?`flex:0 0 ${pc(pat.off)}`:''}">${pat.off/r.stock>.12?esc(fmtMM(pat.off)):''}</i>`;
     if(r.drop)h+=`<i class="t" style="width:${pc(r.drop)}" title="End drop"></i>`;
@@ -1317,7 +1319,8 @@ function sChips(){
    +'<span class="chip" style="border-style:dashed"><button data-new="1">+ Custom</button></span>';
 }
 // More part sizes on one job (Manuel, 2026-12-11). Part A uses the fields above; B, C... are listed here. Lengths in mm.
-const S_COL=['var(--part)','#bfc7d5','#9cc3e6','#b9dca0','#e7c86e','#d4a5e0','#f2a0a0','#a8dadc'];
+// strong, clearly different part colours so parts stand out from the grey sheet (Manuel 2026-12-16; no orange)
+const S_COL=['var(--part)','#6cc08b','#f0d264','#b38ce0','#4fc3c9','#ee8fa6','#a8c35c','#8aa6f2'];
 function sMoreDraw(){if(!Array.isArray(ss.more))ss.more=[];
   $('#s-more').innerHTML=(ss.more.length?'<div class="spart ph" style="margin-bottom:4px"><span>Tag</span><span>Shape</span><span>Length / Ø</span><span>Width</span><span>Qty</span><span></span></div>':'')+ss.more.map((p,i)=>p.file?`<div class="spart">
     <input type="text" aria-label="Tag" data-mi="${i}" data-mf="tag" value="${esc(p.tag)}" maxlength="4">
@@ -1452,12 +1455,22 @@ function sDraw(r){
 // Move parts by hand (Manuel 2026-12-14: "move parts around inside the nest... easy to operate"). Every job (one size,
 // several sizes, round or DXF parts; Manuel 2026-12-15 wanted plain squares and circles movable too): drag a part to move it (it stops at the gap from other parts and the edge margin), tap it and Turn 90°.
 let sPick=null,sDrag=null,sGeo=null;
-function sOutline(p,r){// part outline in sheet mm: [{c,p:[x,y..]}]
-  const sh=r.shapes&&r.shapes[p.c];let L;
+// part outline geometry, relative to the part's own corner, cached per shape/turn/size (Manuel 2026-12-16: dragging a
+// DXF part froze the app; every check rebuilt both outlines and tested every edge against every edge, so parts with
+// many arcs and small holes took seconds per check). Each loop keeps its box and a flat list of its edges.
+let sGC={sh:null,m:new Map()},sDL=Infinity;// sDL: time limit for one drop / turn, so a hard spot can never lock the app
+function sGeom(p,r){const sh=r.shapes&&r.shapes[p.c];if(sGC.sh!==r.shapes)sGC={sh:r.shapes,m:new Map()};
+  const key=sh?'s'+p.c+'|'+(p.ang!=null?p.ang:'')+'|'+p.l+'|'+p.w:p.round?'r'+p.l:'b'+p.l+'|'+p.w;let G=sGC.m.get(key);if(G)return G;
+  let L;
   if(sh)L=sPartLoops(sh,r.list[p.c],p);
   else if(p.round){const q=[],R=p.l/2;for(let i=0;i<36;i++){const a=i/36*Math.PI*2;q.push(R+R*Math.cos(a),R+R*Math.sin(a))}L=[{c:true,p:q}]}
   else L=[{c:true,p:[0,0,p.l,0,p.l,p.w,0,p.w]}];
-  return L.map(q=>({c:q.c,p:q.p.map((v,i)=>v+(i%2?p.y:p.x))}))}
+  G=L.filter(q=>q.p.length>=4).map(q=>{const p=q.p,n=p.length,m=q.c?n:n-2,sg=new Float64Array(m*2);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    for(let i=0;i<n;i+=2){const x=p[i],y=p[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    for(let i=0,k=0;i<m;i+=2,k+=4){sg[k]=p[i];sg[k+1]=p[i+1];sg[k+2]=p[(i+2)%n];sg[k+3]=p[(i+3)%n]}
+    return{c:q.c,p,bb:[x0,y0,x1,y1],sg}});
+  if(!G.length)G=[{c:true,p:[0,0,p.l,0,p.l,p.w,0,p.w],bb:[0,0,p.l,p.w],sg:new Float64Array([0,0,p.l,0,p.l,0,p.l,p.w,p.l,p.w,0,p.w,0,p.w,0,0])}];
+  sGC.m.set(key,G);return G}
 function sSegD(a,b){// distance between segments a,b [x1,y1,x2,y2]
   const cr=(ax,ay,bx,by,cx,cy)=>(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
   const d1=cr(a[0],a[1],a[2],a[3],b[0],b[1]),d2=cr(a[0],a[1],a[2],a[3],b[2],b[3]),d3=cr(b[0],b[1],b[2],b[3],a[0],a[1]),d4=cr(b[0],b[1],b[2],b[3],a[2],a[3]);
@@ -1465,16 +1478,33 @@ function sSegD(a,b){// distance between segments a,b [x1,y1,x2,y2]
   const ps=(px,py,s)=>{const dx=s[2]-s[0],dy=s[3]-s[1];let t=((px-s[0])*dx+(py-s[1])*dy)/(dx*dx+dy*dy||1e-12);t=t<0?0:t>1?1:t;return Math.hypot(s[0]+t*dx-px,s[1]+t*dy-py)};
   return Math.min(ps(a[0],a[1],b),ps(a[2],a[3],b),ps(b[0],b[1],a),ps(b[2],b[3],a))}
 function sInside(x,y,L){let c=false;for(const q of L){if(!q.c)continue;const p=q.p,n=p.length;for(let i=0;i<n;i+=2){const x1=p[i],y1=p[i+1],x2=p[(i+2)%n],y2=p[(i+3)%n];if((y1>y)!==(y2>y)&&x<x1+(y-y1)*(x2-x1)/(y2-y1))c=!c}}return c}
-const sSegs=L=>{const out=[];for(const q of L){const p=q.p,n=p.length,m=q.c?n:n-2;for(let i=0;i<m;i+=2)out.push([p[i],p[i+1],p[(i+2)%n],p[(i+3)%n]])}return out};
+// do outlines A (shifted by dx,dy into B's frame) and B come closer than g? Only loops whose boxes are near each other,
+// and only the edges near the other loop's box, are compared.
+function sHit(A,dx,dy,B,g){const a=[0,0,0,0],b=[0,0,0,0],ia=[],ib=[];
+  for(const la of A){const ax0=la.bb[0]+dx,ay0=la.bb[1]+dy,ax1=la.bb[2]+dx,ay1=la.bb[3]+dy;
+    for(const lb of B){const[bx0,by0,bx1,by1]=lb.bb;if(ax0>=bx1+g||bx0>=ax1+g||ay0>=by1+g||by0>=ay1+g)continue;
+      const S=la.sg,T=lb.sg;ia.length=ib.length=0;
+      for(let k=0;k<S.length;k+=4){const x0=Math.min(S[k],S[k+2])+dx,x1=Math.max(S[k],S[k+2])+dx,y0=Math.min(S[k+1],S[k+3])+dy,y1=Math.max(S[k+1],S[k+3])+dy;
+        if(!(x0>=bx1+g||bx0>=x1+g||y0>=by1+g||by0>=y1+g))ia.push(k)}
+      if(!ia.length)continue;
+      for(let k=0;k<T.length;k+=4){const x0=Math.min(T[k],T[k+2]),x1=Math.max(T[k],T[k+2]),y0=Math.min(T[k+1],T[k+3]),y1=Math.max(T[k+1],T[k+3]);
+        if(!(x0>=ax1+g||ax0>=x1+g||y0>=ay1+g||ay0>=y1+g))ib.push(k)}
+      for(const k of ia){a[0]=S[k]+dx;a[1]=S[k+1]+dy;a[2]=S[k+2]+dx;a[3]=S[k+3]+dy;
+        const ex0=Math.min(a[0],a[2])-g,ex1=Math.max(a[0],a[2])+g,ey0=Math.min(a[1],a[3])-g,ey1=Math.max(a[1],a[3])+g;
+        for(const j of ib){b[0]=T[j];b[1]=T[j+1];b[2]=T[j+2];b[3]=T[j+3];
+          if(Math.max(b[0],b[2])<=ex0||Math.min(b[0],b[2])>=ex1||Math.max(b[1],b[3])<=ey0||Math.min(b[1],b[3])>=ey1)continue;
+          if(sSegD(a,b)<g)return true}}}}
+  return false}
 function sFree(parts,i,c,r){// can part i sit at c={x,y,l,w,...}?
   const m=+ss.margin||0,g=+ss.gap||0,e=1e-6;
   if(c.x<m-e||c.y<m-e||c.x+c.l>ss.sheetL-m+e||c.y+c.w>ss.sheetW-m+e)return false;
-  let A=null,As=null;
+  if(performance.now()>sDL)return false;
+  let A=null;
   for(let j=0;j<parts.length;j++){if(j===i)continue;const o=parts[j];
     if(c.x>=o.x+o.l+g-e||o.x>=c.x+c.l+g-e||c.y>=o.y+o.w+g-e||o.y>=c.y+c.w+g-e)continue;
-    if(!A){A=sOutline(c,r);As=sSegs(A)}const B=sOutline(o,r),Bs=sSegs(B);
-    for(const a of As)for(const b of Bs)if(sSegD(a,b)<g-e)return false;
-    if(sInside(A[0].p[0],A[0].p[1],B)||sInside(B[0].p[0],B[0].p[1],A))return false}
+    if(!A)A=sGeom(c,r);const B=sGeom(o,r),dx=c.x-o.x,dy=c.y-o.y;
+    if(sHit(A,dx,dy,B,g-e))return false;
+    if(sInside(A[0].p[0]+dx,A[0].p[1]+dy,B)||sInside(B[0].p[0]-dx,B[0].p[1]-dy,A))return false}
   return true}
 const sNearR=()=>Math.max(2*(+ss.gap||0),Math.max(ss.sheetL,ss.sheetW)*.04);// "general area" around the drop
 function sNear(P,i,c){if(sFree(P,i,c,sLast))return{x:c.x,y:c.y};const R=sNearR(),st=R/12;let best=null;
@@ -1497,7 +1527,7 @@ function sEditUI(){const P=sShown(),on=!!(P&&P.length);$('#s-edit').hidden=!on;
   $('#s-reset').hidden=!(sLast.multi?(sLast.all||[]).some(S=>S.parts.edited):sLast.parts.edited||(sLast.lastParts&&sLast.lastParts.edited))}
 {const svg=$('#draw');
   const at=e=>{const b=svg.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
-  svg.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-pi]');
+  svg.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-pi]');sDL=Infinity;
     if(!g&&sFS()&&sZoom.z>1){sPan={pt:at(e),px:sZoom.px,py:sZoom.py,id:e.pointerId,moved:false};try{svg.setPointerCapture(e.pointerId)}catch(_){}return}
     if(!g&&sPick){sPick=null;sDraw(sLast);return}if(!g||!sGeo)return;
     const i=+g.dataset.pi,p=sGeo.parts[i];sDrag={i,g,p,x0:p.x,y0:p.y,pt:at(e),moved:false,id:e.pointerId,ok:true};
@@ -1512,7 +1542,7 @@ function sEditUI(){const P=sShown(),on=!!(P&&P.length);$('#s-edit').hidden=!on;
   const end=e=>{if(sPan&&e.pointerId===sPan.id){const mv=sPan.moved;sPan=null;if(!mv&&sPick){sPick=null;sDraw(sLast)}return}
     if(!sDrag||e.pointerId!==sDrag.id)return;const d=sDrag;sDrag=null;if(d.raf)cancelAnimationFrame(d.raf);
     if(!d.moved){sPick={i:d.i,parts:sGeo.parts};sDraw(sLast);return}
-    const P=sGeo.parts,[bx,by]=sBake(P);d.x0+=bx;d.y0+=by;const k=sGeo.k,p=d.p,tx=d.x0+d.dx/k,ty=d.y0+d.dy/k;
+    sDL=performance.now()+700;const P=sGeo.parts,[bx,by]=sBake(P);d.x0+=bx;d.y0+=by;const k=sGeo.k,p=d.p,tx=d.x0+d.dx/k,ty=d.y0+d.dy/k;
     // 1) the spot where it was dropped, or the nearest free spot around it (Manuel: "just in the general area they moved it to")
     let at=sNear(P,d.i,{...p,x:tx,y:ty});
     // 2) else as far as it can go along the drag
@@ -1520,16 +1550,16 @@ function sEditUI(){const P=sShown(),on=!!(P&&P.length);$('#s-edit').hidden=!on;
       for(let n=0;n<14;n++){const mid=(lo+hi)/2;if(tryT(mid))lo=mid;else hi=mid}
       if(lo>0)at={x:d.x0+(tx-d.x0)*lo,y:d.y0+(ty-d.y0)*lo}}
     // 3) snap it tight against the parts or sheet edge next to it, at the kerf gap
-    if(at){p.x=at.x;p.y=at.y;sSnap(P,d.i);sEdited(P)}else toast('No room there');
+    if(at){p.x=at.x;p.y=at.y;sDL=Math.max(sDL,performance.now()+300);sSnap(P,d.i);sEdited(P)}else toast('No room there');sDL=Infinity;
     sPick={i:d.i,parts:sGeo.parts};sCalc()};
   svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',e=>{if(sDrag&&e.pointerId===sDrag.id){sDrag=null;sDraw(sLast)}});
   $('#s-turn').onclick=()=>{const P=sShown();if(!P||!sPick||sPick.parts!==P)return;const p=P[sPick.i];if(!p||p.round)return;sBake(P);
     const a=((p.ang!=null?p.ang:p.rot?90:0)+90)%360,c={...p,ang:a,rot:!p.rot,l:p.w,w:p.l,x:p.x+(p.l-p.w)/2,y:p.y+(p.w-p.l)/2};
     // keep it on the sheet, then look for the nearest free spot if the turn bumps a neighbour
     const m=+ss.margin||0;c.x=Math.min(Math.max(c.x,m),ss.sheetL-m-c.l);c.y=Math.min(Math.max(c.y,m),ss.sheetW-m-c.w);
-    let ok=sFree(P,sPick.i,c,sLast);const st=Math.max(ss.sheetL,ss.sheetW)/400;
+    sDL=performance.now()+700;let ok=sFree(P,sPick.i,c,sLast);const st=Math.max(ss.sheetL,ss.sheetW)/400;
     for(let rad=1;!ok&&rad<=40;rad++)for(const[ux,uy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const t={...c,x:c.x+ux*rad*st,y:c.y+uy*rad*st};if(sFree(P,sPick.i,t,sLast)){Object.assign(c,{x:t.x,y:t.y});ok=true;break}}
-    if(!ok){toast('No room to turn it here. Drag it to an open spot first.');return}
+    sDL=Infinity;if(!ok){toast('No room to turn it here. Drag it to an open spot first.');return}
     Object.assign(p,c);sEdited(P);sCalc()};
   $('#s-reset').onclick=()=>{sCache={};sOne={};sPick=null;sCalc();toast('Layout reset')}}
 // Full screen nest view with zoom (Manuel 2026-12-14: "full screen page of the nest, so it's up closer").
