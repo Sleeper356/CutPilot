@@ -86,7 +86,7 @@ details.tips[open] summary{margin-bottom:4px}
 .card{background:var(--card);border-radius:14px;padding:16px}
 .card+.card{margin-top:14px}
 label{display:block;font-size:14px;color:var(--mute);font-weight:500}
-input[type=text]{width:100%;font:500 17px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px}
+input[type=text],input[type=password]{width:100%;font:500 17px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}
@@ -276,6 +276,9 @@ nav a[aria-current=page]{color:var(--acc2)}
 #auth-code{font:600 26px "Barlow Condensed",sans-serif;letter-spacing:10px;text-align:center}
 .au-pri{width:100%;height:50px;margin-top:14px;font:700 17px Barlow,sans-serif;color:#fff;background:#f25c05;border:0;border-radius:10px;cursor:pointer}
 .au-pri:hover{background:#d94f00}.au-pri:disabled{opacity:.6;cursor:default}
+.au-sec{width:100%;height:48px;margin-top:10px;font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}.au-sec:hover{background:var(--card)}.au-sec:disabled{opacity:.6;cursor:default}
+.au-pw{position:relative}.au-pw input{padding-right:70px}.au-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:36px;padding:0 10px;background:none;border:0;color:var(--acc2);font:600 14px Barlow,sans-serif;cursor:pointer}
+#auth-pwrow,#auth-newpw{margin-top:14px}#auth-pwrow[hidden],#auth-newpw[hidden],#auth-mkpw[hidden],#set-pwrow[hidden]{display:none}
 .au-link{display:block;margin:12px auto 0;background:none;border:0;color:var(--acc2);font:600 15px Barlow,sans-serif;cursor:pointer}
 .au-sent{background:var(--card);border-radius:10px;padding:12px 14px;font-size:15px;margin:0 0 16px;line-height:1.45}
 .au-err{color:var(--bad);font-size:15px;margin:12px 0 0}
@@ -524,9 +527,13 @@ nav a[aria-current=page]{color:var(--acc2)}
       <p class="au-sub" id="auth-why">New here? Signing in starts your <b>free 14-day trial</b>. No card needed.</p>
       <div id="auth-g" hidden><div id="auth-gbtn"></div><button class="au-gpc" id="auth-gpc" hidden><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continue with Google</span></button>
         <div class="au-or"><span>or use your email</span></div></div>
-      <div id="auth-s1"><label for="auth-email">Email address</label><input type="email" id="auth-email" autocomplete="email" placeholder="you@yourshop.com">
-        <button class="au-pri" id="auth-send">Email me a sign-in code</button></div>
+      <div id="auth-s1"><label for="auth-email">Email address</label><input type="email" id="auth-email" autocomplete="username email" placeholder="you@yourshop.com">
+        <div id="auth-pwrow" hidden><label for="auth-pw">Password</label><div class="au-pw"><input type="password" id="auth-pw" autocomplete="current-password" placeholder="Your password"><button type="button" class="au-eye" data-eye="auth-pw">Show</button></div>
+          <button class="au-pri" id="auth-pwgo">Sign in</button></div>
+        <button class="au-pri" id="auth-send">Email me a sign-in code</button>
+        <button class="au-link" id="auth-mkpw" hidden>Make or reset a password</button></div>
       <div id="auth-s2" hidden><p class="au-sent" id="auth-sent"></p><label for="auth-code">6-digit code</label><input type="text" id="auth-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+        <div id="auth-newpw" hidden><label for="auth-np">New password</label><div class="au-pw"><input type="password" id="auth-np" autocomplete="new-password" placeholder="At least 8 characters"><button type="button" class="au-eye" data-eye="auth-np">Show</button></div></div>
         <button class="au-pri" id="auth-verify">Sign in</button><button class="au-link" id="auth-back">Use a different email</button></div>
       <button class="au-link" id="auth-cancel" hidden>Not now</button>
       <p class="au-err" id="auth-err" role="alert" hidden></p>
@@ -613,7 +620,10 @@ nav a[aria-current=page]{color:var(--acc2)}
   <div class="card">
     <h2>License and account</h2>
     <p id="set-lic" style="margin:0 0 10px"></p>
-    <div class="acts"><button class="btn sm" id="set-key">Enter or change key</button><button class="btn sm" id="set-out" hidden>Sign out</button></div>
+    <div class="acts"><button class="btn sm" id="set-key">Enter or change key</button><button class="btn sm" id="set-pw" hidden>Set a password</button><button class="btn sm" id="set-out" hidden>Sign out</button></div>
+    <div id="set-pwrow" hidden style="margin-top:12px"><label for="set-np">New password</label><div class="au-pw" style="max-width:320px"><input type="password" id="set-np" autocomplete="new-password" placeholder="At least 8 characters"><button type="button" class="au-eye" data-eye="set-np">Show</button></div>
+      <div class="acts" style="margin-top:8px"><button class="btn sm" id="set-pwsave">Save password</button><button class="btn sm" id="set-pwno">Cancel</button></div>
+      <p class="note">Then you can sign in with your email and this password. The email code and Google sign-in still work too.</p></div>
   </div>
 </section>
 </main>
@@ -1944,22 +1954,35 @@ async function keyRevoked(){if(!lic||!lic.key||lic.src==='ls')return;
 setTimeout(keyRevoked,4000);setInterval(keyRevoked,6*36e5);
 function authErr(m){const e=$('#auth-err');e.textContent=m||'';e.hidden=!m}
 let authOpt=false;const AUTH_WHY=$('#auth-why').innerHTML;
-function authShow(on,opt){const B=$('#auth-box');authOpt=!!(on&&opt);$('#auth-cancel').hidden=!authOpt;$('#auth-why').innerHTML=authOpt?'Sign in so your license, jobs and saved settings go with you to any computer or phone.':AUTH_WHY;if(on===!B.hidden)return;B.hidden=!on;if(on){authErr('');authGoogle();setTimeout(()=>$('#auth-email').focus(),50)}}
+function authShow(on,opt){const B=$('#auth-box');authPwPaint();authOpt=!!(on&&opt);$('#auth-cancel').hidden=!authOpt;$('#auth-why').innerHTML=authOpt?'Sign in so your license, jobs and saved settings go with you to any computer or phone.':AUTH_WHY;if(on===!B.hidden)return;B.hidden=!on;if(on){authErr('');authGoogle();setTimeout(()=>$('#auth-email').focus(),50)}}
 $('#auth-cancel').onclick=()=>{authShow(false)};
 function authDone(r){if(!r||!r.token){authErr(r&&r.error||'Could not sign in. Check the internet connection.');return false}
-  authOpt=false;auth={token:r.token,account:r.account};store('cc.auth',auth);$('#auth-s2').hidden=true;$('#auth-s1').hidden=false;$('#auth-code').value='';
+  authOpt=false;auth={token:r.token,account:r.account};store('cc.auth',auth);$('#auth-s2').hidden=true;$('#auth-s1').hidden=false;$('#auth-code').value='';$('#auth-pw').value='';$('#auth-np').value='';authPwMode(false);
   licPaint();lockCheck();bRender();sCalc();route();toast('Signed in as '+r.account.email);keyLink();dataSync();return true}
 async function authSignOut(){const t=auth&&auth.token;auth=null;store('cc.auth',null);licPaint();lockCheck();if(t)authApi('logout',{token:t}).catch(()=>{})}
-$('#auth-send').onclick=async()=>{const b=$('#auth-send'),em=$('#auth-email').value.trim();authErr('');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return authErr('Please enter a valid email address.');
-  b.disabled=true;b.textContent='Sending…';let r;try{r=await authApi('start',{email:em})}catch(e){r={error:'Could not reach CutPilot. Check the internet connection.'}}b.disabled=false;b.textContent='Email me a sign-in code';
-  if(!r.ok)return authErr(r.error||'Could not send the code.');
-  $('#auth-sent').innerHTML=`We sent a 6-digit code to <b>${esc(em)}</b>. It works for 10 minutes. Check your spam folder if you don't see it.`;$('#auth-s1').hidden=true;$('#auth-s2').hidden=false;$('#auth-code').focus()};
-$('#auth-email').onkeydown=e=>{if(e.key==='Enter')$('#auth-send').click()};
-$('#auth-code').onkeydown=e=>{if(e.key==='Enter')$('#auth-verify').click()};
-$('#auth-verify').onclick=async()=>{const b=$('#auth-verify');authErr('');b.disabled=true;b.textContent='Checking…';let r;
-  try{r=await authApi('verify',{email:$('#auth-email').value.trim(),code:$('#auth-code').value,trialStart:load('cc.trialStart',Date.now())})}catch(e){r=null}
-  b.disabled=false;b.textContent='Sign in';authDone(r)};
-$('#auth-back').onclick=()=>{$('#auth-s2').hidden=true;$('#auth-s1').hidden=false;authErr('')};
+// 1.20.0 password sign-in (Manuel 2026-12-16: "a password option so people can make their own password"). Shown when the server says password:true.
+// Make or reset a password = the same 6-digit email code (proves the email is theirs) plus a new password.
+var pwMode=false;function pwOn(){return !!(authCfg&&authCfg.password)}
+function authPwMode(on){pwMode=!!on;$('#auth-newpw').hidden=!pwMode;$('#auth-verify').textContent=pwMode?'Save password and sign in':'Sign in'}
+function authPwPaint(){const on=pwOn();$('#auth-pwrow').hidden=!on;$('#auth-mkpw').hidden=!on;$('#auth-send').className=on?'au-sec':'au-pri'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]');if(!b)return;const i=document.getElementById(b.dataset.eye);const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show'});
+async function authSend(pw){const b=pw?$('#auth-mkpw'):$('#auth-send'),t=b.textContent,em=$('#auth-email').value.trim();authErr('');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return authErr('Please enter a valid email address.');
+  b.disabled=true;b.textContent='Sending…';let r;try{r=await authApi('start',{email:em})}catch(e){r={error:'Could not reach CutPilot. Check the internet connection.'}}b.disabled=false;b.textContent=t;
+  if(!r.ok)return authErr(r.error||'Could not send the code.');authPwMode(pw);
+  $('#auth-sent').innerHTML=`We sent a 6-digit code to <b>${esc(em)}</b>. It works for 10 minutes. Check your spam folder if you don't see it.`+(pw?' Enter it and choose your new password.':'');$('#auth-s1').hidden=true;$('#auth-s2').hidden=false;$('#auth-code').focus()}
+$('#auth-send').onclick=()=>authSend(false);$('#auth-mkpw').onclick=()=>authSend(true);
+$('#auth-pwgo').onclick=async()=>{const b=$('#auth-pwgo'),em=$('#auth-email').value.trim(),pw=$('#auth-pw').value;authErr('');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return authErr('Please enter a valid email address.');if(!pw)return authErr('Enter your password, or use Email me a sign-in code.');
+  b.disabled=true;b.textContent='Checking…';let r;try{r=await authApi('password',{email:em,password:pw,trialStart:load('cc.trialStart',Date.now())})}catch(e){r=null}b.disabled=false;b.textContent='Sign in';authDone(r)};
+$('#auth-email').onkeydown=e=>{if(e.key==='Enter')(pwOn()?$('#auth-pw').focus():$('#auth-send').click())};
+$('#auth-pw').onkeydown=e=>{if(e.key==='Enter')$('#auth-pwgo').click()};
+$('#auth-code').onkeydown=e=>{if(e.key==='Enter')(pwMode?$('#auth-np').focus():$('#auth-verify').click())};
+$('#auth-np').onkeydown=e=>{if(e.key==='Enter')$('#auth-verify').click()};
+$('#auth-verify').onclick=async()=>{const b=$('#auth-verify'),np=$('#auth-np').value;authErr('');if(pwMode&&np.length<8)return authErr('Use at least 8 characters for the password.');
+  const t=b.textContent;b.disabled=true;b.textContent='Checking…';let r;
+  try{r=await authApi('verify',{email:$('#auth-email').value.trim(),code:$('#auth-code').value,trialStart:load('cc.trialStart',Date.now()),...(pwMode?{newPassword:np}:{})})}catch(e){r=null}
+  b.disabled=false;b.textContent=t;if(authDone(r)&&r.account&&r.account.hasPw&&np)toast('Password saved. Next time sign in with your email and password.')};
+$('#auth-back').onclick=()=>{$('#auth-s2').hidden=true;$('#auth-s1').hidden=false;authPwMode(false);authErr('')};
 $('#auth-key').onclick=e=>{e.preventDefault();licAsk('Enter your CutPilot license key. A key works without signing in.');$('#lic-cancel').hidden=false};
 // Google: web uses Google's button on cutpilotpro.com; the PC program signs in through the browser and gets the result back.
 let gisLoaded=false;
@@ -1973,10 +1996,10 @@ function authGoogle(){const cid=authCfg&&authCfg.google;$('#auth-g').hidden=!cid
 $('#auth-gpc').onclick=async()=>{authErr('');const b=$('#auth-gpc'),sp=b.querySelector('span');b.disabled=true;sp.textContent='Finish signing in in your browser…';
   let r;try{r=await cutcalc.googleSignIn(load('cc.trialStart',Date.now()))}catch(e){r=null}b.disabled=false;sp.textContent='Continue with Google';authDone(r)};
 async function authRefresh(){
-  try{const c=await authApi('config',{});if(c&&c.status===200){authCfg={email:!!c.email,google:c.google||''};store('cc.authCfg',authCfg)}}catch(e){}
+  try{const c=await authApi('config',{});if(c&&c.status===200){authCfg={email:!!c.email,google:c.google||'',password:!!c.password};store('cc.authCfg',authCfg)}}catch(e){}
   if(auth){try{const r=await authApi('me',{token:auth.token,trialStart:load('cc.trialStart',Date.now())});
     if(r.status===401){auth=null;store('cc.auth',null)}else if(r.account){auth.account=r.account;store('cc.auth',auth);keyLink()}}catch(e){}}
-  licPaint();lockCheck();if(!$('#auth-box').hidden)authGoogle()}
+  licPaint();lockCheck();authPwPaint();if(!$('#auth-box').hidden)authGoogle()}
 function setSimple(on){document.body.classList.toggle('simple',on);try{localStorage.setItem('cc.simple',JSON.stringify(on))}catch(e){}
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.mode==='simple')===on))}
 setSimple((()=>{try{return JSON.parse(localStorage.getItem('cc.simple'))===true}catch(e){return false}})());licPaint();lockCheck();trialSync();authRefresh();setInterval(()=>{licPaint();lockCheck();authRefresh()},36e5);
@@ -2088,7 +2111,7 @@ function setRender(){
   $('#set-sheets').innerHTML=mySheets.length?mySheets.map(([l,w],i)=>`<span class="chip mine"><button disabled style="opacity:1;cursor:default">${esc(f(l))} × ${esc(fmtMM(w))}</button><button class="del" data-ssdel="${i}" aria-label="Remove ${esc(f(l))} by ${esc(fmtMM(w))}">×</button></span>`).join(''):'<span class="note" style="margin:0">None saved.</span>';
   $('#set-min').placeholder=showMM(12*IN);if(document.activeElement!==$('#set-min'))$('#set-min').value=load('cc.invMin',0)>0?showMM(invMin()):'';
   $('#set-lic').textContent=$('#lic-status').innerText.replace(/\s*Sign (out|in)\s*$/,'').trim()||'Trial';
-  $('#set-out').hidden=!auth}
+  $('#set-out').hidden=!auth;$('#set-pw').hidden=!auth||!pwOn();$('#set-pw').textContent=auth&&auth.account&&auth.account.hasPw?'Change password':'Set a password';if(!auth)$('#set-pwrow').hidden=true}
 $('#set-theme').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme(b.dataset.th)});
 $('#set-units').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setUnit(b.dataset.u);setRender()}});
 $('#u-mm').addEventListener('click',setRender);$('#u-in').addEventListener('click',setRender);
@@ -2100,7 +2123,13 @@ $('#saw-clear').onclick=()=>['#saw-name','#saw-k','#saw-t','#saw-d'].forEach(q=>
 $('#set-bars').addEventListener('click',e=>{const b=e.target.closest('[data-sbdel]');if(!b)return;const i=+b.dataset.sbdel;if(!armed('b'+i,'Tap × again to remove '+fmtMM(myBars[i])))return;myBars.splice(i,1);store('cc.myBars2',myBars);bChips();setRender()});
 $('#set-sheets').addEventListener('click',e=>{const b=e.target.closest('[data-ssdel]');if(!b)return;const i=+b.dataset.ssdel;if(!armed('h'+i,'Tap × again to remove that sheet size'))return;mySheets.splice(i,1);store('cc.mySheets',mySheets);sChips();setRender()});
 $('#set-min').addEventListener('change',e=>{const v=readLen(e.target.value);store('cc.invMin',v>0?v:0);iRender();bRender();setRender()});
-$('#set-key').onclick=()=>licAsk();$('#set-out').onclick=()=>{authSignOut();setTimeout(setRender,300)};
+$('#set-key').onclick=()=>licAsk();
+$('#set-pw').onclick=()=>{$('#set-pwrow').hidden=false;$('#set-np').value='';$('#set-np').focus()};$('#set-pwno').onclick=()=>{$('#set-pwrow').hidden=true};
+$('#set-np').onkeydown=e=>{if(e.key==='Enter')$('#set-pwsave').click()};
+$('#set-pwsave').onclick=async()=>{const np=$('#set-np').value,b=$('#set-pwsave');if(np.length<8)return toast('Use at least 8 characters for the password.');if(!auth)return;
+  b.disabled=true;let r;try{r=await authApi('setpw',{token:auth.token,password:np})}catch(e){r=null}b.disabled=false;
+  if(r&&r.account&&auth){auth.account=r.account;store('cc.auth',auth);$('#set-pwrow').hidden=true;$('#set-np').value='';setRender();toast('Password saved. You can sign in with '+r.account.email+' and this password.')}
+  else toast(r&&r.error||'Could not save the password. Check the internet connection.')};$('#set-out').onclick=()=>{authSignOut();setTimeout(setRender,300)};
 
 /* ---- 1.17.0 less scrolling (Manuel): fold finished input cards, keep the result in view, jump button ---- */
 (()=>{
