@@ -117,6 +117,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.sm{min-height:36px;font-size:14px;padding:0 12px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
+.dxfm{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.dxfm .hint{margin:0 0 8px;font-size:14px;opacity:.8}.dxfm small{font-weight:400;opacity:.75}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:20px;background:var(--bg);overflow:hidden}
@@ -461,7 +462,8 @@ nav a[aria-current=page]{color:var(--acc2)}
       <div class="legend" id="s-legend"><span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span></div>
       <p class="note" id="s-detail"></p>
       <p class="note" id="s-stock" hidden style="color:var(--ink)"></p>
-      <div class="acts" style="margin-top:14px"><button class="btn pri" id="s-add">Add to order list</button><button class="btn" id="s-copy">Copy result</button><button class="btn" id="s-pdf">Save PDF</button><button class="btn" id="s-cut">Mark job as cut</button></div>
+      <div class="acts" style="margin-top:14px"><button class="btn pri" id="s-add">Add to order list</button><button class="btn" id="s-copy">Copy result</button><button class="btn" id="s-pdf">Save PDF</button><button class="btn" id="s-dxf" aria-expanded="false">Export DXF ▾</button><button class="btn" id="s-cut">Mark job as cut</button></div>
+      <div id="s-dxfm" class="dxfm" hidden><p class="hint">For your laser or plasma nesting software (ProNest, SigmaNEST, TruTops, BySoft and others). Files are in <span id="s-dxfu">inches</span>.</p><div class="acts"><button class="btn" id="s-dxf-nest">Nested sheets <small>· cut as laid out</small></button><button class="btn" id="s-dxf-parts">Parts + list (ZIP) <small>· nest again in your software</small></button></div></div>
       <div id="s-cutmsg"></div>
     </div>
   </div>
@@ -1822,6 +1824,75 @@ $('#s-pdf').onclick=()=>{
   if(sMulti()&&sCache.key&&!sCache.deep){sCache={key:sCache.key,R:sNest(sLast.list,sLast.shapes,true),deep:true};sCalc()}
   if(!sLast.count){toast('Nothing to save yet');return}
   pdfOpen(sheetsPDF(),'Nest')};
+
+/* ===== DXF export (Manuel 2026-12-16: "export a nesting file ... so things don't have to be done twice") =====
+   Every laser/plasma nesting program (ProNest, SigmaNEST, TruTops, BySoft, Amada, Mitsubishi, CypCut...) opens DXF.
+   Two exports: (1) nested sheets, one DXF per layout, parts where CutPilot put them, to cut as laid out;
+   (2) a ZIP with one DXF per part + parts.csv, to nest again in the shop's own software.
+   Plain R12 DXF (POLYLINE/CIRCLE), the version every reader takes. Inch jobs are written in inches ($INSUNITS 1),
+   mm jobs in mm ($INSUNITS 4). App y runs down, DXF y runs up, so y is flipped. Layers: SHEET (outline only,
+   not to cut), PARTS (outer contours + holes), OPEN (open lines from DXF parts, e.g. bend/etch lines). */
+function dxfDoc(H){const f=unit==='in'?1/25.4:1,n=v=>String(+(v*f).toFixed(5)),E=[];
+  const g=(...a)=>{for(let i=0;i<a.length;i+=2)E.push(a[i],a[i+1])};
+  const d={
+    poly(pts,closed,layer){if(pts.length<4)return;g(0,'POLYLINE',8,layer,66,1,10,0,20,0,30,0,70,closed?1:0);
+      for(let i=0;i<pts.length;i+=2)g(0,'VERTEX',8,layer,10,n(pts[i]),20,n(H-pts[i+1]),30,0);g(0,'SEQEND',8,layer)},
+    rect(x,y,l,w,layer){d.poly([x,y,x+l,y,x+l,y+w,x,y+w],true,layer)},
+    circle(cx,cy,r,layer){g(0,'CIRCLE',8,layer,10,n(cx),20,n(H-cy),30,0,40,n(r))},
+    loops(L,x,y){for(const q of L)d.poly(q.p.map((v,i)=>i%2?v+y:v+x),q.c,q.c?'PARTS':'OPEN')},
+    text(){const lay=(nm,c)=>[0,'LAYER',2,nm,70,0,62,c,6,'CONTINUOUS'],T=[];
+      const L=[...lay('0',7),...lay('SHEET',8),...lay('PARTS',7),...lay('OPEN',3)];
+      T.push(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',9,'$INSUNITS',70,unit==='in'?1:4,9,'$MEASUREMENT',70,unit==='in'?0:1,0,'ENDSEC',
+        0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,4,...L,0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES',...E,0,'ENDSEC',0,'EOF');
+      let s='';for(let i=0;i<T.length;i+=2)s+=String(T[i]).padStart(3)+'\r\n'+T[i+1]+'\r\n';return s}};
+  return d}
+// where the parts sit on the sheet: the same centering as the drawing and the PDF
+function sOff(parts,partial){let cx=0,cy=0;if(parts.length&&nestPos==='center'&&!parts.edited){const m=+ss.margin||0,L=+ss.sheetL,W=+ss.sheetW,x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((L-m-x1)-(x0-m))/2);cy=Math.max(0,((W-m-y1)-(y0-m))/2)}return[cx,cy]}
+// the sheet layouts, as in the PDF: one-size jobs share one layout for the full sheets + the last sheet
+function sLayouts(){const r=sLast;
+  if(r.multi)return r.all.map((S,i)=>({name:`Sheet ${i+1}`,parts:S.parts,partial:i===r.all.length-1}));
+  const n=r.sheets||1,part=r.sheets&&r.lastSheet<r.count;
+  if(n===1&&r.lastParts)return[{name:'Sheet 1',parts:r.lastParts,partial:true}];
+  const full={name:(part?n-1:n)>1?`Sheets 1-${part?n-1:n} (cut ${part?n-1:n}x)`:'Sheet 1',parts:r.parts};
+  return part?[full,{name:`Sheet ${n}`,parts:r.lastParts||r.parts.slice(0,r.lastSheet),partial:true}]:[full]}
+function sheetDXF(S){const r=sLast,L=+ss.sheetL,W=+ss.sheetW,d=dxfDoc(W),[cx,cy]=sOff(S.parts,S.partial);d.rect(0,0,L,W,'SHEET');
+  for(const p of S.parts){const X=p.x+cx,Y=p.y+cy,sh=r.multi&&r.shapes&&r.shapes[p.c];
+    if(sh)d.loops(sPartLoops(sh,r.list[p.c],p),X,Y);else if(p.round)d.circle(X+p.l/2,Y+p.w/2,p.l/2,'PARTS');else d.rect(X,Y,p.l,p.w,'PARTS')}
+  return d.text()}
+// the parts of the job, each once, with its total quantity
+function sPartsList(){const r=sLast;
+  if(r.multi)return r.list.map((p,i)=>({tag:p.tag,name:p.file?p.name:'',l:p.l,w:p.w,qty:p.qty,round:p.round,shape:r.shapes&&r.shapes[i]}));
+  return[{tag:'A',name:'',l:+ss.partL,w:sRound()?+ss.partL:+ss.partW,qty:+ss.qty||r.count,round:sRound()}]}
+function partDXF(p){const d=dxfDoc(p.w);if(p.shape)d.loops(p.shape,0,0);else if(p.round)d.circle(p.l/2,p.l/2,p.l/2,'PARTS');else d.rect(0,0,p.l,p.w,'PARTS');return d.text()}
+// small ZIP writer (stored, no compression): enough for a few DXF files and a CSV
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function zipFiles(files){const enc=new TextEncoder(),out=[],cen=[];let off=0;const now=new Date(),
+  dt=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1))&0xffff,dd=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xffff;
+  const u16=(a,v)=>a.push(v&255,(v>>8)&255),u32=(a,v)=>a.push(v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255);
+  for(const f of files){const name=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data;let c=0xFFFFFFFF;for(const b of data)c=CRC_T[(c^b)&255]^(c>>>8);c=(c^0xFFFFFFFF)>>>0;
+    const h=[];u32(h,0x04034b50);u16(h,20);u16(h,0x0800);u16(h,0);u16(h,dt);u16(h,dd);u32(h,c);u32(h,data.length);u32(h,data.length);u16(h,name.length);u16(h,0);
+    const ce=[];u32(ce,0x02014b50);u16(ce,20);u16(ce,20);u16(ce,0x0800);u16(ce,0);u16(ce,dt);u16(ce,dd);u32(ce,c);u32(ce,data.length);u32(ce,data.length);u16(ce,name.length);u16(ce,0);u16(ce,0);u16(ce,0);u16(ce,0);u32(ce,0);u32(ce,off);
+    out.push(new Uint8Array(h),name,data);cen.push(new Uint8Array(ce),name);off+=h.length+name.length+data.length}
+  const cs=cen.reduce((t,a)=>t+a.length,0),e=[];u32(e,0x06054b50);u16(e,0);u16(e,0);u16(e,files.length);u16(e,files.length);u32(e,cs);u32(e,off);u16(e,0);
+  const all=[...out,...cen,new Uint8Array(e)],z=new Uint8Array(all.reduce((t,a)=>t+a.length,0));let o=0;for(const a of all){z.set(a,o);o+=a.length}return z}
+const fileSafe=s=>String(s).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim().slice(0,60);
+function saveExport(name,data,ext,label){const bytes=typeof data==='string'?new TextEncoder().encode(data):data;
+  if(window.cutcalc&&cutcalc.saveExport){cutcalc.saveExport({name,data:bytes,ext,label}).then(r=>{if(r&&r.ok)toast(label+' saved');else if(!(r&&r.canceled))toast('Save failed'+(r&&r.error?': '+r.error:''))});return}
+  const url=URL.createObjectURL(new Blob([bytes],{type:ext==='zip'?'application/zip':'application/dxf'})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),6e4);toast(label+' downloaded')}
+function sExportReady(){if(sMulti()&&sCache.key&&!sCache.deep){sCache={key:sCache.key,R:sNest(sLast.list,sLast.shapes,true),deep:true};sCalc()}
+  if(!sLast.count){toast('Nothing to export yet');return false}return true}
+const sExpBase=()=>{const job=fileSafe(pdfJob());return'CutPilot '+(job||'nest')};
+$('#s-dxf').onclick=()=>{const m=$('#s-dxfm'),open=m.hidden;m.hidden=!open;$('#s-dxf').setAttribute('aria-expanded',open);$('#s-dxfu').textContent=unit==='in'?'inches':'mm'};
+$('#s-dxf-nest').onclick=()=>{if(!sExportReady())return;const S=sLayouts(),base=sExpBase();
+  if(S.length===1)saveExport(`${base} - ${S[0].name}.dxf`,sheetDXF(S[0]),'dxf','DXF');
+  else saveExport(`${base} - ${sLast.multi?S.length:sLast.sheets} sheets.zip`,zipFiles(S.map(s=>({name:`${fileSafe(s.name)}.dxf`,data:sheetDXF(s)}))),'zip','ZIP')};
+$('#s-dxf-parts').onclick=()=>{if(!sExportReady())return;const P=sPartsList(),u=unit==='in',f=u?1/25.4:1,num=v=>+(v*f).toFixed(4),used=new Set();
+  const t=ss.thick>0?num(+ss.thick):'',mat=[ss.metal?withMetal(ss.metal,'Sheet',SHEET_MATS()):'',ss.note||''].filter(Boolean).join(' - '),q=v=>/[",\r\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
+  const files=P.map(p=>{let nm=fileSafe(p.name?p.name.replace(/\.dxf$/i,''):'Part '+p.tag)||'Part';while(used.has(nm.toLowerCase()))nm+='-'+p.tag;used.add(nm.toLowerCase());return{p,name:nm+'.dxf'}});
+  const rows=[['Part','File','Shape','Length','Width','Qty','Material','Thickness','Units'],...files.map(({p,name})=>[p.tag,name,p.shape?'DXF outline':p.round?'Round':'Rectangle',num(p.l),num(p.round?p.l:p.w),p.qty,mat,t,u?'in':'mm'])];
+  const csv=rows.map(r=>r.map(v=>q(String(v))).join(',')).join('\r\n')+'\r\n';
+  saveExport(`${sExpBase()} - parts.zip`,zipFiles([...files.map(({p,name})=>({name,data:partDXF(p)})),{name:'parts.csv',data:csv}]),'zip','ZIP')};
 
 /* ================= CONVERT ================= */
 let cs={dir:'in2mm',den:16,val:'',...load('cc.conv2',{})};
