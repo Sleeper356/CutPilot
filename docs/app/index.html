@@ -456,7 +456,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="stat"><b id="s-spare">–</b><span id="s-spare-l">spare parts</span></div>
       </div>
       <p class="err" id="s-msg" hidden></p>
-      <div class="seg" role="group" aria-label="Sheet" id="s-pick" hidden style="margin:0 8px 10px 0;display:inline-flex;flex-wrap:wrap"></div><div class="seg" role="group" aria-label="Nest position" id="s-pos" style="margin:0 0 10px;display:inline-flex"><button data-pos="center">Center on sheet</button><button data-pos="corner">Push to corner</button></div> <button class="btn sm" id="s-full" style="margin:0 0 10px;vertical-align:top">⛶ Full screen</button>
+      <div class="seg" role="group" aria-label="Sheet" id="s-pick" hidden style="margin:0 8px 10px 0;display:inline-flex;flex-wrap:wrap"></div><div class="seg" role="group" aria-label="Nest position" id="s-pos" style="margin:0 0 10px;display:inline-flex"><button data-pos="center">Center on sheet</button><button data-pos="corner">Push to corner</button></div> <div class="seg" role="group" aria-label="Leftover cut on the last sheet" id="s-lcut" hidden style="margin:0 0 10px;display:inline-flex" title="Where the leftover goes on the last sheet. Drag the dashed line to move the cut."><button data-lc="end">Leftover at end</button><button data-lc="side">Leftover at side</button></div> <button class="btn sm" id="s-full" style="margin:0 0 10px;vertical-align:top">⛶ Full screen</button>
       <div class="fig" id="s-fig"><svg id="draw" role="img" aria-label="Sheet layout drawing"></svg><div id="s-fsbar"><button class="btn sm" id="s-fs-out" aria-label="Zoom out">−</button><button class="btn sm" id="s-fs-in" aria-label="Zoom in">+</button><button class="btn sm" id="s-fs-fit">Fit</button><button class="btn sm" id="s-fs-turn">↻ Turn 90°</button><span class="note" style="margin:0;flex:1">Drag to move a part. Zoomed in: drag the empty sheet to look around.</span><button class="btn sm" id="s-fs-x">✕ Close</button></div></div>
       <div class="acts" id="s-edit" hidden style="margin:0 0 8px;align-items:center"><button class="btn sm" id="s-turn" disabled>↻ Turn 90°</button><button class="btn sm" id="s-reset" hidden>Reset layout</button><span class="note" style="margin:0">Drag a part to move it. Tap a part, then Turn 90°.</span></div>
       <div class="legend" id="s-legend"><span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span></div>
@@ -1138,7 +1138,7 @@ let sCutArm=0;
 $('#s-cut').onclick=()=>{const r=sLast,n=r.sheets||0,b=$('#s-cut');if(!n){toast('Enter the parts and quantity first');return}
   const {from}=sStock(n);let lec=null;
   try{lec=r.multi?sEndCut(r.all[n-1].parts):r.lastParts?sEndCut(r.lastParts):null}catch(e){}
-  const min=invMin(),keep=lec&&lec.left>=min-.01&&ss.sheetW>=min-.01?{len:lec.left,wid:+ss.sheetW}:null;
+  const min=invMin(),keep=lec&&lec.left>=min-.01&&lec.len>=min-.01?{len:Math.max(lec.left,lec.len),wid:Math.min(lec.left,lec.len)}:null;
   if(Date.now()-sCutArm>4000){sCutArm=Date.now();b.textContent='Tap again to update stock';
     $('#s-cutmsg').innerHTML=`<p class="note">This takes ${from} sheet${from===1?'':'s'} out of stock${keep?` and adds the leftover ${esc(lenTxt(keep.len))} × ${esc(lenTxt(keep.wid))}`:''}.</p>`;
     setTimeout(()=>{b.textContent='Mark job as cut';$('#s-cutmsg').innerHTML=''},4000);return}
@@ -1439,13 +1439,55 @@ let sLast={count:0,parts:[]};
 let nestPos=load('cc.nestPos','center'); // Manuel: centered by default, corner as an option
 function sPosBtns(){document.querySelectorAll('#s-pos button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pos===nestPos))}
 $('#s-pos').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nestPos=b.dataset.pos;store('cc.nestPos',nestPos);sPosBtns();sCalc()});
+function sCutUI(on){const el=$('#s-lcut');el.hidden=!on;if(!on)return;el.style.display='inline-flex';el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lc===sCutDir()))}
+$('#s-lcut').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ss.lcut={...(ss.lcut||{}),dir:b.dataset.lc};store('cc.sheet3',ss);sPick=null;sCalc()});
+// drag the leftover cut line; it stops at the parts (snaps tight when close) and lands on 1/16″ or 1 mm marks
+{const svg=$('#draw');let cd=null;
+  svg.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('[data-cut]');if(!g||!sGeo)return;
+    const P=sGeo.parts,ec=sEndCut(P);if(!ec)return;e.stopImmediatePropagation();e.preventDefault();
+    cd={id:e.pointerId,g,ec,pos:ec.x,start:ec.side?e.clientY:e.clientX,k:sGeo.k,z:sFS()?sZoom.z:1};try{svg.setPointerCapture(e.pointerId)}catch(_){}},true);
+  svg.addEventListener('pointermove',e=>{if(!cd||e.pointerId!==cd.id)return;e.stopImmediatePropagation();e.preventDefault();
+    const ec=cd.ec,st=unit==='in'?IN/16:1,d=((ec.side?e.clientY:e.clientX)-cd.start)/cd.k;let p=ec.x+d;
+    const tol=8/cd.k;p=p<ec.tight+tol?ec.tight:Math.round(p/st)*st;p=Math.min(Math.max(p,ec.tight),ec.D-st);cd.pos=p;
+    const off=(p-ec.x)*cd.k/cd.z;cd.g.setAttribute('transform',ec.side?`translate(0 ${off})`:`translate(${off} 0)`);
+    toast(`${ec.side?'Side':'End'} cut at ${fmtMM(p)} · leftover ${fmtMM(ec.D-p-(+ss.gap||0)/2)}`)},true);
+  const up=e=>{if(!cd||e.pointerId!==cd.id)return;e.stopImmediatePropagation();const c=cd;cd=null;const dir=c.ec.side?'side':'end';
+    ss.lcut={...(ss.lcut||{}),dir,at:{...((ss.lcut||{}).at||{}),[dir]:Math.abs(c.pos-c.ec.tight)<1e-6?null:c.pos}};store('cc.sheet3',ss);sCalc()};
+  svg.addEventListener('pointerup',up,true);svg.addEventListener('pointercancel',up,true)}
 sPosBtns();
 // Last sheet of a job (Manuel 2026-12-11): parts packed to one end, so one end cut leaves ONE leftover piece.
 // parts always stay at least the kerf/gap from the sheet edge, even with no edge margin (Manuel 2026-12-16: centred parts touched the edge)
 const sEdge=()=>Math.max(+ss.margin||0,+ss.gap||0);
-function sEndCut(parts){const g=+ss.gap||0,x1=parts.reduce((m,p)=>Math.max(m,p.x+p.l),0),st=unit==='in'?IN/16:1;
-  const x=Math.min(ss.sheetL,Math.ceil((x1+g/2)/st-1e-6)*st),left=ss.sheetL-x-g/2;// cut line on a readable 1/16″ or 1 mm mark
-  return left>Math.max(.5,ss.sheetL*.01)?{x,left}:null}
+// Leftover cut line on the last sheet (Manuel 2026-12-16: "snap a line where the leftover material should be ... up and down").
+// ss.lcut={dir:'end'|'side',at:{end,side}}: 'end' = line across the width, leftover piece at the end (as before);
+// 'side' = line along the length, the last sheet is packed toward one long edge and the leftover is a full-length strip.
+// The line can be dragged: it snaps tight to the parts (half a kerf past them) or to 1/16″ / 1 mm marks, never into a part.
+const sCutDir=()=>ss.lcut&&ss.lcut.dir==='side'?'side':'end';
+function sEndCut(parts){if(!parts||!parts.length)return null;
+  const g=+ss.gap||0,st=unit==='in'?IN/16:1,dir=sCutDir(),side=dir==='side',D=side?+ss.sheetW:+ss.sheetL,O=side?+ss.sheetL:+ss.sheetW,[cx,cy]=sOff(parts,true);
+  const e1=parts.reduce((m,p)=>Math.max(m,side?p.y+cy+p.w:p.x+cx+p.l),0),tight=Math.min(D,Math.ceil((e1+g/2)/st-1e-6)*st);
+  const at=ss.lcut&&ss.lcut.at&&ss.lcut.at[dir]!=null?+ss.lcut.at[dir]:null;
+  const x=at==null?tight:Math.min(D,Math.max(tight,Math.round(at/st)*st)),left=D-x-g/2;// cut line on a readable 1/16″ or 1 mm mark
+  return left>Math.max(.5,D*.01)?{x,left,side,len:O,tight,D}:null}
+const sCutTxt=ec=>ec.side?`side cut at ${fmtMM(ec.x)} from the top edge, one leftover strip ${fmtMM(ec.len)} × ${fmtMM(ec.left)}`:`end cut at ${fmtMM(ec.x)}, one leftover piece ${fmtMM(ec.left)} × ${fmtMM(ec.len)}`;
+// repack the last sheet's parts toward the top long edge (least width used), for a side strip. Done as a nest on the
+// sheet turned 90° (parts turned the other way first, so they keep their own turn and the rotation setting holds).
+let sSideC={};
+function sSidePack(parts,list,shapes){if(!parts||!parts.length||parts.edited)return parts;
+  const one=!list,L=+ss.sheetL,W=+ss.sheetW;
+  if(one)list=[{tag:'A',l:+ss.partL,w:sRound()?+ss.partL:+ss.partW,round:sRound()}];
+  const cnt=new Map();parts.forEach(p=>{const c=one?0:p.c;cnt.set(c,(cnt.get(c)||0)+1)});
+  const key=JSON.stringify([L,W,ss.margin,ss.gap,ss.rotate,list,[...cnt]]);if(sSideC.key===key&&sSideC.src===parts)return sSideC.parts;
+  const idx=[...cnt.keys()],items=idx.map(c=>{const it=list[c],sh=shapes&&shapes[c];return{tag:it.tag,l:it.w,w:it.l,qty:cnt.get(c),round:!!it.round,loops:sh?CutShape.turn(sh,it.l,it.w,90):null}});
+  const o={...ss,sheetL:W,sheetW:L,margin:sEdge(),list:items},ext=R=>R&&R.sheets&&R.sheets.length===1?Math.max(...R.sheets[0].parts.map(p=>p.x+p.l)):Infinity;
+  let best=null;try{best=nestMulti({...o,budget:300})}catch(e){}
+  if(items.some(i=>i.loops)){try{const T=nestShapes({...o,budget:300,cells:600});if(ext(T)<ext(best))best=T}catch(e){}}
+  let out=parts;
+  if(ext(best)<Infinity){out=best.sheets[0].parts.map(q=>{const c=idx[q.c||0],it=list[c],l=q.w,w=q.l,p={...q,c:one?undefined:c,x:L-q.y-q.w,y:q.x,l,w,rot:Math.abs(l-it.l)>1e-6};
+      if(q.ang!=null)p.ang=q.ang;else delete p.ang;if(one)delete p.c;return p});
+    // keep the old layout if the new one is no narrower
+    const e=P=>P.reduce((m,p)=>Math.max(m,p.y+p.w),0);if(e(out)>=e(parts)-1e-6)out=parts}
+  sSideC={key,src:parts,parts:out};return out}
 function sLastParts(r){// one part size: the fewest-length layout for the parts on the last sheet
   const k=r.sheets===1?Math.min(+ss.qty||0,r.count):r.lastSheet;if(!(k>0)||k>=r.count)return null;
   const ext=P=>P.reduce((m,p)=>Math.max(m,p.x+p.l),0);
@@ -1463,7 +1505,7 @@ function sDraw(r){
   let h=`<rect x="${ox}" y="${oy}" width="${ss.sheetL*k}" height="${ss.sheetW*k}" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/>`;
   if(ss.margin>0)h+=`<rect x="${ox+ss.margin*k}" y="${oy+ss.margin*k}" width="${Math.max(0,(ss.sheetL-2*ss.margin)*k)}" height="${Math.max(0,(ss.sheetW-2*ss.margin)*k)}" fill="none" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width=".8" opacity=".5"/>`;
   // center the nest on the sheet: split the leftover evenly on both sides
-  let cx=0,cy=0;if(parts.length&&nestPos==='center'&&!parts.edited){const m=sEdge(),x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((ss.sheetL-m-x1)-(x0-m))/2);cy=Math.max(0,((ss.sheetW-m-y1)-(y0-m))/2)}
+  let[cx,cy]=sOff(parts,partial);
   const Z=sFS()?sZoom:{z:1,px:0,py:0};sGeo=parts.length?{k:k*Z.z,parts,cx,cy}:null;const ed=!!sGeo;
   parts.forEach((p,i)=>{const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=Math.max(.5,p.l*k),hh=Math.max(.5,p.w*k);
     if(ed)h+=`<g data-pi="${i}"${sPick&&sPick.i===i&&sPick.parts===parts?' class="sel"':''}>`;
@@ -1476,9 +1518,12 @@ function sDraw(r){
     if(r.multi&&w>16&&hh>14)h+=`<text x="${lc?X+lc[0]*k:X+w/2}" y="${(lc?Y+lc[1]*k:Y+hh/2)+4}" text-anchor="middle" font-size="${Math.min(12,hh*.6)}" fill="#15181c">${esc(p.tag)}</text>`;
     if(ed)h+='</g>'});
   const fs=W<360?11:12;
-  const ec=partial&&parts.length?sEndCut(parts):null;
-  if(ec){const X=ox+ec.x*k,w=ss.sheetL*k-ec.x*k;h+=`<line x1="${X}" y1="${oy-2}" x2="${X}" y2="${oy+ss.sheetW*k+2}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="6 4"/>`;
-    if(w>60)h+=`<text x="${X+w/2}" y="${oy+ss.sheetW*k/2}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">Leftover</text><text x="${X+w/2}" y="${oy+ss.sheetW*k/2+fs+3}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">${esc(fmtMM(ec.left))} × ${esc(fmtMM(ss.sheetW))}</text>`}
+  const ec=partial&&parts.length?sEndCut(parts):null;sGeo&&(sGeo.cut=ec?{ox,oy,k}:null);
+  if(ec){const lw=ec.side?ss.sheetL*k:ss.sheetW*k,X=ec.side?ox:ox+ec.x*k,Y=ec.side?oy+ec.x*k:oy,x2=ec.side?ox+lw:X,y2=ec.side?Y:oy+lw;
+    // the line is a handle: drag it to move the cut (wide clear stroke makes it easy to grab)
+    h+=`<g id="s-cutg" data-cut="1" style="cursor:${ec.side?'ns-resize':'ew-resize'}"><line x1="${ec.side?X-2:X}" y1="${ec.side?Y:Y-2}" x2="${ec.side?x2+2:x2}" y2="${ec.side?y2:y2+2}" stroke="transparent" stroke-width="18"/><line x1="${ec.side?X-2:X}" y1="${ec.side?Y:Y-2}" x2="${ec.side?x2+2:x2}" y2="${ec.side?y2:y2+2}" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4"/></g>`;
+    const bw=ec.side?lw:ss.sheetL*k-ec.x*k,bh=ec.side?ss.sheetW*k-ec.x*k:lw,bx=ec.side?ox:X,by=ec.side?Y:oy;
+    if(bw>60&&bh>(fs*2+6))h+=`<text x="${bx+bw/2}" y="${by+bh/2}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">Leftover</text><text x="${bx+bw/2}" y="${by+bh/2+fs+3}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">${esc(ec.side?fmtMM(ec.len)+' × '+fmtMM(ec.left):fmtMM(ec.left)+' × '+fmtMM(ec.len))}</text>`}
   h+=`<text x="${ox+ss.sheetL*k/2}" y="${oy+ss.sheetW*k+16}" text-anchor="middle" font-size="${fs}" fill="var(--mute)">${esc(fmtMM(ss.sheetL))}</text>`;
   h+=`<text transform="translate(${ox-8},${oy+ss.sheetW*k/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" fill="var(--mute)">${esc(fmtMM(ss.sheetW))}</text>`;
   s.innerHTML=Z.z!==1?`<g id="s-zg" transform="translate(${Z.px} ${Z.py}) scale(${Z.z})">${h}</g>`:h;sEditUI();
@@ -1592,7 +1637,7 @@ function sEditUI(){const P=sShown(),on=!!(P&&P.length);$('#s-edit').hidden=!on;
     for(let rad=1;!ok&&rad<=40;rad++)for(const[ux,uy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const t={...c,x:c.x+ux*rad*st,y:c.y+uy*rad*st};if(sFree(P,sPick.i,t,sLast)){Object.assign(c,{x:t.x,y:t.y});ok=true;break}}
     sDL=Infinity;if(!ok){toast('No room to turn it here. Drag it to an open spot first.');return}
     Object.assign(p,c);sEdited(P);sCalc()};
-  $('#s-reset').onclick=()=>{sCache={};sOne={};sPick=null;sCalc();toast('Layout reset')}}
+  $('#s-reset').onclick=()=>{sCache={};sOne={};sSideC={};sPick=null;sCalc();toast('Layout reset')}}
 // Full screen nest view with zoom (Manuel 2026-12-14: "full screen page of the nest, so it's up closer").
 let sZoom={z:1,px:0,py:0},sPan=null;
 const sFS=()=>$('#s-fig').classList.contains('fs');
@@ -1635,9 +1680,10 @@ function sCalcMulti(){
   else if(sCache.key===key)R=sCache.R;
   else{R=sNest(list,shapes,false);sCache={key,R,deep:false};clearTimeout(sDeepT);
     sDeepT=setTimeout(()=>{if(sCache.key!==key)return;sCache={key,R:sNest(list,shapes,true),deep:true};sCalc()},350)}
+  if(sCutDir()==='side'&&R.sheets.length){const S=R.sheets.at(-1),P=sSidePack(S.parts,list,shapes);if(P!==S.parts)R={...R,sheets:[...R.sheets.slice(0,-1),{...S,parts:P}]}}
   const n=R.sheets.length;if(sSel>=n)sSel=0;
   const cur=n?R.sheets[sSel]:{parts:[],usage:0};
-  const r={multi:true,count:R.count,parts:cur.parts,sheets:n||undefined,usageTotal:R.usageTotal||0,list,all:R.sheets,shapes};sLast=r;
+  sCutUI(n>0);const r={multi:true,count:R.count,parts:cur.parts,sheets:n||undefined,usageTotal:R.usageTotal||0,list,all:R.sheets,shapes};sLast=r;
   const pct=v=>(v*100).toFixed(1)+'%';
   $('#s-count').textContent=R.count;$('#s-count-l').textContent='parts in job';
   $('#s-sheets').textContent=n||'–';$('#s-use').textContent=pct(R.usageTotal||0);
@@ -1651,7 +1697,7 @@ function sCalcMulti(){
   $('#s-pick').hidden=n<2;$('#s-pick').innerHTML=n>1?R.sheets.map((S,i)=>`<button data-i="${i}" aria-pressed="${i===sSel}">Sheet ${i+1}</button>`).join(''):'';
   $('#s-legend').innerHTML=list.map((p,i)=>`<span><i style="background:${S_COL[[...new Set(list.map(q=>q.tag))].indexOf(p.tag)%S_COL.length]}"></i>${esc(p.tag)} ${esc(sSize(p))} × ${p.qty}</span>`).join('')+'<span><i style="background:var(--sheet)"></i>Offcut</span>';
   const lec=n?sEndCut(R.sheets[n-1].parts):null;
-  $('#s-detail').textContent=n?R.sheets.map((S,i)=>{const c={};S.parts.forEach(p=>c[p.tag]=(c[p.tag]||0)+1);return`Sheet ${i+1}: `+Object.entries(c).map(([t,k])=>`${t} × ${k}`).join(', ')+` (${pct(S.usage)})`}).join('. ')+'.'+(lec?` Last sheet: end cut at ${fmtMM(lec.x)}, one leftover piece ${fmtMM(lec.left)} × ${fmtMM(ss.sheetW)}.`:''):'';
+  $('#s-detail').textContent=n?R.sheets.map((S,i)=>{const c={};S.parts.forEach(p=>c[p.tag]=(c[p.tag]||0)+1);return`Sheet ${i+1}: `+Object.entries(c).map(([t,k])=>`${t} × ${k}`).join(', ')+` (${pct(S.usage)})`}).join('. ')+'.'+(lec?` Last sheet: ${sCutTxt(lec)}.`:''):'';
   const ar=ss.sheetL>0&&ss.sheetW>0?Math.min(3,Math.max(.6,ss.sheetL/ss.sheetW)):2;
   $('#draw').parentElement.style.aspectRatio=ar;
   sDraw(r);sInvDraw();sStock(n);
@@ -1664,7 +1710,8 @@ function sCalc(){
   const key=JSON.stringify([ss.sheetL,ss.sheetW,ss.margin,ss.gap,ss.rotate,ss.partL,ss.partW,ss.qty,ss.shape||'rect',over]);let r;
   if(sOne.key===key)r=sOne.r;
   else{r=over?{count:0,parts:[],usagePerSheet:0}:sRound()?nestRound({...ss,margin:sEdge(),dia:ss.partL}):nest({...ss,margin:sEdge()});r.lastParts=r.sheets?sLastParts(r):null;sOne={key,r};sPick=null}
-  sLast=r;
+  if(sCutDir()==='side'&&r.lastParts){const P=sSidePack(r.lastParts,null,null);if(P!==r.lastParts)r={...r,lastParts:P}}
+  sLast=r;sCutUI(true);
   if(sRound())$('#s-legend').innerHTML='<span><i style="background:var(--part)"></i>Round part</span><span><i style="background:var(--sheet)"></i>Offcut</span>';
   const pct=v=>(v*100).toFixed(1)+'%';
   $('#s-count').textContent=r.count;$('#s-use').textContent=pct(r.usagePerSheet||0);
@@ -1679,7 +1726,7 @@ function sCalc(){
   const rot=r.parts.filter(p=>p.rot).length;
   let d=r.count?sRound()?`${r.count} round parts per sheet, in ${r.stagger?'staggered':'straight'} rows. `:`${r.count-rot} as entered${rot?`, ${rot} rotated`:''}. `:'';
   if(r.sheets)d+=`${r.sheets} sheet${r.sheets>1?'s':''} for ${ss.qty} parts, last sheet holds ${r.lastSheet}. Usage over all sheets ${pct(r.usageTotal)}.`;
-  if(r.lastParts){const ec=sEndCut(r.lastParts);if(ec)d+=` Last sheet: end cut at ${fmtMM(ec.x)}, one leftover piece ${fmtMM(ec.left)} × ${fmtMM(ss.sheetW)}.`}
+  if(r.lastParts){const ec=sEndCut(r.lastParts);if(ec)d+=` Last sheet: ${sCutTxt(ec)}.`}
   $('#s-detail').textContent=d;
   const ar=ss.sheetL>0&&ss.sheetW>0?Math.min(3,Math.max(.6,ss.sheetL/ss.sheetW)):2;
   $('#draw').parentElement.style.aspectRatio=ar;
@@ -1765,7 +1812,7 @@ function pdfOpen(bytes,kind){const job=pdfJob().replace(/[\\/:*?"<>|]+/g,'-').sl
   setTimeout(()=>URL.revokeObjectURL(url),6e4)}
 function pdfSheet(d,parts,multi,center,box,partial){
   const L=+ss.sheetL,W=+ss.sheetW,m=+ss.margin||0,e=sEdge(),k=Math.min(box.w/L,box.h/W),ox=box.x+(box.w-L*k)/2,oy=box.y;
-  let cx=0,cy=0;if(center&&parts.length&&!parts.edited){const x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((L-e-x1)-(x0-e))/2);cy=Math.max(0,((W-e-y1)-(y0-e))/2)}
+  const[cx,cy]=center?sOff(parts,partial):[0,0];
   d.rect(ox,oy,L*k,W*k,{fill:PDFC.sheet,stroke:PDFC.ink,lw:1.2});
   if(m>0)d.rect(ox+m*k,oy+m*k,(L-2*m)*k,(W-2*m)*k,{stroke:'#8a939b',lw:.5,dash:[3,2]});
   for(const p of parts){const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=p.l*k,h=p.w*k,fc=multi?PDF_COL[p.c%PDF_COL.length]:p.rot?PDFC.rot:'#ffffff';
@@ -1775,9 +1822,12 @@ function pdfSheet(d,parts,multi,center,box,partial){
     else if(p.round)d.circle(X+w/2,Y+h/2,w/2,{fill:fc,stroke:PDFC.ink,lw:.5});else d.rect(X,Y,w,h,{fill:fc,stroke:PDFC.ink,lw:.5});
     const fs=Math.min(9,h*.5,w*.45);if(multi&&fs>=4)d.text(p._lc?X+p._lc[0]*k:X+w/2,(p._lc?Y+p._lc[1]*k:Y+h/2)+fs*.35,p.tag,{size:fs,align:'center'})}
   const ec=partial&&parts.length?sEndCut(parts):null;
-  if(ec){const X=ox+ec.x*k,w=L*k-ec.x*k;d.line(X,oy-3,X,oy+W*k+3,{stroke:PDFC.acc,lw:1.6,dash:[5,3]});
-    if(w>50){d.text(X+w/2,oy+W*k/2-2,'Leftover',{size:10,align:'center',bold:true});d.text(X+w/2,oy+W*k/2+11,fmtMM(ec.left)+' × '+fmtMM(W),{size:10,align:'center'})}
+  if(ec&&!ec.side){const X=ox+ec.x*k,w=L*k-ec.x*k;d.line(X,oy-3,X,oy+W*k+3,{stroke:PDFC.acc,lw:1.6,dash:[5,3]});
+    if(w>50){d.text(X+w/2,oy+W*k/2-2,'Leftover',{size:10,align:'center',bold:true});d.text(X+w/2,oy+W*k/2+11,fmtMM(ec.left)+' × '+fmtMM(ec.len),{size:10,align:'center'})}
     d.text(X,oy-6,'End cut at '+fmtMM(ec.x),{size:8,align:'center',color:PDFC.acc})}
+  else if(ec){const Y=oy+ec.x*k,h=W*k-ec.x*k;d.line(ox-3,Y,ox+L*k+3,Y,{stroke:PDFC.acc,lw:1.6,dash:[5,3]});
+    if(h>26){d.text(ox+L*k/2,Y+h/2-2,'Leftover',{size:10,align:'center',bold:true});d.text(ox+L*k/2,Y+h/2+11,fmtMM(ec.len)+' × '+fmtMM(ec.left),{size:10,align:'center'})}
+    d.text(ox+L*k+4,Y+3,'Side cut at '+fmtMM(ec.x),{size:8,color:PDFC.acc})}
   d.text(ox+L*k/2,oy+W*k+14,fmtMM(L),{size:9,align:'center',color:PDFC.mute});d.text(ox-6,oy+W*k/2,fmtMM(W),{size:9,align:'center',rot:-90,color:PDFC.mute})}
 function sheetsPDF(){
   const r=sLast,multi=!!r.multi,pct=v=>(v*100).toFixed(1)+'%',d=pdfDoc('Nest report').newPage();
@@ -1847,14 +1897,14 @@ function dxfDoc(H){const f=unit==='in'?1/25.4:1,n=v=>String(+(v*f).toFixed(5)),E
     circle(cx,cy,r,layer){g(0,'CIRCLE',8,layer,10,n(cx),20,n(H-cy),30,0,40,n(r))},
     loops(L,x,y){for(const q of L)d.poly(q.p.map((v,i)=>i%2?v+y:v+x),q.c,q.c?'PARTS':'OPEN')},
     text(){const lay=(nm,c)=>[0,'LAYER',2,nm,70,0,62,c,6,'CONTINUOUS'],T=[];
-      const L=[...lay('0',7),...lay('SHEET',8),...lay('PARTS',7),...lay('OPEN',3)];
+      const L=[...lay('0',7),...lay('SHEET',8),...lay('PARTS',7),...lay('OPEN',3),...lay('CUT',1)];
       // no spread of E here: a big nest has hundreds of thousands of codes ("Maximum call stack size exceeded" in 1.22.0)
       const W=A=>{let o='';for(let i=0;i<A.length;i+=2)o+=String(A[i]).padStart(3)+'\r\n'+A[i+1]+'\r\n';return o};
       return W([0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',9,'$INSUNITS',70,unit==='in'?1:4,9,'$MEASUREMENT',70,unit==='in'?0:1,0,'ENDSEC',
         0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,4,...L,0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES'])+W(E)+W([0,'ENDSEC',0,'EOF'])}};
   return d}
 // where the parts sit on the sheet: the same centering as the drawing and the PDF (sEdge: the 1.21.3 edge-gap rule, when present)
-function sOff(parts,partial){let cx=0,cy=0;if(parts.length&&nestPos==='center'&&!parts.edited){const m=typeof sEdge==='function'?sEdge():+ss.margin||0,L=+ss.sheetL,W=+ss.sheetW,x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((L-m-x1)-(x0-m))/2);cy=Math.max(0,((W-m-y1)-(y0-m))/2)}return[cx,cy]}
+function sOff(parts,partial){let cx=0,cy=0;if(parts.length&&nestPos==='center'&&!parts.edited){const m=typeof sEdge==='function'?sEdge():+ss.margin||0,L=+ss.sheetL,W=+ss.sheetW,x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));const sd=partial&&typeof sCutDir==='function'&&sCutDir()==='side';cx=partial&&!sd?0:Math.max(0,((L-m-x1)-(x0-m))/2);cy=sd?0:Math.max(0,((W-m-y1)-(y0-m))/2)}return[cx,cy]}
 // the sheet layouts, as in the PDF: one-size jobs share one layout for the full sheets + the last sheet
 function sLayouts(){const r=sLast;
   if(r.multi)return r.all.map((S,i)=>({name:`Sheet ${i+1}`,parts:S.parts,partial:i===r.all.length-1}));
@@ -1865,6 +1915,7 @@ function sLayouts(){const r=sLast;
 function sheetDXF(S){const r=sLast,L=+ss.sheetL,W=+ss.sheetW,d=dxfDoc(W),[cx,cy]=sOff(S.parts,S.partial);d.rect(0,0,L,W,'SHEET');
   for(const p of S.parts){const X=p.x+cx,Y=p.y+cy,sh=r.multi&&r.shapes&&r.shapes[p.c];
     if(sh)d.loops(sPartLoops(sh,r.list[p.c],p),X,Y);else if(p.round)d.circle(X+p.l/2,Y+p.w/2,p.l/2,'PARTS');else d.rect(X,Y,p.l,p.w,'PARTS')}
+  const ec=S.partial?sEndCut(S.parts):null;if(ec)d.poly(ec.side?[0,ec.x,L,ec.x]:[ec.x,0,ec.x,W],false,'CUT');// leftover cut line
   return d.text()}
 // the parts of the job, each once, with its total quantity
 function sPartsList(){const r=sLast;
