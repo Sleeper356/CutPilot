@@ -51,7 +51,7 @@ tr:last-child td{border-bottom:0}th{font-size:13px;color:var(--mute);font-weight
 <div id="dash" hidden>
   <div class="bar"><h1 style="margin:0;flex:1">Overview</h1><span class="mute" id="upd"></span><button class="b" id="reload" style="width:auto;margin:0">Refresh</button></div>
   <div class="stats" id="stats"></div>
-  <div class="tabs" id="tabs"><button data-t="cust" class="on">Customers</button><button data-t="msgs">Help messages</button><button data-t="keys">License keys</button><button data-t="subs">Subscriptions</button></div>
+  <div class="tabs" id="tabs"><button data-t="cust" class="on">Customers</button><button data-t="msgs">Help messages</button><button data-t="keys">License keys</button><button data-t="subs">Subscriptions</button><button data-t="geo">Visitors map</button></div>
   <section id="t-cust"><div class="bar"><input id="q" placeholder="Search email or name"><select id="f"><option value="">All customers</option><option>Paying</option><option>Trial</option><option>Trial ended</option><option>Canceled</option></select></div><div class="card tw"><table id="ct"></table></div></section>
   <section id="t-msgs" hidden><div id="ml"></div></section>
   <section id="t-keys" hidden>
@@ -62,7 +62,14 @@ tr:last-child td{border-bottom:0}th{font-size:13px;color:var(--mute);font-weight
       <div id="kout" hidden><p class="mute" style="margin:6px 0">New key for <b id="koname"></b>. Copy it and send it to them:</p><textarea id="kokey" readonly rows="3" style="width:100%;font:13px ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea>
       <button class="b" id="kcopy" style="width:auto">Copy key</button></div>
       <p class="err" id="kerr"></p></div>
-    <div class="card tw"><table id="kt"></table></div><p class="mute">Keys for friends and shops. They work offline and are not tied to an account. The person enters the key in CutPilot under “I have a license key”.</p></section>
+    <div class="card tw"><table id="kt"></table></div><p class="mute">Keys for friends and shops. They work offline and are not tied to an account. The person enters the key in CutPilot under “I have a license key”. Remove turns a key off: CutPilot locks again the next time it is opened online (CutPilot 1.16.0 or newer).</p></section>
+  <section id="t-geo" hidden>
+    <div class="bar"><select id="gd"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select><span class="mute" id="gsum"></span></div>
+    <div class="card" style="padding:0;overflow:hidden"><div id="gmap" style="height:460px"></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px">
+      <div class="card tw"><table id="gc"></table></div><div class="card tw"><table id="gp"></table></div><div class="card tw"><table id="gpg"></table></div></div>
+    <p class="mute">Website visits, one per browser per session. Places are Cloudflare's rough guess from the internet address (often the nearest big city). No addresses are stored. The CutPilot app itself is not counted.</p>
+  </section>
   <section id="t-subs" hidden><div class="card tw"><table id="st"></table></div><p class="mute">Stripe subscriptions the server has heard about. Test-mode ones are marked “test”.</p></section>
 </div>
 <p class="err" id="derr"></p>
@@ -121,7 +128,12 @@ function render(){const now=D.now,A=D.accounts.map(a=>({...a,st:status(a,now)}))
     <pre>${esc(m.message)}</pre><div class="hd"><span class="meta">${esc(m.where?'From: '+m.where:'')}</span><span class="sp"></span><button data-i="${i}">${m.status==='new'?'Mark as seen':'Mark as new'}</button></div></div>`).join('')||'<p class="mute">No help messages yet.</p>';
   $('ml').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const m=D.messages[+b.dataset.i],st=m.status==='new'?'seen':'new';b.disabled=true;
     const r=await post('admin/msg',{token:tok,key:m.key,status:st}).catch(()=>({}));if(r.ok){m.status=st;render()}else{b.disabled=false;$('derr').textContent=r.error||'Could not save.'}});
-  $('kt').innerHTML='<tr><th>Name</th><th>Plan</th><th>Expires</th><th>Made</th><th>Note</th><th>Key</th></tr>'+(D.keys.slice().reverse().map(k=>`<tr><td>${esc(k.name)}</td><td>${esc(k.kind)}</td><td>${esc(k.expires)}</td><td>${esc(k.made)}</td><td>${esc(k.note||'')}</td><td><code>…${esc(k.tail)}</code>${k.key?` <button class="kc" data-k="${esc(k.key)}" style="font:inherit;font-size:13px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer">Copy</button>`:''}</td></tr>`).join('')||'<tr><td colspan=6 class=mute>No keys listed.</td></tr>');
+  $('kt').innerHTML='<tr><th>Name</th><th>Plan</th><th>Expires</th><th>Made</th><th>Note</th><th>Key</th><th></th></tr>'+(D.keys.slice().reverse().map(k=>`<tr><td>${esc(k.name)}</td><td>${esc(k.kind)}</td><td>${esc(k.expires)}</td><td>${esc(k.made)}</td><td>${esc(k.note||'')}</td><td><code>…${esc(k.tail)}</code>${k.key?` <button class="kc" data-k="${esc(k.key)}" style="font:inherit;font-size:13px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer">Copy</button>`:''}</td><td>${k.key?`<button class="kr" data-t="${esc(k.tail)}" style="font:inherit;font-size:13px;padding:2px 10px;border-radius:8px;border:1px solid var(--bad);background:none;color:var(--bad);cursor:pointer">Remove</button>`:''}</td></tr>`).join('')||'<tr><td colspan=7 class=mute>No keys listed.</td></tr>')+
+    ((D.revoked||[]).length?'<tr><td colspan=7 style="padding-top:18px"><b>Turned off</b></td></tr>'+D.revoked.slice().reverse().map(k=>`<tr class="mute"><td>${esc(k.name)}</td><td>${esc(k.kind)}</td><td colspan=2>removed ${esc(k.removed)}</td><td></td><td><code>…${esc(k.tail)}</code></td><td></td></tr>`).join(''):'');
+  $('kt').querySelectorAll('.kr').forEach(b=>b.onclick=async()=>{
+    if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to turn off';setTimeout(()=>{if(b.isConnected&&!b.disabled){delete b.dataset.sure;b.textContent='Remove'}},4000);return}
+    b.disabled=true;b.textContent='Removing…';const r=await post('admin/delkey',{token:tok,tail:b.dataset.t}).catch(()=>({error:'Could not reach the server.'}));
+    if(r.ok){$('kerr').textContent='';load()}else{b.disabled=false;b.textContent='Remove';delete b.dataset.sure;if(r.needPassword)return load();$('kerr').textContent=r.error||'Could not remove the key.'}});
   $('kt').querySelectorAll('.kc').forEach(b=>b.onclick=()=>copy(b.dataset.k,b));
   $('st').innerHTML='<tr><th>Email</th><th>Plan</th><th>Status</th><th>Paid until</th><th>Mode</th></tr>'+(D.subs.map(s=>`<tr><td>${esc(s.email)}</td><td>${esc(s.plan)}</td><td>${esc(s.status)}${s.ending?' (ending)':''}</td><td>${day(s.until)}</td><td>${s.test?'test':'live'}</td></tr>`).join('')||'<tr><td colspan=5 class=mute>No subscriptions yet.</td></tr>')}
 function copy(t,b){const done=()=>{const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1500)};
@@ -132,7 +144,28 @@ $('kmake').onclick=async()=>{const name=$('kn').value.trim();$('kerr').textConte
   $('koname').textContent=r.rec.name;$('kokey').value=r.key;$('kout').hidden=false;$('kn').value='';$('kno').value='';D.keys.push(r.rec);render()};
 $('kcopy').onclick=()=>copy($('kokey').value,$('kcopy'));
 $('q').oninput=()=>D&&render();$('f').onchange=()=>D&&render();
-$('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['cust','msgs','keys','subs'].forEach(x=>$('t-'+x).hidden=x!==t)};
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['cust','msgs','keys','subs','geo'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='geo')geoLoad()};
+// Visitors map (Leaflet + OpenStreetMap tiles, loaded only when this tab opens)
+let gMap=null,gLayer=null;
+function needLeaflet(){return window.L?Promise.resolve():new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
+  const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const cName=c=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(c)||c}catch(e){return c}};
+async function geoLoad(){$('gsum').textContent='Loading…';
+  const r=await post('admin/geo',{token:tok,days:+$('gd').value}).catch(()=>({error:'Could not reach the server.'}));
+  if(r.needPassword)return load();if(r.error){$('gsum').textContent=r.error;return}
+  const total=Object.values(r.c).reduce((a,b)=>a+b,0),C=Object.entries(r.c).sort((a,b)=>b[1]-a[1]);
+  const P=Object.entries(r.p).map(([k,n])=>{const[ll,city,reg,cc]=k.split('|'),[la,lo]=ll.split(',').map(Number);return{la,lo,city,reg,cc,n}}).sort((a,b)=>b.n-a.n);
+  $('gsum').textContent=`${total} visit${total===1?'':'s'} from ${C.length} countr${C.length===1?'y':'ies'}`;
+  $('gc').innerHTML='<tr><th>Country</th><th>Visits</th></tr>'+(C.map(([c,n])=>`<tr><td>${esc(c==='??'||c==='XX'?'Unknown':cName(c))}</td><td>${n}</td></tr>`).join('')||'<tr><td colspan=2 class=mute>No visits yet.</td></tr>');
+  $('gp').innerHTML='<tr><th>City</th><th>Visits</th></tr>'+(P.slice(0,50).map(p=>`<tr><td>${esc([p.city,p.reg,p.cc].filter(Boolean).join(', '))}</td><td>${p.n}</td></tr>`).join('')||'<tr><td colspan=2 class=mute>No visits yet.</td></tr>');
+  $('gpg').innerHTML='<tr><th>Page</th><th>Visits</th></tr>'+(Object.entries(r.pg).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<tr><td>${esc(p)}</td><td>${n}</td></tr>`).join('')||'<tr><td colspan=2 class=mute>No visits yet.</td></tr>');
+  try{await needLeaflet()}catch(e){$('gsum').textContent+=' (map could not load)';return}
+  if(!gMap){gMap=L.map('gmap',{worldCopyJump:true}).setView([30,-40],2);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'&copy; OpenStreetMap contributors'}).addTo(gMap)}
+  setTimeout(()=>gMap.invalidateSize(),50);if(gLayer)gLayer.remove();gLayer=L.layerGroup().addTo(gMap);
+  const mx=Math.max(1,...P.map(p=>p.n));
+  P.forEach(p=>L.circleMarker([p.la,p.lo],{radius:5+14*Math.sqrt(p.n/mx),color:'#f25c05',weight:1,fillColor:'#f25c05',fillOpacity:.55}).bindTooltip(`${esc([p.city,p.reg,p.cc].filter(Boolean).join(', '))}: ${p.n}`).addTo(gLayer));
+  if(P.length)gMap.fitBounds(L.latLngBounds(P.map(p=>[p.la,p.lo])).pad(.3),{maxZoom:6})}
+$('gd').onchange=geoLoad;
 load();
 </script>
 </body></html>
