@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parts Per Sheet Calculator and Sheet Nesting for Steel Plate | CutPilot</title>
+<meta name="description" content="Calculate how many parts fit on a sheet of steel, aluminum or plywood. Rectangles, round discs and DXF parts, nested by true shape with kerf. Shows how many sheets to buy.">
+<link rel="canonical" href="https://cutpilotpro.com/sheet-nesting-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cutpilotpro.com/sheet-nesting-calculator/">
+<meta property="og:title" content="Parts Per Sheet Calculator and Sheet Nesting for Steel Plate | CutPilot">
+<meta property="og:description" content="Calculate how many parts fit on a sheet of steel, aluminum or plywood. Rectangles, round discs and DXF parts, nested by true shape with kerf. Shows how many sheets to buy.">
+<meta property="og:image" content="https://cutpilotpro.com/shot-bars.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain shop talk, short sentences, like a tool catalogue page.
+   IDEA: a length of steel bar marked out for cutting, the thing the app makes.
+   PICTURE: a big drawn bar with parts, kerf and offcut hatching, plus real app screenshots.
+   COLOUR and TYPE: the app's own: near-black, steel greys, safety orange #f25c05; Barlow Condensed + Barlow.
+   LAYOUT: dark hero band with the bar across full width, then features grid, screenshots, install steps, footer. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1823);--card:light-dark(#e8eef4,#182434);--ink:light-dark(#14263d,#e9eef4);--mute:light-dark(#4f6276,#9db0c4);--line:light-dark(#c9d4df,#2a3a4e);--acc:#f25c05;--acc2:light-dark(#c24600,#ff8a47);--dark:#14263d;--s1:#8fa3b8;--s2:#d3dde8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(32px,4.4vw,46px)}h3{font-size:24px}
+a{color:var(--acc2)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(36px,5vw,80px) max(5vw,16px)}
+nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px max(5vw,16px);background:var(--dark);color:#fff}
+nav .logo{display:flex;align-items:center;gap:10px;font:700 26px "Barlow Condensed",sans-serif;color:#fff;text-decoration:none;margin-right:auto}
+nav .logo img{width:34px;height:34px;border-radius:8px}
+nav a.l{color:#cfd5da;text-decoration:none;font-weight:500}nav a.l:hover{color:#fff}
+.hero{background:var(--dark);color:#fff;padding-top:clamp(24px,4vw,56px)}
+.hero h1{font-size:clamp(44px,7vw,84px);max-width:14ch}
+.hero p.lead{font-size:clamp(18px,2vw,21px);color:#cfd5da;max-width:58ch;margin:18px 0 28px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:12px;font:600 18px Barlow,sans-serif;text-decoration:none;border:2px solid transparent}
+.btn.main{background:var(--acc);color:#fff}.btn.main:hover{background:#d94f00}
+.btn.ghost{border-color:#4a5158;color:#fff}.btn.ghost:hover{border-color:#fff}
+.btn:focus-visible,a:focus-visible{outline:3px solid #ffb27a;outline-offset:3px}
+.small{font-size:14px;color:#9aa3ab;margin-top:12px}
+/* the bar */
+.bar{margin-top:clamp(36px,5vw,64px)}
+.bar .row{display:flex;height:clamp(56px,8vw,92px);border-radius:6px;overflow:hidden;box-shadow:0 18px 30px -18px #000}
+.bar .p{flex:var(--w) 0 0;display:grid;place-items:center;font:700 clamp(15px,2vw,22px) "Barlow Condensed",sans-serif;color:#15181c;background:linear-gradient(#eef1f3,var(--s1) 55%,#8d969e);border-right:3px solid #15181c}
+.bar .p small{display:block;font:500 clamp(11px,1.2vw,14px) Barlow,sans-serif;color:#2c3237;text-align:center}
+.bar .off{flex:var(--w) 0 0;background:repeating-linear-gradient(135deg,#f25c05 0 8px,#ffd2b8 8px 16px);display:grid;place-items:center;font:700 clamp(13px,1.6vw,18px) "Barlow Condensed",sans-serif;color:#15181c}
+.bar .cap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;color:#9aa3ab;font-size:14px}
+.bar .p{animation:in .5s ease-out backwards}.bar .p:nth-child(2){animation-delay:.08s}.bar .p:nth-child(3){animation-delay:.16s}.bar .p:nth-child(4){animation-delay:.24s}.bar .p:nth-child(5){animation-delay:.32s}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){.bar .p{animation:none}}
+/* features */
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:32px}
+.f{background:var(--card);border-radius:16px;padding:22px}
+.f svg{width:40px;height:40px;color:var(--acc)}
+.f h3{margin:12px 0 6px}.f p{margin:0;color:var(--mute)}
+/* shots */
+.shots{background:var(--card)}
+.sg{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;margin-top:32px;align-items:start}
+figure{margin:0}figure img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);box-shadow:0 20px 40px -28px #000}
+figcaption{color:var(--mute);font-size:15px;margin-top:10px}
+/* steps */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:40px;margin-top:28px}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 22px 56px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 20px "Barlow Condensed",sans-serif}
+ol.steps b{display:block;font-size:18px}
+.note{background:var(--card);border-left:4px solid var(--acc);border-radius:8px;padding:16px 18px;margin-top:6px}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}
+.cta{background:var(--acc);color:#fff;text-align:center}
+.cta h2{font-size:clamp(34px,5vw,54px)}.cta p{margin:12px auto 26px;max-width:52ch;font-size:19px}
+.cta .btn.ghost{border-color:#14263d;color:#14263d;margin-left:8px}.cta .btn.ghost:hover{background:#14263d;color:#fff}.cta .btn.main{background:#14263d}.cta .btn.main:hover{background:#000}
+footer{background:var(--dark);color:#9aa3ab;font-size:15px;padding:28px max(5vw,16px)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer a{color:#cfd5da}
+.feat{}@media(max-width:960px){.feat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.feat{grid-template-columns:minmax(0,1fr)}}
+/* compare + pricing */
+.cmp{width:100%;border-collapse:collapse;margin-top:28px;font-size:16px}
+.cmp th,.cmp td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp thead th{font:700 22px "Barlow Condensed",sans-serif;border-bottom:2px solid var(--ink)}
+.cmp td:nth-child(n+2),.cmp th:nth-child(n+2){text-align:center;width:110px}
+.cmp td small{display:block;color:var(--mute);font-size:14px}
+.y{color:var(--acc);font-weight:700}.n{color:var(--mute)}
+.grp td{background:var(--card);font-weight:600}
+.draft{display:inline-block;background:#fff3e0;color:#8a3a00;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600;margin-top:10px}
+.bill{display:inline-flex;border:2px solid var(--line);border-radius:12px;padding:3px;margin-top:22px}
+.bill button{min-height:44px;padding:0 18px;border:0;border-radius:9px;background:none;color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.bill button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bill button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px;max-width:820px}
+.plan{background:var(--bg);border-radius:18px;padding:26px;display:flex;flex-direction:column;border:2px solid transparent}
+.plan.hot{border-color:var(--acc)}
+.plan h3{font-size:28px}.plan .tag{font-size:14px;color:var(--acc2);font-weight:600;min-height:21px}
+.price{font:700 clamp(40px,5vw,52px) "Barlow Condensed",sans-serif;margin:10px 0 0;white-space:nowrap}
+.price small{font:500 17px Barlow,sans-serif;color:var(--mute)}
+.per{color:var(--mute);font-size:15px;min-height:24px}
+.plan ul{padding-left:20px;margin:16px 0 22px;flex:1}.plan li{margin-bottom:6px}
+.plan .soon{opacity:.55;cursor:default}.plan .btn{justify-content:center;background:var(--ink);color:var(--bg)}.plan.hot .btn{background:var(--acc);color:#fff}
+@media(max-width:900px){.plans{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp{font-size:14px}.cmp th,.cmp td{padding:10px 6px}.cmp td:nth-child(n+2),.cmp th:nth-child(n+2){width:62px}.cmp thead th{font-size:18px}}
+@media(max-width:700px){.sg{grid-template-columns:minmax(0,1fr)}nav a.l{display:none}.bar .p small{display:none}}
+
+.lp{max-width:860px}
+.lp h2{margin:34px 0 10px;font-size:clamp(28px,3.6vw,38px)}
+.lp p,.lp li{color:var(--ink)}
+.lp ol,.lp ul{padding-left:22px}.lp li{margin:6px 0}
+.faq details{border-bottom:1px solid var(--line);padding:12px 0}
+.faq summary{cursor:pointer;font-weight:600;font-size:18px}
+.faq p{color:var(--mute);margin:8px 0 0}
+.tbl{width:100%;border-collapse:collapse;font-size:16px;margin-top:12px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}
+.tbl th{font:700 19px "Barlow Condensed",sans-serif}
+.conv{background:var(--card);border-radius:16px;padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:620px}
+.conv label{display:block;font-weight:600;margin-bottom:6px}
+.conv input{width:100%;font:500 22px Barlow,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.conv output{grid-column:1/-1;color:var(--mute)}
+.crumbs{font-size:14px;color:#9aa3ab;margin-bottom:14px}.crumbs a{color:#cfd5da}
+.more{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:10px}
+@media(max-width:600px){.conv{grid-template-columns:1fr}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Parts Per Sheet Calculator and Sheet Nesting for Steel Plate | CutPilot","url":"https://cutpilotpro.com/sheet-nesting-calculator/","description":"Calculate how many parts fit on a sheet of steel, aluminum or plywood. Rectangles, round discs and DXF parts, nested by true shape with kerf. Shows how many sheets to buy.","isPartOf":{"@type":"WebSite","name":"CutPilot","url":"https://cutpilotpro.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CutPilot","item":"https://cutpilotpro.com/"},{"@type":"ListItem","position":2,"name":"Parts per sheet calculator","item":"https://cutpilotpro.com/sheet-nesting-calculator/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I calculate how many parts fit on a sheet?","acceptedAnswer":{"@type":"Answer","text":"For rectangles, divide the usable sheet width and length by the part size plus the gap, both ways round, and keep the better count. Mixed sizes, round parts and odd shapes need nesting software. CutPilot does all of these."}},{"@type":"Question","name":"Does it work with metric sheets?","acceptedAnswer":{"@type":"Answer","text":"Yes. Use inches or millimeters, with standard metric sheet sizes or your own."}},{"@type":"Question","name":"Can I import DXF files?","acceptedAnswer":{"@type":"Answer","text":"Yes. Drag DXF flat patterns onto the page. STEP files are coming. Native SolidWorks files and STL cannot be read, so export a DXF."}},{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Every feature is free for 14 days. After that Full is $2.99 a month or $24 a year."}}]}]}</script>
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="logo" href="../"><img src="../icon-192.png" alt="">CutPilot</a>
+  <a class="l" href="../#features">Features</a>
+  <a class="l" href="../#pricing">Pricing</a>
+  <a class="l" href="../#faq">FAQ</a>
+  <a class="l" href="../help/">Help</a>
+</nav>
+<header class="hero band">
+  <div class="wrap">
+    <div class="crumbs"><a href="../">CutPilot</a> › Parts per sheet calculator</div>
+    <h1>How many parts fit on a sheet?</h1>
+    <p class="lead">Pick your sheet size, enter your parts and the cutting gap. CutPilot nests them, draws every sheet and tells you how many sheets to buy.</p>
+    <div class="btns">
+      <a class="btn main" href="../app/">Open the calculator</a>
+      <a class="btn ghost" href="../#install">Get it for Windows</a>
+    </div>
+    <p class="small">Free 14-day trial. Works in your browser, on your phone and on Windows.</p>
+  </div>
+</header>
+<main class="band">
+  <div class="wrap lp">
+
+    <h2>A parts per sheet calculator for real shop work</h2>
+    <p>Whether you cut on a plasma table, laser, waterjet, shear or panel saw, the question is the same: how many parts fit on a 4x8 or 5x10 sheet, and how many sheets do I need for the job? CutPilot answers it for one part size or many, with the gap between parts for your kerf and edge trim.</p>
+    <h2>What you can nest</h2>
+    <ul>
+      <li><b>Rectangles</b> of one size or several (A, B, C…), turned 90° where it fits more.</li>
+      <li><b>Round parts and discs</b>, nested as real circles so they tuck into each other's gaps. Good for flanges, base plates and blanks.</li>
+      <li><b>DXF parts</b> from SolidWorks, Inventor, Fusion or any CAD program. Drop the flat pattern in and it is nested by its true outline, holes and all.</li>
+    </ul>
+    <h2>How to use it</h2>
+    <ol>
+      <li>Pick a standard sheet size or save your own.</li>
+      <li>Enter the gap between parts and the edge margin.</li>
+      <li>Enter your parts and quantities, or drag DXF files onto the page.</li>
+      <li>See each sheet drawn with its parts, the sheet count and the yield. Drag parts by hand if you want, then Save PDF for the operator.</li>
+    </ol>
+    <h2>Example: discs on a 4x8 sheet</h2>
+    <p>Lined up in a square grid, 10" discs with a 1/4" gap fit 4 across and 9 down: 36 discs. Nested in staggered rows, more fit because each row drops into the gaps of the row before it. CutPilot tries both and keeps the layout that fits the most.</p>
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>How do I calculate how many parts fit on a sheet?</summary><p>For rectangles, divide the usable sheet width and length by the part size plus the gap, both ways round, and keep the better count. Mixed sizes, round parts and odd shapes need nesting software. CutPilot does all of these.</p></details>
+      <details><summary>Does it work with metric sheets?</summary><p>Yes. Use inches or millimeters, with standard metric sheet sizes or your own.</p></details>
+      <details><summary>Can I import DXF files?</summary><p>Yes. Drag DXF flat patterns onto the page. STEP files are coming. Native SolidWorks files and STL cannot be read, so export a DXF.</p></details>
+      <details><summary>Is it free?</summary><p>Every feature is free for 14 days. After that Full is $2.99 a month or $24 a year.</p></details>
+    </div>
+    <h2>More CutPilot tools</h2>
+    <div class="more">
+      <a href="../linear-cutting-calculator/">Linear cutting calculator</a>
+      <a href="../mm-to-inches/">mm to inches converter</a>
+      <a href="../">Everything CutPilot does</a>
+    </div>
+  </div>
+</main>
+<section class="cta band">
+  <div class="wrap">
+    <h2>Try it free for 14 days.</h2>
+    <p>Every feature, no card needed to start. Bars, sheets, stock, order lists and the shop calculator in one program.</p>
+    <a class="btn main" href="../app/">Open CutPilot</a>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <span>CutPilot · cutting calculator for metal and wood shops</span>
+    <span><a href="../linear-cutting-calculator/">Linear cutting calculator</a> · <a href="../sheet-nesting-calculator/">Parts per sheet</a> · <a href="../mm-to-inches/">mm to inches</a> · <a href="../help/">Help</a> · <a href="../privacy/">Privacy</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

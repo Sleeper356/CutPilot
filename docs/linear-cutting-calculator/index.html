@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linear Cutting Calculator for Steel Bar, Tube and Lumber | CutPilot</title>
+<meta name="description" content="Linear cutting calculator and cut list optimizer. Enter your stock length, blade kerf and part lengths; get the fewest bars to buy, where to cut and the offcut. Inch, feet and mm.">
+<link rel="canonical" href="https://cutpilotpro.com/linear-cutting-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cutpilotpro.com/linear-cutting-calculator/">
+<meta property="og:title" content="Linear Cutting Calculator for Steel Bar, Tube and Lumber | CutPilot">
+<meta property="og:description" content="Linear cutting calculator and cut list optimizer. Enter your stock length, blade kerf and part lengths; get the fewest bars to buy, where to cut and the offcut. Inch, feet and mm.">
+<meta property="og:image" content="https://cutpilotpro.com/shot-bars.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain shop talk, short sentences, like a tool catalogue page.
+   IDEA: a length of steel bar marked out for cutting, the thing the app makes.
+   PICTURE: a big drawn bar with parts, kerf and offcut hatching, plus real app screenshots.
+   COLOUR and TYPE: the app's own: near-black, steel greys, safety orange #f25c05; Barlow Condensed + Barlow.
+   LAYOUT: dark hero band with the bar across full width, then features grid, screenshots, install steps, footer. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1823);--card:light-dark(#e8eef4,#182434);--ink:light-dark(#14263d,#e9eef4);--mute:light-dark(#4f6276,#9db0c4);--line:light-dark(#c9d4df,#2a3a4e);--acc:#f25c05;--acc2:light-dark(#c24600,#ff8a47);--dark:#14263d;--s1:#8fa3b8;--s2:#d3dde8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(32px,4.4vw,46px)}h3{font-size:24px}
+a{color:var(--acc2)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(36px,5vw,80px) max(5vw,16px)}
+nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px max(5vw,16px);background:var(--dark);color:#fff}
+nav .logo{display:flex;align-items:center;gap:10px;font:700 26px "Barlow Condensed",sans-serif;color:#fff;text-decoration:none;margin-right:auto}
+nav .logo img{width:34px;height:34px;border-radius:8px}
+nav a.l{color:#cfd5da;text-decoration:none;font-weight:500}nav a.l:hover{color:#fff}
+.hero{background:var(--dark);color:#fff;padding-top:clamp(24px,4vw,56px)}
+.hero h1{font-size:clamp(44px,7vw,84px);max-width:14ch}
+.hero p.lead{font-size:clamp(18px,2vw,21px);color:#cfd5da;max-width:58ch;margin:18px 0 28px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:12px;font:600 18px Barlow,sans-serif;text-decoration:none;border:2px solid transparent}
+.btn.main{background:var(--acc);color:#fff}.btn.main:hover{background:#d94f00}
+.btn.ghost{border-color:#4a5158;color:#fff}.btn.ghost:hover{border-color:#fff}
+.btn:focus-visible,a:focus-visible{outline:3px solid #ffb27a;outline-offset:3px}
+.small{font-size:14px;color:#9aa3ab;margin-top:12px}
+/* the bar */
+.bar{margin-top:clamp(36px,5vw,64px)}
+.bar .row{display:flex;height:clamp(56px,8vw,92px);border-radius:6px;overflow:hidden;box-shadow:0 18px 30px -18px #000}
+.bar .p{flex:var(--w) 0 0;display:grid;place-items:center;font:700 clamp(15px,2vw,22px) "Barlow Condensed",sans-serif;color:#15181c;background:linear-gradient(#eef1f3,var(--s1) 55%,#8d969e);border-right:3px solid #15181c}
+.bar .p small{display:block;font:500 clamp(11px,1.2vw,14px) Barlow,sans-serif;color:#2c3237;text-align:center}
+.bar .off{flex:var(--w) 0 0;background:repeating-linear-gradient(135deg,#f25c05 0 8px,#ffd2b8 8px 16px);display:grid;place-items:center;font:700 clamp(13px,1.6vw,18px) "Barlow Condensed",sans-serif;color:#15181c}
+.bar .cap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;color:#9aa3ab;font-size:14px}
+.bar .p{animation:in .5s ease-out backwards}.bar .p:nth-child(2){animation-delay:.08s}.bar .p:nth-child(3){animation-delay:.16s}.bar .p:nth-child(4){animation-delay:.24s}.bar .p:nth-child(5){animation-delay:.32s}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){.bar .p{animation:none}}
+/* features */
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:32px}
+.f{background:var(--card);border-radius:16px;padding:22px}
+.f svg{width:40px;height:40px;color:var(--acc)}
+.f h3{margin:12px 0 6px}.f p{margin:0;color:var(--mute)}
+/* shots */
+.shots{background:var(--card)}
+.sg{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;margin-top:32px;align-items:start}
+figure{margin:0}figure img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);box-shadow:0 20px 40px -28px #000}
+figcaption{color:var(--mute);font-size:15px;margin-top:10px}
+/* steps */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:40px;margin-top:28px}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 22px 56px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 20px "Barlow Condensed",sans-serif}
+ol.steps b{display:block;font-size:18px}
+.note{background:var(--card);border-left:4px solid var(--acc);border-radius:8px;padding:16px 18px;margin-top:6px}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}
+.cta{background:var(--acc);color:#fff;text-align:center}
+.cta h2{font-size:clamp(34px,5vw,54px)}.cta p{margin:12px auto 26px;max-width:52ch;font-size:19px}
+.cta .btn.ghost{border-color:#14263d;color:#14263d;margin-left:8px}.cta .btn.ghost:hover{background:#14263d;color:#fff}.cta .btn.main{background:#14263d}.cta .btn.main:hover{background:#000}
+footer{background:var(--dark);color:#9aa3ab;font-size:15px;padding:28px max(5vw,16px)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer a{color:#cfd5da}
+.feat{}@media(max-width:960px){.feat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.feat{grid-template-columns:minmax(0,1fr)}}
+/* compare + pricing */
+.cmp{width:100%;border-collapse:collapse;margin-top:28px;font-size:16px}
+.cmp th,.cmp td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp thead th{font:700 22px "Barlow Condensed",sans-serif;border-bottom:2px solid var(--ink)}
+.cmp td:nth-child(n+2),.cmp th:nth-child(n+2){text-align:center;width:110px}
+.cmp td small{display:block;color:var(--mute);font-size:14px}
+.y{color:var(--acc);font-weight:700}.n{color:var(--mute)}
+.grp td{background:var(--card);font-weight:600}
+.draft{display:inline-block;background:#fff3e0;color:#8a3a00;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600;margin-top:10px}
+.bill{display:inline-flex;border:2px solid var(--line);border-radius:12px;padding:3px;margin-top:22px}
+.bill button{min-height:44px;padding:0 18px;border:0;border-radius:9px;background:none;color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.bill button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bill button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px;max-width:820px}
+.plan{background:var(--bg);border-radius:18px;padding:26px;display:flex;flex-direction:column;border:2px solid transparent}
+.plan.hot{border-color:var(--acc)}
+.plan h3{font-size:28px}.plan .tag{font-size:14px;color:var(--acc2);font-weight:600;min-height:21px}
+.price{font:700 clamp(40px,5vw,52px) "Barlow Condensed",sans-serif;margin:10px 0 0;white-space:nowrap}
+.price small{font:500 17px Barlow,sans-serif;color:var(--mute)}
+.per{color:var(--mute);font-size:15px;min-height:24px}
+.plan ul{padding-left:20px;margin:16px 0 22px;flex:1}.plan li{margin-bottom:6px}
+.plan .soon{opacity:.55;cursor:default}.plan .btn{justify-content:center;background:var(--ink);color:var(--bg)}.plan.hot .btn{background:var(--acc);color:#fff}
+@media(max-width:900px){.plans{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp{font-size:14px}.cmp th,.cmp td{padding:10px 6px}.cmp td:nth-child(n+2),.cmp th:nth-child(n+2){width:62px}.cmp thead th{font-size:18px}}
+@media(max-width:700px){.sg{grid-template-columns:minmax(0,1fr)}nav a.l{display:none}.bar .p small{display:none}}
+
+.lp{max-width:860px}
+.lp h2{margin:34px 0 10px;font-size:clamp(28px,3.6vw,38px)}
+.lp p,.lp li{color:var(--ink)}
+.lp ol,.lp ul{padding-left:22px}.lp li{margin:6px 0}
+.faq details{border-bottom:1px solid var(--line);padding:12px 0}
+.faq summary{cursor:pointer;font-weight:600;font-size:18px}
+.faq p{color:var(--mute);margin:8px 0 0}
+.tbl{width:100%;border-collapse:collapse;font-size:16px;margin-top:12px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}
+.tbl th{font:700 19px "Barlow Condensed",sans-serif}
+.conv{background:var(--card);border-radius:16px;padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:620px}
+.conv label{display:block;font-weight:600;margin-bottom:6px}
+.conv input{width:100%;font:500 22px Barlow,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.conv output{grid-column:1/-1;color:var(--mute)}
+.crumbs{font-size:14px;color:#9aa3ab;margin-bottom:14px}.crumbs a{color:#cfd5da}
+.more{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:10px}
+@media(max-width:600px){.conv{grid-template-columns:1fr}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Linear Cutting Calculator for Steel Bar, Tube and Lumber | CutPilot","url":"https://cutpilotpro.com/linear-cutting-calculator/","description":"Linear cutting calculator and cut list optimizer. Enter your stock length, blade kerf and part lengths; get the fewest bars to buy, where to cut and the offcut. Inch, feet and mm.","isPartOf":{"@type":"WebSite","name":"CutPilot","url":"https://cutpilotpro.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CutPilot","item":"https://cutpilotpro.com/"},{"@type":"ListItem","position":2,"name":"Linear cutting calculator","item":"https://cutpilotpro.com/linear-cutting-calculator/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is there a free linear cutting calculator?","acceptedAnswer":{"@type":"Answer","text":"CutPilot has a free 14-day trial with every feature, in your browser or on Windows. After that it is $2.99 a month or $24 a year."}},{"@type":"Question","name":"How do I work out how many bars I need?","acceptedAnswer":{"@type":"Answer","text":"Add up the part lengths plus one kerf per cut and divide by the usable bar length for a minimum, then fit the parts onto bars longest first. CutPilot does this for you and tries other combinations to save bars."}},{"@type":"Question","name":"Does it work with metric lengths?","acceptedAnswer":{"@type":"Answer","text":"Yes. Switch between inches and millimeters at any time. Feet, inches and fractions like 36 1/2 are understood too."}},{"@type":"Question","name":"Can it handle different stock lengths?","acceptedAnswer":{"@type":"Answer","text":"Yes. Save the bar lengths you buy and the drops you have on hand. Plans use your stock first, shortest drops first, and the order list shows only what you still need to buy."}},{"@type":"Question","name":"Can I print the cut list?","acceptedAnswer":{"@type":"Answer","text":"Yes. Save PDF gives a cut list with every bar and its cuts, ready for the saw."}}]},{"@type":"HowTo","name":"How to make a cutting list for bar stock","step":[{"@type":"HowToStep","name":"Enter stock","text":"Enter the stock length you buy and any drops you have."},{"@type":"HowToStep","name":"Enter saw","text":"Enter blade kerf, start trim and end drop."},{"@type":"HowToStep","name":"Enter parts","text":"Enter each part length and quantity."},{"@type":"HowToStep","name":"Read the plan","text":"Read how many bars to buy, the cuts on each bar and the offcuts."}]}]}</script>
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="logo" href="../"><img src="../icon-192.png" alt="">CutPilot</a>
+  <a class="l" href="../#features">Features</a>
+  <a class="l" href="../#pricing">Pricing</a>
+  <a class="l" href="../#faq">FAQ</a>
+  <a class="l" href="../help/">Help</a>
+</nav>
+<header class="hero band">
+  <div class="wrap">
+    <div class="crumbs"><a href="../">CutPilot</a> › Linear cutting calculator</div>
+    <h1>Linear cutting calculator for bar, tube and lumber.</h1>
+    <p class="lead">Type your stock length, saw kerf and the parts you need. CutPilot works out how many lengths to buy, which parts go on each one, and what is left over.</p>
+    <div class="btns">
+      <a class="btn main" href="../app/">Open the calculator</a>
+      <a class="btn ghost" href="../#install">Get it for Windows</a>
+    </div>
+    <p class="small">Free 14-day trial. Works in your browser, on your phone and on Windows.</p>
+  </div>
+</header>
+<main class="band">
+  <div class="wrap lp">
+
+    <h2>What a linear cutting calculator does</h2>
+    <p>A linear cutting calculator (also called a 1D cut list optimizer or cutting stock calculator) takes a list of part lengths and fits them onto stock lengths with as little waste as possible. Steel shops use it for bar, flat bar, angle, channel, square and round tube, pipe and rebar. Wood shops use it for lumber, trim and dowel. Doing it by hand on a 20 ft bar with a dozen part sizes takes a long time and usually wastes a bar or two. CutPilot does it in a second.</p>
+    <h2>How to use it</h2>
+    <ol>
+      <li><b>Enter your stock.</b> The bar length you buy, for example 20 ft, 24 ft or 6 m. Add drops you already have in the rack and they get used first.</li>
+      <li><b>Enter the saw.</b> Blade thickness (kerf), a start trim to square the end and the end drop your vise or saw has to hold.</li>
+      <li><b>Enter the parts.</b> Each length and how many you need. Type feet and inches like 3' 4 1/2" or millimeters.</li>
+      <li><b>Read the plan.</b> CutPilot draws every bar with its cuts, shows how many bars to buy and the offcut on each one, and makes an order list and a PDF cut list for the saw.</li>
+    </ol>
+    <h2>Example: 20 ft bar with a 1/8" blade</h2>
+    <p>You need 4 pieces at 48", 6 pieces at 30" and 3 pieces at 22 1/2". That is 439 1/2" of parts, so at least 2 bars of 240". CutPilot fits all 13 pieces on 2 bars, counts the 1/8" kerf on every cut, and shows the drop left on each bar so you know if it is worth keeping.</p>
+    <h2>Why kerf, trim and end drop matter</h2>
+    <p>Every saw cut turns a strip of steel or wood into chips. On a list with 30 cuts, a 1/8" blade eats almost 4". If the calculator ignores kerf, the last part on the bar comes up short. CutPilot adds the blade on every cut and keeps your start trim and end drop off the usable length, so the plan works at the saw.</p>
+    <h2>Also in CutPilot</h2>
+    <ul>
+      <li><a href="../sheet-nesting-calculator/">Parts per sheet calculator</a> for plate and sheet, with rectangles, round parts and DXF files.</li>
+      <li>Shop stock list, so plans use drops on hand before buying new bars.</li>
+      <li>Material order list you can email to your supplier.</li>
+      <li>Shop calculator with fractions and a <a href="../mm-to-inches/">mm to inch converter</a>.</li>
+    </ul>
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>Is there a free linear cutting calculator?</summary><p>CutPilot has a free 14-day trial with every feature, in your browser or on Windows. After that it is $2.99 a month or $24 a year.</p></details>
+      <details><summary>How do I work out how many bars I need?</summary><p>Add up the part lengths plus one kerf per cut and divide by the usable bar length for a minimum, then fit the parts onto bars longest first. CutPilot does this for you and tries other combinations to save bars.</p></details>
+      <details><summary>Does it work with metric lengths?</summary><p>Yes. Switch between inches and millimeters at any time. Feet, inches and fractions like 36 1/2 are understood too.</p></details>
+      <details><summary>Can it handle different stock lengths?</summary><p>Yes. Save the bar lengths you buy and the drops you have on hand. Plans use your stock first, shortest drops first, and the order list shows only what you still need to buy.</p></details>
+      <details><summary>Can I print the cut list?</summary><p>Yes. Save PDF gives a cut list with every bar and its cuts, ready for the saw.</p></details>
+    </div>
+    <h2>More CutPilot tools</h2>
+    <div class="more">
+      <a href="../sheet-nesting-calculator/">Parts per sheet calculator</a>
+      <a href="../mm-to-inches/">mm to inches converter</a>
+      <a href="../">Everything CutPilot does</a>
+    </div>
+  </div>
+</main>
+<section class="cta band">
+  <div class="wrap">
+    <h2>Try it free for 14 days.</h2>
+    <p>Every feature, no card needed to start. Bars, sheets, stock, order lists and the shop calculator in one program.</p>
+    <a class="btn main" href="../app/">Open CutPilot</a>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <span>CutPilot · cutting calculator for metal and wood shops</span>
+    <span><a href="../linear-cutting-calculator/">Linear cutting calculator</a> · <a href="../sheet-nesting-calculator/">Parts per sheet</a> · <a href="../mm-to-inches/">mm to inches</a> · <a href="../help/">Help</a> · <a href="../privacy/">Privacy</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
