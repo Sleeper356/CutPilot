@@ -36,7 +36,7 @@
 #nav-sw #switches{flex-direction:column;align-items:stretch;gap:8px;margin:0 2px 14px}
 #nav-sw .seg{display:flex}#nav-sw .seg button{flex:1}
 /* Simple mode (Manuel): just the linear calculator with trim, drop and blade thickness */
-body.simple #mat-card,body.simple .full-only,body.simple #trade,body.simple #s-metal-row,body.simple #b-out .wt{display:none!important}
+body.simple #mat-card,body.simple .full-only,body.simple #trade,body.simple #set-trade-row,body.simple #s-metal-row,body.simple #b-out .wt{display:none!important}
 .simple-only{display:none}body.simple .simple-only{display:block}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
@@ -70,13 +70,21 @@ details.tips[open] summary{margin-bottom:4px}
   .grid{grid-template-columns:minmax(0,780px) minmax(0,1fr);gap:28px}
   .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
   .icol+.icol{margin-top:0}
-  .setg{max-width:none}
 }
 @media(min-width:2200px){.grid{grid-template-columns:minmax(0,880px) minmax(0,1fr)}}
 /* settings page */
 .note a[href="#settings"]{color:var(--acc2);font-weight:600}
-.setg{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));align-items:start;max-width:1100px}
-.setg .card+.card{margin-top:0}.setg h2{margin-bottom:12px}.setg .seg{display:flex;width:100%;max-width:360px}.setg .seg button{flex:1}
+.setg{max-width:860px}
+.stabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto;scrollbar-width:none}
+.stabs button{flex:none;border:0;background:none;color:var(--mute);font:600 16px Barlow,sans-serif;min-height:44px;padding:0 14px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.stabs button:hover{color:var(--ink)}.stabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.setg h3{font-size:17px;margin:0 0 8px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.srow:first-child{padding-top:2px}.srow:last-child{border-bottom:0;padding-bottom:2px}
+.srow .sl{flex:1;min-width:0}.srow .sl b{font-size:17px;color:var(--ink)}.srow .sl label{color:var(--ink)}.srow .sl .note{margin:2px 0 0}
+.srow .seg{flex:none;min-width:240px}.srow .seg button{flex:1}.srow>input[type=text]{flex:none;width:160px}
+.srow.col{flex-direction:column;align-items:stretch;gap:8px}.srow.col .chips{margin:0}
+@media(max-width:620px){.srow{flex-direction:column;align-items:stretch;gap:8px}.srow .seg{min-width:0;display:flex}.srow>input[type=text]{width:100%;max-width:200px}.stabs button{padding:0 10px}}
 #set-saws .sw{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}#set-saws .sw div{flex:1;min-width:0}#set-saws .sw small{display:block;color:var(--mute)}
 #hset{display:none;text-decoration:none}
 @media(max-width:899px){nav a.nav-set{display:none}#hmenu #hset{display:flex;align-items:center;justify-content:center}}
@@ -359,7 +367,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <div class="full-only">
         <h3 style="margin:18px 0 6px;font-size:16px">Saw</h3>
         <div class="shapes" id="saws" role="group" aria-label="Saw"></div>
-        <p class="note">Tap a saw to use its blade thickness, start trim and end drop. <a href="#settings">Add or change saws in Settings</a></p>
+        <p class="note">Tap a saw to use its blade thickness, start trim and end drop. <a href="#settings" data-gotab="saws">Add or change saws in Settings</a></p>
         </div>
         <details class="tips"><summary>What are start trim and end drop?</summary><p class="note">Start trim is cut off the start of every bar to square it. End drop is the piece left at the end that the saw can't cut, like what the vise has to hold. Use 0 if you don't have one.</p></details>
       </div>
@@ -579,46 +587,41 @@ nav a[aria-current=page]{color:var(--acc2)}
 </section>
 <!-- ============ SETTINGS (1.17.0, Manuel: one place for every setting) ============ -->
 <section id="v-settings" class="view setg" hidden>
-  <div class="card">
-    <h2>Look</h2>
-    <div class="seg" role="group" aria-label="Color mode" id="set-theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
-    <p class="note">Auto follows your computer or phone. Dark is easier on the eyes in a dim shop.</p>
+  <div class="stabs" role="tablist" aria-label="Settings sections">
+    <button role="tab" data-stab="general" id="st-general" aria-controls="sp-general">General</button>
+    <button role="tab" data-stab="saws" id="st-saws" aria-controls="sp-saws">Saws</button>
+    <button role="tab" data-stab="sizes" id="st-sizes" aria-controls="sp-sizes">Sizes &amp; stock</button>
+    <button role="tab" data-stab="account" id="st-account" aria-controls="sp-account">Account</button>
   </div>
-  <div class="card">
-    <h2>Units</h2>
-    <div class="seg" role="group" aria-label="Units" id="set-units"><button data-u="in">inch</button><button data-u="mm">mm</button></div>
-    <p class="note">You can also switch at the top of every page.</p>
+  <div class="card spane" role="tabpanel" id="sp-general" aria-labelledby="st-general">
+    <div class="srow"><div class="sl"><b>Look</b><p class="note">Auto follows your computer or phone. Dark is easier on the eyes in a dim shop.</p></div>
+      <div class="seg" role="group" aria-label="Color mode" id="set-theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
+    <div class="srow"><div class="sl"><b>Units</b><p class="note">You can also switch at the top of every page.</p></div>
+      <div class="seg" role="group" aria-label="Units" id="set-units"><button data-u="in">inch</button><button data-u="mm">mm</button></div></div>
+    <div class="srow"><div class="sl"><b>View</b><p class="note">Simple is just the cut list with blade, trim and drop. Full adds materials, weights, saws and stock.</p></div>
+      <div class="seg" role="group" aria-label="Simple or full" id="mode"><button data-mode="simple">Simple</button><button data-mode="full">Full</button></div></div>
+    <div class="srow" id="set-trade-row"><div class="sl"><b>Trade</b><p class="note">Wood keeps its own jobs, lengths, sheet sizes and saws.</p></div>
+      <div class="seg" role="group" aria-label="Metal or wood" id="trade"><button data-trade="metal">Metal</button><button data-trade="wood">Wood</button></div></div>
   </div>
-  <div class="card">
-    <h2>Workshop</h2>
-    <label>View</label>
-    <div class="seg" role="group" aria-label="Simple or full" id="mode"><button data-mode="simple">Simple</button><button data-mode="full">Full</button></div>
-    <p class="note">Simple is just the cut list with blade, trim and drop. Full adds materials, weights, saws and stock.</p>
-    <label style="margin-top:10px">Trade</label>
-    <div class="seg" role="group" aria-label="Metal or wood" id="trade"><button data-trade="metal">Metal</button><button data-trade="wood">Wood</button></div>
-    <p class="note">Wood keeps its own jobs, lengths, sheet sizes and saws.</p>
-  </div>
-  <div class="card" id="set-saws-card">
-    <h2>Saws</h2>
+  <div class="card spane" role="tabpanel" id="sp-saws" aria-labelledby="st-saws" hidden>
+    <div id="set-saws-card">
+    <h3>Your saws</h3>
     <div id="set-saws"></div>
-    <div class="row2" style="margin:10px 0 6px"><div style="grid-column:1/-1"><label for="saw-name">Saw name</label><input type="text" id="saw-name" autocomplete="off" placeholder="e.g. Cold saw"></div></div>
+    <h3 style="margin-top:18px">Add or change a saw</h3>
+    <div class="row2" style="margin:4px 0 6px"><div style="grid-column:1/-1"><label for="saw-name">Saw name</label><input type="text" id="saw-name" autocomplete="off" placeholder="e.g. Cold saw"></div></div>
     <div class="row3"><div><label for="saw-k">Blade thickness</label><input type="text" id="saw-k" inputmode="decimal" autocomplete="off"></div><div><label for="saw-t">Start trim</label><input type="text" id="saw-t" inputmode="decimal" autocomplete="off"></div><div><label for="saw-d">End drop</label><input type="text" id="saw-d" inputmode="decimal" autocomplete="off"></div></div>
     <div class="acts" style="margin-top:8px"><button class="btn sm pri" id="saw-save">Save saw</button><button class="btn sm" id="saw-clear">Clear</button></div>
     <p class="note">Save each machine once. On Bars, tap a saw to use it. Saving with the same name changes that saw.</p>
+    </div>
   </div>
-  <div class="card">
-    <h2>Saved sizes</h2>
-    <label>Bar lengths</label><div class="chips" id="set-bars" style="margin:4px 0 12px"></div>
-    <label>Sheet sizes</label><div class="chips" id="set-sheets" style="margin:4px 0 6px"></div>
-    <p class="note">Add them on Bars and Sheets with Save this length and Save this size.</p>
+  <div class="card spane" role="tabpanel" id="sp-sizes" aria-labelledby="st-sizes" hidden>
+    <div class="srow col"><div class="sl"><b>Saved bar lengths</b><p class="note">Add them on Bars with Save this length.</p></div><div class="chips" id="set-bars"></div></div>
+    <div class="srow col"><div class="sl"><b>Saved sheet sizes</b><p class="note">Add them on Sheets with Save this size.</p></div><div class="chips" id="set-sheets"></div></div>
+    <div class="srow"><div class="sl"><label for="set-min"><b>Shortest leftover to keep</b></label><p class="note">Shorter drops are counted as scrap when you mark a job as cut. Same setting as on the Stock page.</p></div>
+      <input type="text" id="set-min" inputmode="decimal" autocomplete="off"></div>
   </div>
-  <div class="card">
-    <h2>Stock</h2>
-    <label for="set-min">Shortest leftover to keep</label><input type="text" id="set-min" inputmode="decimal" autocomplete="off" style="max-width:200px">
-    <p class="note">Shorter drops are counted as scrap when you mark a job as cut. Same setting as on the Stock page.</p>
-  </div>
-  <div class="card">
-    <h2>License and account</h2>
+  <div class="card spane" role="tabpanel" id="sp-account" aria-labelledby="st-account" hidden>
+    <h3>License and account</h3>
     <p id="set-lic" style="margin:0 0 10px"></p>
     <div class="acts"><button class="btn sm" id="set-key">Enter or change key</button><button class="btn sm" id="set-pw" hidden>Set a password</button><button class="btn sm" id="set-out" hidden>Sign out</button></div>
     <div id="set-pwrow" hidden style="margin-top:12px"><label for="set-np">New password</label><div class="au-pw" style="max-width:320px"><input type="password" id="set-np" autocomplete="new-password" placeholder="At least 8 characters"><button type="button" class="au-eye" data-eye="set-np">Show</button></div>
@@ -2141,6 +2144,14 @@ function setRender(){
   $('#set-min').placeholder=showMM(12*IN);if(document.activeElement!==$('#set-min'))$('#set-min').value=load('cc.invMin',0)>0?showMM(invMin()):'';
   $('#set-lic').textContent=$('#lic-status').innerText.replace(/\s*Sign (out|in)\s*$/,'').trim()||'Trial';
   $('#set-out').hidden=!auth;$('#set-pw').hidden=!auth||!pwOn();$('#set-pw').textContent=auth&&auth.account&&auth.account.hasPw?'Change password':'Set a password';if(!auth)$('#set-pwrow').hidden=true}
+/* 1.20.5 (Manuel: settings page cluttered): Settings split into tabs; last tab remembered in cc.setTab */
+function setTab(t){if(!document.getElementById('sp-'+t))t='general';
+  document.querySelectorAll('.stabs [data-stab]').forEach(b=>{const on=b.dataset.stab===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
+  document.querySelectorAll('#v-settings .spane').forEach(p=>p.hidden=p.id!=='sp-'+t);try{localStorage.setItem('cc.setTab',JSON.stringify(t))}catch(e){}}
+$('.stabs').addEventListener('click',e=>{const b=e.target.closest('[data-stab]');if(b)setTab(b.dataset.stab)});
+$('.stabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const B=[...document.querySelectorAll('.stabs [data-stab]')],i=B.findIndex(b=>b.getAttribute('aria-selected')==='true'),n=B[(i+(e.key==='ArrowRight'?1:B.length-1))%B.length];setTab(n.dataset.stab);n.focus()});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-gotab]');if(a)setTab(a.dataset.gotab)},true);
+setTab((()=>{try{return JSON.parse(localStorage.getItem('cc.setTab'))||'general'}catch(e){return 'general'}})());
 $('#set-theme').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme(b.dataset.th)});
 $('#set-units').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setUnit(b.dataset.u);setRender()}});
 $('#u-mm').addEventListener('click',setRender);$('#u-in').addEventListener('click',setRender);
