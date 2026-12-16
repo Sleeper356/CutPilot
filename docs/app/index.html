@@ -145,7 +145,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 /* sheet */
 .fig{position:relative;aspect-ratio:2/1;max-height:60vh;margin:4px 0 8px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
-#draw g[data-pi]{cursor:grab}#draw g.sel>*{stroke:light-dark(#0b1a2b,#fff);stroke-width:3}#draw g.bad>*{fill:#f2a0a0;stroke:var(--bad)}
+#draw g[data-pi]{cursor:grab}#draw.ltool,#draw.ltool g[data-pi]{cursor:crosshair}#s-ltool[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}#draw g.sel>*{stroke:light-dark(#0b1a2b,#fff);stroke-width:3}#draw g.bad>*{fill:#f2a0a0;stroke:var(--bad)}
 @media(pointer:coarse){#draw:has(g.sel){touch-action:none}}@media(pointer:fine){#draw{touch-action:none}}
 #s-fsbar{display:none}.fig.fs{position:fixed;inset:0;z-index:60;max-height:none;aspect-ratio:auto!important;margin:0;background:var(--bg)}
 .fig.fs svg{inset:60px 8px 8px 8px;width:calc(100% - 16px);height:calc(100% - 68px);touch-action:none}.fig.fs #s-fsbar{display:flex;position:absolute;top:8px;left:8px;right:8px;gap:8px;align-items:center;flex-wrap:wrap}
@@ -458,7 +458,7 @@ nav a[aria-current=page]{color:var(--acc2)}
       <p class="err" id="s-msg" hidden></p>
       <div class="seg" role="group" aria-label="Sheet" id="s-pick" hidden style="margin:0 8px 10px 0;display:inline-flex;flex-wrap:wrap"></div><div class="seg" role="group" aria-label="Nest position" id="s-pos" style="margin:0 0 10px;display:inline-flex"><button data-pos="center">Center on sheet</button><button data-pos="corner">Push to corner</button></div> <button class="btn sm" id="s-full" style="margin:0 0 10px;vertical-align:top">⛶ Full screen</button>
       <div class="fig" id="s-fig"><svg id="draw" role="img" aria-label="Sheet layout drawing"></svg><div id="s-fsbar"><button class="btn sm" id="s-fs-out" aria-label="Zoom out">−</button><button class="btn sm" id="s-fs-in" aria-label="Zoom in">+</button><button class="btn sm" id="s-fs-fit">Fit</button><button class="btn sm" id="s-fs-turn">↻ Turn 90°</button><span class="note" style="margin:0;flex:1">Drag to move a part. Zoomed in: drag the empty sheet to look around.</span><button class="btn sm" id="s-fs-x">✕ Close</button></div></div>
-      <div class="acts" id="s-edit" hidden style="margin:0 0 8px;align-items:center"><button class="btn sm" id="s-turn" disabled>↻ Turn 90°</button><button class="btn sm" id="s-reset" hidden>Reset layout</button><span class="note" style="margin:0">Drag a part to move it. Tap a part, then Turn 90°.</span></div>
+      <div class="acts" id="s-edit" hidden style="margin:0 0 8px;align-items:center"><button class="btn sm" id="s-turn" disabled>↻ Turn 90°</button><button class="btn sm" id="s-reset" hidden>Reset layout</button><button class="btn sm" id="s-ltool" aria-pressed="false" title="Draw a cut line: click where it starts, click where it ends. It snaps to the parts (half a kerf out), the sheet edges and other lines.">✎ Cut line</button><button class="btn sm" id="s-lundo" hidden>Undo line</button><button class="btn sm" id="s-lclear" hidden>Clear lines</button><span class="note" style="margin:0" id="s-ehint">Drag a part to move it. Tap a part, then Turn 90°.</span></div>
       <div class="legend" id="s-legend"><span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span></div>
       <p class="note" id="s-detail"></p>
       <p class="note" id="s-stock" hidden style="color:var(--ink)"></p>
@@ -1138,7 +1138,8 @@ let sCutArm=0;
 $('#s-cut').onclick=()=>{const r=sLast,n=r.sheets||0,b=$('#s-cut');if(!n){toast('Enter the parts and quantity first');return}
   const {from}=sStock(n);let lec=null;
   try{lec=r.multi?sEndCut(r.all[n-1].parts):r.lastParts?sEndCut(r.lastParts):null}catch(e){}
-  const min=invMin(),keep=lec&&lec.left>=min-.01&&ss.sheetW>=min-.01?{len:lec.left,wid:+ss.sheetW}:null;
+  let keep=null;const min=invMin(),lp=r.multi?r.all[n-1].parts:r.lastParts||null,HP=lp&&sLinesOf(lp).length?sPieces(lp,sLinesOf(lp)).sort((a,b)=>b.l*b.w-a.l*a.w):null;
+  if(HP){const p=HP[0];keep=p&&Math.min(p.l,p.w)>=min-.01?{len:Math.max(p.l,p.w),wid:Math.min(p.l,p.w)}:null}else keep=lec&&lec.left>=min-.01&&ss.sheetW>=min-.01?{len:lec.left,wid:+ss.sheetW}:null;
   if(Date.now()-sCutArm>4000){sCutArm=Date.now();b.textContent='Tap again to update stock';
     $('#s-cutmsg').innerHTML=`<p class="note">This takes ${from} sheet${from===1?'':'s'} out of stock${keep?` and adds the leftover ${esc(lenTxt(keep.len))} × ${esc(lenTxt(keep.wid))}`:''}.</p>`;
     setTimeout(()=>{b.textContent='Mark job as cut';$('#s-cutmsg').innerHTML=''},4000);return}
@@ -1443,7 +1444,39 @@ sPosBtns();
 // Last sheet of a job (Manuel 2026-12-11): parts packed to one end, so one end cut leaves ONE leftover piece.
 // parts always stay at least the kerf/gap from the sheet edge, even with no edge margin (Manuel 2026-12-16: centred parts touched the edge)
 const sEdge=()=>Math.max(+ss.margin||0,+ss.gap||0);
-function sEndCut(parts){const g=+ss.gap||0,x1=parts.reduce((m,p)=>Math.max(m,p.x+p.l),0),st=unit==='in'?IN/16:1;
+// ===== Cut lines drawn by hand (Manuel 2026-12-16: "manually snap a line" where the leftover is cut, like a CAD line) =====
+// Lines are straight across or up/down, in sheet mm as drawn (centring included), kept per shown sheet while the job is unchanged.
+// They split the sheet like shear cuts: every piece they cut off that holds no part is a leftover, shown with its size.
+let sLines=load('cc.cutLines',{}),sTool=false,sLStart=null;
+const sHash=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)};
+const sLKey=()=>sHash(JSON.stringify([sSig(),nestPos]));
+function sSheetId(parts){const r=sLast;if(!r||!parts)return null;if(r.multi){const i=(r.all||[]).findIndex(S=>S.parts===parts);return i<0?null:'s'+i}
+  return parts===r.lastParts?'last':parts===r.parts?'full':null}
+function sLinesOf(parts){const id=sSheetId(parts);return id&&sLines.key===sLKey()&&sLines.sheets&&sLines.sheets[id]||[]}
+function sLinesPut(parts,L){const id=sSheetId(parts);if(!id)return;if(sLines.key!==sLKey())sLines={key:sLKey(),sheets:{}};sLines.sheets[id]=L;store('cc.cutLines',sLines)}
+function sPieces(parts,lines){const L=+ss.sheetL,W=+ss.sheetW,g=(+ss.gap||0)/2,e=.5,out=[],[cx,cy]=sOff(parts,sSheetId(parts)==='last'||(sLast.multi&&sSheetId(parts)==='s'+((sLast.all||[]).length-1)));
+  const B=parts.map(p=>[p.x+cx,p.y+cy,p.x+cx+p.l,p.y+cy+p.w]);
+  const rec=(x0,y0,x1,y1,d)=>{if(d<40)for(const q of lines){
+      if(q.y1===q.y2){const y=q.y1;if(y>y0+e&&y<y1-e&&Math.min(q.x1,q.x2)<=x0+e&&Math.max(q.x1,q.x2)>=x1-e){rec(x0,y0,x1,y,d+1);rec(x0,y,x1,y1,d+1);return}}
+      else{const x=q.x1;if(x>x0+e&&x<x1-e&&Math.min(q.y1,q.y2)<=y0+e&&Math.max(q.y1,q.y2)>=y1-e){rec(x0,y0,x,y1,d+1);rec(x,y0,x1,y1,d+1);return}}}
+    if(B.some(b=>b[0]<x1-e&&b[2]>x0+e&&b[1]<y1-e&&b[3]>y0+e))return;if(x0<e&&y0<e&&x1>L-e&&y1>W-e)return;
+    const l=x1-x0-(x0>e?g:0)-(x1<L-e?g:0),w=y1-y0-(y0>e?g:0)-(y1<W-e?g:0);const st=unit==='in'?IN/16:1,fl=v=>Math.floor(v/st+1e-6)*st;// sizes rounded down to a 1/16″ or 1 mm mark
+    if(l>.5&&w>.5)out.push({x0,y0,x1,y1,l:fl(l),w:fl(w)})};
+  rec(0,0,L,W,0);return out}
+const sLinesTxt=parts=>{const HL=sLinesOf(parts);if(!HL.length)return'';const P=sPieces(parts,HL);return ` Your cut lines (${HL.length}) leave ${P.length?P.length===1?'one leftover piece '+sPieceTxt(P):P.length+' leftover pieces: '+sPieceTxt(P):'no leftover piece yet: a line must run all the way across to cut a piece off'}.`};
+const sPieceTxt=P=>P.map(p=>fmtMM(p.l)+' × '+fmtMM(p.w)).join(', ');
+// snap a point: to the sheet edges, edge margin, part edges + half a kerf, other lines; else to 1/16″ / 1 mm marks
+function sSnapPt(x,y,parts,lines,k,ax){const L=+ss.sheetL,W=+ss.sheetW,g=(+ss.gap||0)/2,m=+ss.margin||0,[cx,cy]=sGeo?[sGeo.cx||0,sGeo.cy||0]:[0,0],tol=10/k,st=unit==='in'?IN/16:1;
+  // sheet edges and other lines win over part edges, so a line started near the edge really reaches it
+  const X=[0,L],Y=[0,W],PX=[],PY=[];if(m>0){X.push(m,L-m);Y.push(m,W-m)}
+  for(const q of lines){X.push(q.x1,q.x2);Y.push(q.y1,q.y2)}
+  for(const p of parts){PX.push(p.x+cx-g,p.x+cx+p.l+g);PY.push(p.y+cy-g,p.y+cy+p.w+g)}
+  const near=(v,C)=>{let b=null,bd=tol;for(const c of C){const d=Math.abs(c-v);if(d<bd){bd=d;b=c}}return b};
+  const sn=(v,C,P,lo,hi)=>{let b=near(v,C);if(b==null)b=near(v,P);return Math.min(hi,Math.max(lo,b!=null?b:Math.round(v/st)*st))};
+  return[ax==='y'?x:sn(x,X,PX,0,L),ax==='x'?y:sn(y,Y,PY,0,W)]}
+function sLineHits(q,parts){const[cx,cy]=sGeo?[sGeo.cx||0,sGeo.cy||0]:[0,0],e=1e-3,x0=Math.min(q.x1,q.x2),x1=Math.max(q.x1,q.x2),y0=Math.min(q.y1,q.y2),y1=Math.max(q.y1,q.y2);
+  return parts.some(p=>{const a=p.x+cx,b=p.y+cy;return x0<a+p.l-e&&x1>a+e&&y0<b+p.w-e&&y1>b+e})}
+function sEndCut(parts){if(sLinesOf(parts).length)return null;const g=+ss.gap||0,x1=parts.reduce((m,p)=>Math.max(m,p.x+p.l),0),st=unit==='in'?IN/16:1;
   const x=Math.min(ss.sheetL,Math.ceil((x1+g/2)/st-1e-6)*st),left=ss.sheetL-x-g/2;// cut line on a readable 1/16″ or 1 mm mark
   return left>Math.max(.5,ss.sheetL*.01)?{x,left}:null}
 function sLastParts(r){// one part size: the fewest-length layout for the parts on the last sheet
@@ -1464,7 +1497,7 @@ function sDraw(r){
   if(ss.margin>0)h+=`<rect x="${ox+ss.margin*k}" y="${oy+ss.margin*k}" width="${Math.max(0,(ss.sheetL-2*ss.margin)*k)}" height="${Math.max(0,(ss.sheetW-2*ss.margin)*k)}" fill="none" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width=".8" opacity=".5"/>`;
   // center the nest on the sheet: split the leftover evenly on both sides
   let cx=0,cy=0;if(parts.length&&nestPos==='center'&&!parts.edited){const m=sEdge(),x0=Math.min(...parts.map(p=>p.x)),y0=Math.min(...parts.map(p=>p.y)),x1=Math.max(...parts.map(p=>p.x+p.l)),y1=Math.max(...parts.map(p=>p.y+p.w));cx=partial?0:Math.max(0,((ss.sheetL-m-x1)-(x0-m))/2);cy=Math.max(0,((ss.sheetW-m-y1)-(y0-m))/2)}
-  const Z=sFS()?sZoom:{z:1,px:0,py:0};sGeo=parts.length?{k:k*Z.z,parts,cx,cy}:null;const ed=!!sGeo;
+  const Z=sFS()?sZoom:{z:1,px:0,py:0};sGeo=parts.length?{k:k*Z.z,parts,cx,cy,ox,oy,k0:k,Z}:null;const ed=!!sGeo;
   parts.forEach((p,i)=>{const X=ox+(p.x+cx)*k,Y=oy+(p.y+cy)*k,w=Math.max(.5,p.l*k),hh=Math.max(.5,p.w*k);
     if(ed)h+=`<g data-pi="${i}"${sPick&&sPick.i===i&&sPick.parts===parts?' class="sel"':''}>`;
     const fill=r.multi?S_COL[p.c%S_COL.length]:p.rot?'var(--rot)':'var(--part)',op=1;
@@ -1476,6 +1509,12 @@ function sDraw(r){
     if(r.multi&&w>16&&hh>14)h+=`<text x="${lc?X+lc[0]*k:X+w/2}" y="${(lc?Y+lc[1]*k:Y+hh/2)+4}" text-anchor="middle" font-size="${Math.min(12,hh*.6)}" fill="#15181c">${esc(p.tag)}</text>`;
     if(ed)h+='</g>'});
   const fs=W<360?11:12;
+  const HL=parts.length?sLinesOf(parts):[];
+  if(HL.length){for(const p of sPieces(parts,HL)){const X=ox+p.x0*k,Y=oy+p.y0*k,w=(p.x1-p.x0)*k,hh=(p.y1-p.y0)*k;
+      h+=`<rect x="${X}" y="${Y}" width="${w}" height="${hh}" fill="var(--acc)" opacity=".08"/>`;
+      if(w>56&&hh>fs*2+6)h+=`<text x="${X+w/2}" y="${Y+hh/2}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">Leftover</text><text x="${X+w/2}" y="${Y+hh/2+fs+3}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">${esc(fmtMM(p.l))} × ${esc(fmtMM(p.w))}</text>`}
+    HL.forEach((q,i)=>h+=`<line data-li="${i}" x1="${ox+q.x1*k}" y1="${oy+q.y1*k}" x2="${ox+q.x2*k}" y2="${oy+q.y2*k}" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round"/>`)}
+  h+=`<line id="s-lprev" x1="0" y1="0" x2="0" y2="0" stroke="var(--acc)" stroke-width="2" stroke-dasharray="3 3" visibility="hidden"/><circle id="s-ldot" r="4" fill="var(--acc)" visibility="hidden"/>`;
   const ec=partial&&parts.length?sEndCut(parts):null;
   if(ec){const X=ox+ec.x*k,w=ss.sheetL*k-ec.x*k;h+=`<line x1="${X}" y1="${oy-2}" x2="${X}" y2="${oy+ss.sheetW*k+2}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="6 4"/>`;
     if(w>60)h+=`<text x="${X+w/2}" y="${oy+ss.sheetW*k/2}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">Leftover</text><text x="${X+w/2}" y="${oy+ss.sheetW*k/2+fs+3}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">${esc(fmtMM(ec.left))} × ${esc(fmtMM(ss.sheetW))}</text>`}
@@ -1553,7 +1592,7 @@ function sEdited(parts){parts.edited=true;clearTimeout(sDeepT);if(sCache.key)sCa
 // the drawing centres an untouched nest; before the first hand edit, write that offset into the parts so nothing jumps
 function sBake(P){const dx=sGeo.cx||0,dy=sGeo.cy||0;if(P.edited||!(dx||dy))return[0,0];P.forEach(p=>{p.x+=dx;p.y+=dy});sGeo.cx=sGeo.cy=0;P.edited=true;return[dx,dy]}
 const sShown=()=>sGeo&&sGeo.parts;
-function sEditUI(){const P=sShown(),on=!!(P&&P.length);$('#s-edit').hidden=!on;
+function sEditUI(){const P=sShown(),on=!!(P&&P.length);$('#s-edit').hidden=!on;{const n=on?sLinesOf(P).length:0;$('#s-lundo').hidden=$('#s-lclear').hidden=!n;$('#s-ltool').setAttribute('aria-pressed',sTool);$('#draw').classList.toggle('ltool',sTool);$('#s-ehint').textContent=sTool?'Click where the cut starts, then where it ends. It snaps to parts, sheet edges and other lines. Esc to stop.':'Drag a part to move it. Tap a part, then Turn 90°.'}
   $('#s-fs-turn').hidden=!on;if(!on)return;$('#s-fs-turn').disabled=$('#s-turn').disabled=!(sPick&&sPick.parts===P&&P[sPick.i]&&!P[sPick.i].round);
   $('#s-reset').hidden=!(sLast.multi?(sLast.all||[]).some(S=>S.parts.edited):sLast.parts.edited||(sLast.lastParts&&sLast.lastParts.edited))}
 {const svg=$('#draw');
@@ -1593,6 +1632,26 @@ function sEditUI(){const P=sShown(),on=!!(P&&P.length);$('#s-edit').hidden=!on;
     sDL=Infinity;if(!ok){toast('No room to turn it here. Drag it to an open spot first.');return}
     Object.assign(p,c);sEdited(P);sCalc()};
   $('#s-reset').onclick=()=>{sCache={};sOne={};sPick=null;sCalc();toast('Layout reset')}}
+// Cut line tool: click start, move (preview), click end. Straight across or up/down, whichever way the mouse went further.
+{const svg=$('#draw');
+  const pt=e=>{const b=svg.getBoundingClientRect(),G=sGeo,Z=G.Z;return[(((e.clientX-b.left)-Z.px)/Z.z-G.ox)/G.k0,(((e.clientY-b.top)-Z.py)/Z.z-G.oy)/G.k0]};
+  const scr=(x,y)=>[sGeo.ox+x*sGeo.k0,sGeo.oy+y*sGeo.k0];
+  const endPt=(e)=>{const P=sGeo.parts,HL=sLinesOf(P),[x,y]=pt(e),a=sLStart,horiz=Math.abs(x-a[0])>=Math.abs(y-a[1]);
+    const[sx,sy]=sSnapPt(horiz?x:a[0],horiz?a[1]:y,P,HL,sGeo.k,horiz?'x':'y');return horiz?[sx,a[1]]:[a[0],sy]};
+  svg.addEventListener('pointerdown',e=>{if(!sTool||!sGeo)return;e.stopImmediatePropagation();e.preventDefault();const P=sGeo.parts,HL=sLinesOf(P);
+    if(!sLStart){const[x,y]=pt(e);sLStart=sSnapPt(x,y,P,HL,sGeo.k);const d=$('#s-ldot'),[X,Y]=scr(...sLStart);d.setAttribute('cx',X);d.setAttribute('cy',Y);d.setAttribute('visibility','visible');return}
+    const b=endPt(e),a=sLStart,q={x1:Math.min(a[0],b[0]),y1:Math.min(a[1],b[1]),x2:Math.max(a[0],b[0]),y2:Math.max(a[1],b[1])};sLStart=null;
+    if(Math.hypot(q.x2-q.x1,q.y2-q.y1)<1){sDraw(sLast);return}
+    if(sLineHits(q,P)){toast('That line goes through a part. Start it in the open area.');sDraw(sLast);return}
+    sLinesPut(P,[...HL,q]);sCalc()},true);
+  svg.addEventListener('pointermove',e=>{if(!sTool||!sGeo)return;e.stopImmediatePropagation();if(!sLStart)return;const b=endPt(e),l=$('#s-lprev');if(!l)return;
+    const[X1,Y1]=scr(...sLStart),[X2,Y2]=scr(...b);l.setAttribute('x1',X1);l.setAttribute('y1',Y1);l.setAttribute('x2',X2);l.setAttribute('y2',Y2);l.setAttribute('visibility','visible');
+    toast('Cut line '+fmtMM(Math.hypot(b[0]-sLStart[0],b[1]-sLStart[1])))},true);
+  svg.addEventListener('pointerup',e=>{if(sTool)e.stopImmediatePropagation()},true);
+  $('#s-ltool').onclick=()=>{sTool=!sTool;sLStart=null;sPick=null;sDraw(sLast)};
+  $('#s-lundo').onclick=()=>{const P=sShown();if(!P)return;sLinesPut(P,sLinesOf(P).slice(0,-1));sLStart=null;sCalc()};
+  $('#s-lclear').onclick=()=>{const P=sShown();if(!P)return;sLinesPut(P,[]);sLStart=null;sCalc()};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sTool){if(sLStart){sLStart=null;sDraw(sLast)}else{sTool=false;sDraw(sLast)}}})}
 // Full screen nest view with zoom (Manuel 2026-12-14: "full screen page of the nest, so it's up closer").
 let sZoom={z:1,px:0,py:0},sPan=null;
 const sFS=()=>$('#s-fig').classList.contains('fs');
@@ -1651,7 +1710,7 @@ function sCalcMulti(){
   $('#s-pick').hidden=n<2;$('#s-pick').innerHTML=n>1?R.sheets.map((S,i)=>`<button data-i="${i}" aria-pressed="${i===sSel}">Sheet ${i+1}</button>`).join(''):'';
   $('#s-legend').innerHTML=list.map((p,i)=>`<span><i style="background:${S_COL[[...new Set(list.map(q=>q.tag))].indexOf(p.tag)%S_COL.length]}"></i>${esc(p.tag)} ${esc(sSize(p))} × ${p.qty}</span>`).join('')+'<span><i style="background:var(--sheet)"></i>Offcut</span>';
   const lec=n?sEndCut(R.sheets[n-1].parts):null;
-  $('#s-detail').textContent=n?R.sheets.map((S,i)=>{const c={};S.parts.forEach(p=>c[p.tag]=(c[p.tag]||0)+1);return`Sheet ${i+1}: `+Object.entries(c).map(([t,k])=>`${t} × ${k}`).join(', ')+` (${pct(S.usage)})`}).join('. ')+'.'+(lec?` Last sheet: end cut at ${fmtMM(lec.x)}, one leftover piece ${fmtMM(lec.left)} × ${fmtMM(ss.sheetW)}.`:''):'';
+  $('#s-detail').textContent=n?R.sheets.map((S,i)=>{const c={};S.parts.forEach(p=>c[p.tag]=(c[p.tag]||0)+1);return`Sheet ${i+1}: `+Object.entries(c).map(([t,k])=>`${t} × ${k}`).join(', ')+` (${pct(S.usage)})`}).join('. ')+'.'+(lec?` Last sheet: end cut at ${fmtMM(lec.x)}, one leftover piece ${fmtMM(lec.left)} × ${fmtMM(ss.sheetW)}.`:'')+sLinesTxt(R.sheets[n-1].parts):'';
   const ar=ss.sheetL>0&&ss.sheetW>0?Math.min(3,Math.max(.6,ss.sheetL/ss.sheetW)):2;
   $('#draw').parentElement.style.aspectRatio=ar;
   sDraw(r);sInvDraw();sStock(n);
@@ -1679,7 +1738,7 @@ function sCalc(){
   const rot=r.parts.filter(p=>p.rot).length;
   let d=r.count?sRound()?`${r.count} round parts per sheet, in ${r.stagger?'staggered':'straight'} rows. `:`${r.count-rot} as entered${rot?`, ${rot} rotated`:''}. `:'';
   if(r.sheets)d+=`${r.sheets} sheet${r.sheets>1?'s':''} for ${ss.qty} parts, last sheet holds ${r.lastSheet}. Usage over all sheets ${pct(r.usageTotal)}.`;
-  if(r.lastParts){const ec=sEndCut(r.lastParts);if(ec)d+=` Last sheet: end cut at ${fmtMM(ec.x)}, one leftover piece ${fmtMM(ec.left)} × ${fmtMM(ss.sheetW)}.`}
+  if(r.lastParts){const ec=sEndCut(r.lastParts);if(ec)d+=` Last sheet: end cut at ${fmtMM(ec.x)}, one leftover piece ${fmtMM(ec.left)} × ${fmtMM(ss.sheetW)}.`;d+=sLinesTxt(r.lastParts)}else if(r.parts&&r.parts.length)d+=sLinesTxt(r.parts);
   $('#s-detail').textContent=d;
   const ar=ss.sheetL>0&&ss.sheetW>0?Math.min(3,Math.max(.6,ss.sheetL/ss.sheetW)):2;
   $('#draw').parentElement.style.aspectRatio=ar;
@@ -1774,6 +1833,9 @@ function pdfSheet(d,parts,multi,center,box,partial){
       p._lc=sLabelAt(sPartLoops(sh,it,p),p.l,p.w);d.path(Lp.filter(q=>q.c),{fill:fc,stroke:PDFC.ink,lw:.5});d.path(Lp.filter(q=>!q.c),{stroke:PDFC.ink,lw:.5})}
     else if(p.round)d.circle(X+w/2,Y+h/2,w/2,{fill:fc,stroke:PDFC.ink,lw:.5});else d.rect(X,Y,w,h,{fill:fc,stroke:PDFC.ink,lw:.5});
     const fs=Math.min(9,h*.5,w*.45);if(multi&&fs>=4)d.text(p._lc?X+p._lc[0]*k:X+w/2,(p._lc?Y+p._lc[1]*k:Y+h/2)+fs*.35,p.tag,{size:fs,align:'center'})}
+  const HL=sLinesOf(parts);if(HL.length){for(const p of sPieces(parts,HL)){const X=ox+p.x0*k,Y=oy+p.y0*k,w=(p.x1-p.x0)*k,h=(p.y1-p.y0)*k;
+      if(w>50&&h>26){d.text(X+w/2,Y+h/2-2,'Leftover',{size:10,align:'center',bold:true});d.text(X+w/2,Y+h/2+11,fmtMM(p.l)+' × '+fmtMM(p.w),{size:10,align:'center'})}}
+    for(const q of HL)d.line(ox+q.x1*k,oy+q.y1*k,ox+q.x2*k,oy+q.y2*k,{stroke:PDFC.acc,lw:1.6,dash:[5,3]})}
   const ec=partial&&parts.length?sEndCut(parts):null;
   if(ec){const X=ox+ec.x*k,w=L*k-ec.x*k;d.line(X,oy-3,X,oy+W*k+3,{stroke:PDFC.acc,lw:1.6,dash:[5,3]});
     if(w>50){d.text(X+w/2,oy+W*k/2-2,'Leftover',{size:10,align:'center',bold:true});d.text(X+w/2,oy+W*k/2+11,fmtMM(ec.left)+' × '+fmtMM(W),{size:10,align:'center'})}
@@ -1847,7 +1909,7 @@ function dxfDoc(H){const f=unit==='in'?1/25.4:1,n=v=>String(+(v*f).toFixed(5)),E
     circle(cx,cy,r,layer){g(0,'CIRCLE',8,layer,10,n(cx),20,n(H-cy),30,0,40,n(r))},
     loops(L,x,y){for(const q of L)d.poly(q.p.map((v,i)=>i%2?v+y:v+x),q.c,q.c?'PARTS':'OPEN')},
     text(){const lay=(nm,c)=>[0,'LAYER',2,nm,70,0,62,c,6,'CONTINUOUS'],T=[];
-      const L=[...lay('0',7),...lay('SHEET',8),...lay('PARTS',7),...lay('OPEN',3)];
+      const L=[...lay('0',7),...lay('SHEET',8),...lay('PARTS',7),...lay('OPEN',3),...lay('CUT',1)];
       // no spread of E here: a big nest has hundreds of thousands of codes ("Maximum call stack size exceeded" in 1.22.0)
       const W=A=>{let o='';for(let i=0;i<A.length;i+=2)o+=String(A[i]).padStart(3)+'\r\n'+A[i+1]+'\r\n';return o};
       return W([0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',9,'$INSUNITS',70,unit==='in'?1:4,9,'$MEASUREMENT',70,unit==='in'?0:1,0,'ENDSEC',
@@ -1865,6 +1927,8 @@ function sLayouts(){const r=sLast;
 function sheetDXF(S){const r=sLast,L=+ss.sheetL,W=+ss.sheetW,d=dxfDoc(W),[cx,cy]=sOff(S.parts,S.partial);d.rect(0,0,L,W,'SHEET');
   for(const p of S.parts){const X=p.x+cx,Y=p.y+cy,sh=r.multi&&r.shapes&&r.shapes[p.c];
     if(sh)d.loops(sPartLoops(sh,r.list[p.c],p),X,Y);else if(p.round)d.circle(X+p.l/2,Y+p.w/2,p.l/2,'PARTS');else d.rect(X,Y,p.l,p.w,'PARTS')}
+  // cut lines: the ones drawn by hand, or the automatic end cut on the last sheet
+  const HL=sLinesOf(S.parts),ec=S.partial?sEndCut(S.parts):null;for(const q of HL)d.poly([q.x1,q.y1,q.x2,q.y2],false,'CUT');if(ec)d.poly([ec.x,0,ec.x,W],false,'CUT');
   return d.text()}
 // the parts of the job, each once, with its total quantity
 function sPartsList(){const r=sLast;
