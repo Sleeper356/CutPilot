@@ -23,7 +23,7 @@
    PICTURE: bars and sheets drawn to scale, kerf in steel blue, offcuts hatched.
    COLOUR and TYPE: white and graphite, steel grey, steel blue accent (orange removed 1.20.3, Manuel); Barlow Condensed for figures, Barlow for text.
    LAYOUT: one shell, header with units, three tabs in a bottom bar; inputs then result on phones, side by side on wide screens. */
-:root{color-scheme:light dark;--page:light-dark(#f5f8fb,#0b131d);--bg:light-dark(#ffffff,#0f1823);--card:light-dark(#e8eef4,#182434);--ink:light-dark(#14263d,#e9eef4);--mute:light-dark(#4f6276,#9db0c4);--line:light-dark(#c9d4df,#2a3a4e);--nav:light-dark(#14263d,#08101a);--navsel:light-dark(#203a5c,#1a2b40);--navtxt:#a9bbcf;--acc:light-dark(#2f5f8a,#4a82b8);--acc2:light-dark(#24507a,#8db8e0);--steel1:light-dark(#8fa3b8,#5f7186);--steel2:light-dark(#d3dde8,#93a5b8);--bad:light-dark(#b3261e,#ff8a80);--sheet:light-dark(#c2cfdc,#3b4b5e);--part:light-dark(#fff,#dfe5ea);--rot:light-dark(#cfe0f0,#7fa6cc)}
+:root{color-scheme:light dark;--page:light-dark(#f5f8fb,#0b131d);--bg:light-dark(#ffffff,#0f1823);--card:light-dark(#e8eef4,#182434);--ink:light-dark(#14263d,#e9eef4);--mute:light-dark(#4f6276,#9db0c4);--line:light-dark(#c9d4df,#2a3a4e);--nav:light-dark(#14263d,#08101a);--navsel:light-dark(#203a5c,#1a2b40);--navtxt:#a9bbcf;--acc:light-dark(#2f5f8a,#4a82b8);--acc2:light-dark(#24507a,#8db8e0);--steel1:light-dark(#8fa3b8,#5f7186);--steel2:light-dark(#d3dde8,#93a5b8);--bad:light-dark(#b3261e,#ff8a80);--sheet:light-dark(#c2cfdc,#3b4b5e);--part:light-dark(#5b9bd5,#5b9bd5);--rot:light-dark(#6cc08b,#6cc08b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -122,10 +122,10 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .pat h3{margin:0 0 8px;font:600 17px Barlow,sans-serif;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pat h3 .num{font-size:20px;color:var(--acc2)}
 .bar{display:flex;height:46px;border-radius:4px;overflow:hidden;background:var(--line)}
-.bar i{display:flex;align-items:center;justify-content:center;font:600 14px "Barlow Condensed",sans-serif;font-style:normal;color:#15181c;background:linear-gradient(180deg,var(--steel2),var(--steel1));border-right:1px solid rgba(0,0,0,.25);overflow:hidden;white-space:nowrap;flex:none}
-.bar .k{background:var(--acc);border:0}
+.bar i{display:flex;align-items:center;justify-content:center;font:600 14px "Barlow Condensed",sans-serif;font-style:normal;color:#15181c;background:#5b9bd5 linear-gradient(180deg,rgba(255,255,255,.35),rgba(0,0,0,.1));border-right:2px solid #14263d;overflow:hidden;white-space:nowrap;flex:none}
+.bar .k{background:light-dark(#14263d,#e9eef4);border:0}
 .bar .t{background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px)}
-.bar .o{background:repeating-linear-gradient(-45deg,rgba(47,95,138,.28) 0 6px,transparent 6px 12px);color:var(--acc2);border:0;flex:1 1 auto}
+.bar .o{background:repeating-linear-gradient(-45deg,rgba(110,125,140,.35) 0 6px,transparent 6px 12px);color:var(--mute);border:0;flex:1 1 auto}
 .cuts{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}
 .cuts b{font-family:"Barlow Condensed",sans-serif;font-size:17px}
 .err{color:var(--bad);font-weight:600}
@@ -133,7 +133,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 /* sheet */
 .fig{position:relative;aspect-ratio:2/1;max-height:60vh;margin:4px 0 8px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
-#draw g[data-pi]{cursor:grab}#draw g.sel>*{stroke:var(--acc);stroke-width:2.5}#draw g.bad>*{fill:#f2a0a0;stroke:var(--bad)}
+#draw g[data-pi]{cursor:grab}#draw g.sel>*{stroke:light-dark(#0b1a2b,#fff);stroke-width:3}#draw g.bad>*{fill:#f2a0a0;stroke:var(--bad)}
 @media(pointer:coarse){#draw:has(g.sel){touch-action:none}}@media(pointer:fine){#draw{touch-action:none}}
 #s-fsbar{display:none}.fig.fs{position:fixed;inset:0;z-index:60;max-height:none;aspect-ratio:auto!important;margin:0;background:var(--bg)}
 .fig.fs svg{inset:60px 8px 8px 8px;width:calc(100% - 16px);height:calc(100% - 68px);touch-action:none}.fig.fs #s-fsbar{display:flex;position:absolute;top:8px;left:8px;right:8px;gap:8px;align-items:center;flex-wrap:wrap}
@@ -749,9 +749,11 @@ function bRender(){
   const plan=r,maxL=Math.max(...r.list.map(p=>p.stock),r.stock);
   const pickHTML=`<div class="shapes" id="b-pmode" role="group" aria-label="Cut plan" style="margin:0 0 12px"><button aria-pressed="${mode==='order'}" data-pm="order">Cut in order</button><button aria-pressed="${mode==='best'}" data-pm="best">Best fit (least waste)</button></div><p class="note" style="margin:-4px 0 12px">${mode==='order'?'Parts are cut in the order you entered them: all of A, then B, and so on.':'Parts are mixed between bars to use the least material.'}</p>`;
   let pc;
+  // each part tag gets its own strong colour, same set as the Sheets drawing (Manuel 2026-12-16: make the parts stand out)
+  const B_COL=['#5b9bd5','#6cc08b','#f0d264','#b38ce0','#4fc3c9','#ee8fa6','#a8c35c','#8aa6f2'],bTags=[...new Set([...(bs.parts||[]).map(p=>String(p.tag)),...r.list.flatMap(p=>p.pcs.map(g=>String(g.tag)))])];
   const barHTML=pat=>{let h='';pc=v=>(v/pat.stock*100).toFixed(3)+'%';
     if(r.trim)h+=`<i class="t" style="width:${pc(r.trim)}" title="Start trim"></i>`;
-    pat.pcs.forEach((g,j)=>{h+=`<i style="width:${pc(g.len)}" title="${esc(g.tag)} ${esc(fmtMM(g.len))}">${g.len/r.stock>.07?esc(g.tag):''}</i>`;
+    pat.pcs.forEach((g,j)=>{h+=`<i style="width:${pc(g.len)};background-color:${B_COL[Math.max(0,bTags.indexOf(String(g.tag)))%B_COL.length]}" title="${esc(g.tag)} ${esc(fmtMM(g.len))}">${g.len/r.stock>.07?esc(g.tag):''}</i>`;
       if(r.kerf&&(j<pat.pcs.length-1||pat.off>0||r.drop>0))h+=`<i class="k" style="width:max(2px,${pc(r.kerf)})"></i>`});
     h+=`<i class="o" title="Offcut" style="${r.drop?`flex:0 0 ${pc(pat.off)}`:''}">${pat.off/r.stock>.12?esc(fmtMM(pat.off)):''}</i>`;
     if(r.drop)h+=`<i class="t" style="width:${pc(r.drop)}" title="End drop"></i>`;
@@ -1317,7 +1319,8 @@ function sChips(){
    +'<span class="chip" style="border-style:dashed"><button data-new="1">+ Custom</button></span>';
 }
 // More part sizes on one job (Manuel, 2026-12-11). Part A uses the fields above; B, C... are listed here. Lengths in mm.
-const S_COL=['var(--part)','#bfc7d5','#9cc3e6','#b9dca0','#e7c86e','#d4a5e0','#f2a0a0','#a8dadc'];
+// strong, clearly different part colours so parts stand out from the grey sheet (Manuel 2026-12-16; no orange)
+const S_COL=['var(--part)','#6cc08b','#f0d264','#b38ce0','#4fc3c9','#ee8fa6','#a8c35c','#8aa6f2'];
 function sMoreDraw(){if(!Array.isArray(ss.more))ss.more=[];
   $('#s-more').innerHTML=(ss.more.length?'<div class="spart ph" style="margin-bottom:4px"><span>Tag</span><span>Shape</span><span>Length / Ø</span><span>Width</span><span>Qty</span><span></span></div>':'')+ss.more.map((p,i)=>p.file?`<div class="spart">
     <input type="text" aria-label="Tag" data-mi="${i}" data-mf="tag" value="${esc(p.tag)}" maxlength="4">
