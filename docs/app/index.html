@@ -1248,7 +1248,11 @@ function oText(){
 function oHtml(link){const job=$('#o-job').value.trim(),c='#14263d';
   const rows=order.map(o=>`<div style="margin:0 0 4px">${esc(oLine(o).txt)}</div>`).join('');
   return `<div style="font-family:'Segoe UI',Arial,sans-serif;font-size:14px;color:${c}">`+
-   `<table cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#2f5f8a" style="background:#2f5f8a;border-radius:6px;padding:11px 20px"><a href="${esc(link)}" style="color:#ffffff;font-weight:bold;font-size:15px;text-decoration:none">Open order in CutPilot</a></td></tr></table>`+
+   // 1.21.4 (Manuel: button showed as blue underlined link text in Outlook): Outlook/Word paint every <a> with its own blue
+   // underlined Hyperlink style, so the white text sits in <font>+<span> inside the link, and the cell carries the colour and padding for Outlook (mso-padding-alt). No VML: it breaks in replies.
+   `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tr><td align="center" bgcolor="#2f5f8a" style="background:#2f5f8a;border:1px solid #2f5f8a;border-radius:6px;mso-padding-alt:11px 22px">`+
+   `<a href="${esc(link)}" target="_blank" style="display:inline-block;padding:11px 22px;color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-weight:bold;font-size:15px;line-height:20px;text-decoration:none;border-radius:6px;background:#2f5f8a"><font color="#ffffff"><span style="color:#ffffff;text-decoration:none">Open order in CutPilot</span></font></a>`+
+   `</td></tr></table>`+
    `<div style="color:#4f6276;font-size:12px;margin:6px 0 20px">See the cut plans and change stock lengths, in the PC program or the browser.</div>`+
    `<div style="font-weight:bold;font-size:15px;margin:0 0 8px">${oMeta.reply?'Changes to material order':'Material order'}${job?' – '+esc(job):''}</div>${rows}</div>`}
 const oFile=()=>JSON.stringify({app:'CutCalc',v:1,job:$('#o-job').value.trim(),from:oMeta.from||'',items:order},null,1);
