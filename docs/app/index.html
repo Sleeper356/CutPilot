@@ -2242,15 +2242,9 @@ $('#set-pwsave').onclick=async()=>{const np=$('#set-np').value,b=$('#set-pwsave'
 (()=>{
 const V=el=>(el&&el.value||'').trim(),on=sel=>{const b=document.querySelector(sel+' [aria-pressed=true]');return b?b.childNodes[0].textContent.trim():''};
 const nInv=sel=>{const n=document.querySelectorAll(sel+' .ichip').length;return n?`<b>${n}</b> size${n>1?'s':''} in stock`:'None in stock'};
+/* 1.21.2 (Manuel): Material, Stock length and Your sheet always stay open; only the on-hand cards fold */
 const F={
-  'mat-card':{done:()=>matInfo().ok,sum:()=>{const m=matInfo();return`<b>${esc(m.desc)}</b>${bs.mat.note?' · '+esc(bs.mat.note):''}`}},
-  'b-len':{done:()=>+bs.stock>0,sum:()=>{const x=[];if(document.body.classList.contains('simple')&&V($('#b-sdesc')))x.push(esc(V($('#b-sdesc'))));
-    if(+bs.stock>0)x.push(`<b>${esc(lenTxt(+bs.stock))} bar</b>`);const sw=on('#saws');if(sw)x.push('saw '+esc(sw));
-    if(+bs.stock>0||+bs.kerf>0)x.push('blade '+esc(fmtMM(+bs.kerf||0)));if(+bs.trim)x.push('trim '+esc(fmtMM(+bs.trim)));if(+bs.drop)x.push('drop '+esc(fmtMM(+bs.drop)));return x.join(' · ')||'Not set'}},
   'b-inv':{start:true,sum:()=>nInv('#b-inv-list')},
-  's-sheet':{done:()=>+ss.sheetL>0&&+ss.sheetW>0,sum:()=>{const x=[];if(+ss.sheetL>0&&+ss.sheetW>0)x.push(`<b>${esc(fmtMM(+ss.sheetL).replace('″',''))} × ${esc(fmtMM(+ss.sheetW))}</b>`);
-    const ts=$('#thick-sel select'),t=V($('#thick'))||(ts&&ts.value?ts.selectedOptions[0].textContent:'');if(t)x.push(esc(t));const m=on('#s-metal');if(m)x.push(esc(m));
-    if(+ss.margin)x.push('margin '+esc(fmtMM(+ss.margin)));return x.join(' · ')||'Not set'}},
   's-inv':{start:true,sum:()=>nInv('#s-inv-list')}};
 const cards=Object.keys(F).map(id=>document.getElementById(id)).filter(Boolean);
 cards.forEach(c=>{const h=c.querySelector(':scope>h2');if(!h)return;
