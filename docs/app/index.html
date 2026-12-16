@@ -145,7 +145,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 /* sheet */
 .fig{position:relative;aspect-ratio:2/1;max-height:60vh;margin:4px 0 8px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
-#draw g[data-pi]{cursor:grab}#draw.ltool,#draw.ltool g[data-pi]{cursor:crosshair}#s-ltool[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}#draw g.sel>*{stroke:light-dark(#0b1a2b,#fff);stroke-width:3}#draw g.bad>*{fill:#f2a0a0;stroke:var(--bad)}
+#draw.busy,#b-out.busy{opacity:.55;transition:opacity .2s .15s}#draw g[data-pi]{cursor:grab}#draw.ltool,#draw.ltool g[data-pi]{cursor:crosshair}#s-ltool[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}#draw g.sel>*{stroke:light-dark(#0b1a2b,#fff);stroke-width:3}#draw g.bad>*{fill:#f2a0a0;stroke:var(--bad)}
 @media(pointer:coarse){#draw:has(g.sel){touch-action:none}}@media(pointer:fine){#draw{touch-action:none}}
 #s-fsbar{display:none}.fig.fs{position:fixed;inset:0;z-index:60;max-height:none;aspect-ratio:auto!important;margin:0;background:var(--bg)}
 .fig.fs svg{inset:60px 8px 8px 8px;width:calc(100% - 16px);height:calc(100% - 68px);touch-action:none}.fig.fs #s-fsbar{display:flex;position:absolute;top:8px;left:8px;right:8px;gap:8px;align-items:center;flex-wrap:wrap}
@@ -757,12 +757,35 @@ $('#clear').onclick=()=>{bs.parts=[{tag:'A',len:'',qty:''}];$('#sample').hidden=
 ['stock','kerf','trim','drop'].forEach(k=>$('#'+k).addEventListener('input',e=>{const t=e.target.value;bs[k]=t.trim()===''?'':readMM(t);if(k!=='stock')sawDraw();bChanged()}));
 
 // Cut plan mode (Manuel): 'order' = parts cut in the order entered (default), 'best' = parts mixed between bars for least waste
+/* 1.22.3 speed (Manuel: "the whole software is getting laggy"): a Best fit plan for a big job (hundreds of parts) froze the app
+   for 0.5 s+ after every change. Plans are now kept while nothing changed, and a Best fit plan is worked out in a background
+   worker; the old plan stays on screen (faded) until the new one is in. Without workers it runs here as before. */
+function mkWorker(src,onmsg,onfail){try{const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=new Worker(url);URL.revokeObjectURL(url);
+    w.onmessage=onmsg;w.onerror=e=>{try{e.preventDefault()}catch(_){}onfail()};return w}catch(e){return null}}
+let bPC={key:null,r:null},bW=null,bWOff=false,bWJob=null,bWN=0;
+function bWStop(){if(bW){try{bW.terminate()}catch(_){}}bW=null;bWJob=null}
+function bPlan(args){const key=JSON.stringify([args,unit]);if(bPC.key===key)return bPC.r;
+  const big=!args.inOrder&&args.parts.reduce((t,p)=>t+(Math.round(parse(p.qty))||0),0)>40;
+  if(big&&!bWOff){if(bWJob&&bWJob.key===key)return null;if(bWJob)bWStop();
+    if(!bW)bW=mkWorker(`(${cutCoreLib})(self);onmessage=e=>{let r=null;try{r=CutCore.optimizeBars(e.data.o)}catch(x){}postMessage({id:e.data.id,r})}`,bWDone,()=>{bWStop();bWOff=true;bRender()});
+    if(bW){bWJob={key,args,id:++bWN};try{bW.postMessage({id:bWJob.id,o:args});return null}catch(e){bWStop();bWOff=true}}else bWOff=true}
+  if(bWJob)bWStop();
+  const r=optimizeBars(args,fmtMM);bPC={key,r};return r}
+function bWDone(e){const d=e.data,j=bWJob;if(!j||d.id!==j.id)return;bWJob=null;
+  // messages need the shop's units: a job with a mistake is checked again here (that check is quick)
+  bPC={key:j.key,r:d.r&&!d.r.errs.length?d.r:optimizeBars(j.args,fmtMM)};bRender()}
+// a button under the plan clicked while a new plan is on its way: work it out now, then press the new button
+$('#b-out').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[id]');if(!bWJob||!b)return;
+  e.stopImmediatePropagation();e.preventDefault();const j=bWJob;bWStop();bPC={key:j.key,r:optimizeBars(j.args,fmtMM)};bRender();const nb=document.getElementById(b.id);if(nb)nb.click()},true);
 const planMode=pm=>pm==='best'||pm==='mix'?'best':'order';
 function bRender(){
   const o=$('#b-out'),errs=[];
   const parts=bs.parts.map((p,i)=>({tag:p.tag||String.fromCharCode(65+i),len:p.lenBad?NaN:p.len,qty:p.qty})).filter(p=>!(p.len===''&&String(p.qty).trim()===''));
-  const mode=planMode(bs.pmode),onHand=bOnHand(),r=optimizeBars({stock:bs.stock,kerf:bs.kerf,trim:bs.trim,drop:bs.drop,parts:parts.filter(p=>p.len!==''),inOrder:mode==='order',onHand:bs.noInv?null:onHand},fmtMM);
+  const mode=planMode(bs.pmode),onHand=bOnHand(),args={stock:bs.stock,kerf:bs.kerf,trim:bs.trim,drop:bs.drop,parts:parts.filter(p=>p.len!==''),inOrder:mode==='order',onHand:bs.noInv?null:onHand};
+  const r=bPlan(args);
   bInvDraw();
+  if(!r){o.classList.add('busy');if(!o.querySelector('.stats'))o.innerHTML='<p class="empty">Working out the cutting plan…</p>';return}// the worker sends it, then this runs again
+  o.classList.remove('busy');
   if(blank(bs.stock)&&!bs.parts.some(p=>!blank(p.len))){o.innerHTML='<p class="empty">Pick the material, enter the bar length and your parts to see the cutting plan.</p>';return}
   // Free version limit (Manuel, decided 2026-12-10): Simple works out up to 500 parts per job.
   // A license key lifts every limit, Simple mode included (Manuel, 2026-12-11).
@@ -1479,13 +1502,16 @@ function sLineHits(q,parts){const[cx,cy]=sGeo?[sGeo.cx||0,sGeo.cy||0]:[0,0],e=1e
 function sEndCut(parts){if(sLinesOf(parts).length)return null;const g=+ss.gap||0,x1=parts.reduce((m,p)=>Math.max(m,p.x+p.l),0),st=unit==='in'?IN/16:1;
   const x=Math.min(ss.sheetL,Math.ceil((x1+g/2)/st-1e-6)*st),left=ss.sheetL-x-g/2;// cut line on a readable 1/16″ or 1 mm mark
   return left>Math.max(.5,ss.sheetL*.01)?{x,left}:null}
-function sLastParts(r){// one part size: the fewest-length layout for the parts on the last sheet
-  const k=r.sheets===1?Math.min(+ss.qty||0,r.count):r.lastSheet;if(!(k>0)||k>=r.count)return null;
+// one part size: the layout, plus the fewest-length layout for the parts on the last sheet. Needs only CutCore (also runs in the worker).
+function sOneCore(o,round){const r=round?CutCore.nestRound({...o,dia:o.partL}):CutCore.nest(o);r.lastParts=r.sheets?sLastPartsCore(r,o,round):null;return r}
+function sLastPartsCore(r,o,round){
+  const k=r.sheets===1?Math.min(+o.qty||0,r.count):r.lastSheet;if(!(k>0)||k>=r.count)return null;
   const ext=P=>P.reduce((m,p)=>Math.max(m,p.x+p.l),0);
   let best=r.parts.slice().sort((a,b)=>(a.x+a.l)-(b.x+b.l)||a.y-b.y).slice(0,k);
-  if(!sRound()){try{const m=nestMulti({...ss,margin:sEdge(),list:[{tag:'A',l:+ss.partL,w:+ss.partW,qty:k}],budget:150});
-    if(m.sheets.length===1&&ext(m.sheets[0].parts)<ext(best)-1e-6)best=m.sheets[0].parts.map(p=>({...p,rot:Math.abs(p.l-ss.partL)>1e-6}))}catch(e){}}
+  if(!round){try{const m=CutCore.nestMulti({...o,list:[{tag:'A',l:+o.partL,w:+o.partW,qty:k}],budget:150});
+    if(m.sheets.length===1&&ext(m.sheets[0].parts)<ext(best)-1e-6)best=m.sheets[0].parts.map(p=>({...p,rot:Math.abs(p.l-o.partL)>1e-6}))}catch(e){}}
   return best}
+const sOneOpts=()=>({sheetL:ss.sheetL,sheetW:ss.sheetW,margin:sEdge(),gap:ss.gap,rotate:ss.rotate,partL:ss.partL,partW:ss.partW,qty:ss.qty});
 function sDraw(r){
   const s=$('#draw'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
   if(!(ss.sheetL>0&&ss.sheetW>0)){s.innerHTML='';return}
@@ -1670,11 +1696,49 @@ $('#draw').addEventListener('wheel',e=>{if(!sFS())return;e.preventDefault();cons
 const sSize=p=>p.round?'Ø '+fmtMM(p.l):(p.file?p.name+' ':'')+fmtMM(p.l)+' × '+fmtMM(p.w);
 // Jobs with DXF parts (Manuel 2026-12-14: "get them up next to each other, flip the parts around"): true-shape nest,
 // parts turned 0/90/180/270 and paired, compared with the box nest; fewest sheets, then shortest last sheet, wins.
-function sNest(list,shapes,deep){const box=(b=deep?1400:80)=>nestMulti({...ss,margin:sEdge(),list,budget:b});
+// sNestCore needs only CutCore and CutShape, so the same code also runs inside the background worker below
+function sNestCore(o,list,shapes,deep){const box=(b=deep?1400:80)=>CutCore.nestMulti({...o,list,budget:b});
   if(!shapes||!shapes.some(Boolean))return box();
-  const T=nestShapes({...ss,margin:sEdge(),list:list.map((p,i)=>({...p,loops:shapes[i]||null})),budget:deep?1000:60,cells:deep?900:400});
+  const T=CutShape.nestShapes({...o,list:list.map((p,i)=>({...p,loops:shapes[i]||null})),budget:deep?1000:60,cells:deep?900:400});
   if(!deep)return T;const B=box(400),len=R=>R.sheets.length?R.sheets.length*1e9+Math.max(...R.sheets.at(-1).parts.map(p=>p.x+p.l)):Infinity;
   return len(B)<len(T)-1e-6?B:T}
+const sNestOpts=()=>({sheetL:ss.sheetL,sheetW:ss.sheetW,margin:sEdge(),gap:ss.gap,rotate:ss.rotate});
+function sNest(list,shapes,deep){return sNestCore(sNestOpts(),list,shapes,deep)}
+/* 1.22.3 speed (Manuel: "the whole software is getting laggy ... takes a couple seconds"): a job with several parts or DXF parts
+   took 0.2 s per key press and then froze the app for 1.5 s+ while the deeper search ran. Now both run in a background worker,
+   so typing, clicks and tab changes never wait: the last layout stays on screen (faded) until the new one is in.
+   Without workers (or if one fails) it runs here exactly as before. Buttons that use the layout get it right away (sNow). */
+let sW=null,sWOff=false,sWJob=null,sWN=0;
+function sWorker(){if(sW||sWOff)return sW;
+  sW=mkWorker(`(${cutCoreLib})(self);(${cutShapeLib})(self);${sNestCore};${sOneCore};${sLastPartsCore};onmessage=e=>{const d=e.data;let R=null;try{R=d.one?sOneCore(d.o,d.round):sNestCore(d.o,d.list,d.shapes,d.deep)}catch(x){}postMessage({id:d.id,deep:d.deep,R})}`,
+    sWDone,()=>{sWStop();sWOff=true;sCalc()});
+  if(!sW)sWOff=true;return sW}
+function sWStop(){if(sW){try{sW.terminate()}catch(_){}}sW=null;sWJob=null;$('#draw').classList.remove('busy')}
+function sWStart(key,list,shapes){if(sWJob&&sWJob.key===key)return true;
+  if(sWJob)sWStop();// a newer job: drop the old search instead of waiting for it
+  const w=sWorker();if(!w)return false;
+  sWJob={key,list,shapes,id:++sWN,o:sNestOpts()};
+  try{w.postMessage({id:sWJob.id,deep:false,o:sWJob.o,list,shapes})}catch(e){sWStop();sWOff=true;return false}
+  $('#draw').classList.add('busy');return true}
+function sWDone(e){const d=e.data,j=sWJob;if(!j||d.id!==j.id)return;
+  if(!d.R){sWStop();sWOff=true;sCalc();return}
+  if(j.one){sWStop();if(sOne.key!==j.key){sOne={key:j.key,r:d.R};sPick=null}sCalc();return}
+  if(!d.deep){if(sCache.key!==j.key)sCache={key:j.key,R:d.R,deep:false};$('#draw').classList.remove('busy');
+    try{sW.postMessage({id:j.id,deep:true,o:j.o,list:j.list,shapes:j.shapes})}catch(x){}}
+  else{sWJob=null;const hand=sCache.key===j.key&&sCache.R&&(sCache.R.sheets||[]).some(S=>S.parts&&S.parts.edited);
+    if(sCache.key===j.key&&sCache.deep||hand)return;// keep a layout already moved by hand
+    sCache={key:j.key,R:d.R,deep:true}}
+  sCalc()}
+function sOneStart(key){if(sWJob&&sWJob.one&&sWJob.key===key)return true;
+  const L=+ss.sheetL,W=+ss.sheetW,a=sRound()?(+ss.partL)**2:(+ss.partL)*(+ss.partW);
+  if(!(a>0&&L>0&&W>0)||L*W/a<150)return false;// fewer than ~150 parts fit: quick enough to do here
+  if(sWJob)sWStop();const w=sWorker();if(!w)return false;
+  sWJob={key,one:true,id:++sWN};
+  try{w.postMessage({id:sWJob.id,one:true,round:sRound(),o:sOneOpts()})}catch(e){sWStop();sWOff=true;return false}
+  $('#draw').classList.add('busy');return true}
+// a button or a drag that uses the layout: make sure it is the one for the job as it is now
+function sNow(){const j=sWJob;if(j&&j.one){sWStop();sOne={key:j.key,r:sOneCore(sOneOpts(),sRound())};sPick=null;sCalc();return}
+  if(j&&sCache.key!==j.key){sCache={key:j.key,R:sNest(j.list,j.shapes,false),deep:false};$('#draw').classList.remove('busy');sCalc()}}
 // where to write the tag on a shaped part: the centre of the biggest outline, or the box centre (box size l × w)
 function sLabelAt(L,l,w){let best=null,ba=0;for(const q of L){if(!q.c)continue;const p=q.p;let a=0,cx=0,cy=0;
     for(let i=0;i<p.length;i+=2){const j=(i+2)%p.length,cr=p[i]*p[j+1]-p[j]*p[i+1];a+=cr;cx+=(p[i]+p[j])*cr;cy+=(p[i+1]+p[j+1])*cr}
@@ -1692,6 +1756,7 @@ function sCalcMulti(){
   let R;if(over||!(ss.sheetL>0&&ss.sheetW>0))R={count:0,sheets:[],bad:[]};
   else if(sCache.key===key&&sCache.deep)R=sCache.R;
   else if(sCache.key===key)R=sCache.R;
+  else if(sWStart(key,list,shapes)){if(sLast.multi||!sLast.count)return;R={count:0,sheets:[],bad:[]}}// the worker sends the layout; until then the last one stays
   else{R=sNest(list,shapes,false);sCache={key,R,deep:false};clearTimeout(sDeepT);
     sDeepT=setTimeout(()=>{if(sCache.key!==key)return;sCache={key,R:sNest(list,shapes,true),deep:true};sCalc()},350)}
   const n=R.sheets.length;if(sSel>=n)sSel=0;
@@ -1716,13 +1781,16 @@ function sCalcMulti(){
   sDraw(r);sInvDraw();sStock(n);
 }
 function sCalc(){
-  if(sMulti())return sCalcMulti();
+  if(sMulti()){if(sWJob&&sWJob.one)sWStop();return sCalcMulti()}
+  if(sWJob&&!sWJob.one)sWStop();
   $('#s-count-l').textContent='parts per sheet';$('#s-spare-l').textContent='spare parts';$('#s-pick').hidden=true;
   $('#s-legend').innerHTML='<span><i style="background:var(--part)"></i>As entered</span><span><i style="background:var(--rot)"></i>Rotated 90°</span><span><i style="background:var(--sheet)"></i>Offcut</span>';
   const over=document.body.classList.contains('simple')&&!canFull()&&+ss.qty>500;
   const key=JSON.stringify([ss.sheetL,ss.sheetW,ss.margin,ss.gap,ss.rotate,ss.partL,ss.partW,ss.qty,ss.shape||'rect',over]);let r;
   if(sOne.key===key)r=sOne.r;
-  else{r=over?{count:0,parts:[],usagePerSheet:0}:sRound()?nestRound({...ss,margin:sEdge(),dia:ss.partL}):nest({...ss,margin:sEdge()});r.lastParts=r.sheets?sLastParts(r):null;sOne={key,r};sPick=null}
+  else if(over)r={count:0,parts:[],usagePerSheet:0},sOne={key,r},sPick=null;
+  else if(sOneStart(key))return;// 1.22.3: a big job is laid out in the worker; the last layout stays until it is in
+  else{r=sOneCore(sOneOpts(),sRound());sOne={key,r};sPick=null}
   sLast=r;
   if(sRound())$('#s-legend').innerHTML='<span><i style="background:var(--part)"></i>Round part</span><span><i style="background:var(--sheet)"></i>Offcut</span>';
   const pct=v=>(v*100).toFixed(1)+'%';
@@ -1746,6 +1814,8 @@ function sCalc(){
 }
 [...sLen,'qty','rotate'].forEach(k=>$('#'+k).addEventListener('input',()=>{sReadField(k);sCalc()}));
 $('#s-note').addEventListener('input',e=>{ss.note=e.target.value;store('cc.sheet3',ss)});
+$('#v-sheets').addEventListener('click',e=>{if(sWJob&&e.target.closest&&e.target.closest('button'))sNow()},true);
+$('#draw').addEventListener('pointerdown',e=>{if(sWJob&&(sWJob.one||sCache.key!==sWJob.key)){sNow();e.stopPropagation()}},true);// the drawing changes under the finger: press again
 $('#s-add').onclick=()=>{const r=sLast;if(!r.count){toast('Nothing to add yet');return}
   if(!r.sheets){toast('Enter the quantity needed first');return}
   const buy=ss.cutDone?r.sheets:sStock(r.sheets).buy;if(!buy){toast('Everything comes from stock. Nothing to order.');return}

@@ -5,7 +5,8 @@
    Small parts can drop into the holes of big ones. Several part orders are tried; fewest sheets, then shortest last sheet, wins.
    nestShapes({sheetL,sheetW,margin,gap,rotate,list:[{tag,qty,l,w,round,loops}],budget,cells}) -> like nestMulti:
    {count,sheets:[{parts:[{x,y,l,w,ang,rot,tag,c,round}],usage}],bad,usageTotal}. All sizes in mm. */
-(function(root){
+// named so the page can also start it inside a background worker (1.22.3)
+function cutShapeLib(root){
 const area=p=>{let a=0;for(let i=0;i<p.length;i+=2){const j=(i+2)%p.length;a+=p[i]*p[j+1]-p[j]*p[i+1]}return a/2};
 // loops of a part (box l × w, y down) turned by ang degrees (0/90/180/270) inside its new box
 function turn(loops,l,w,ang){const f=ang===90?(x,y)=>[y,l-x]:ang===180?(x,y)=>[l-x,w-y]:ang===270?(x,y)=>[w-y,x]:(x,y)=>[x,y];
@@ -114,4 +115,5 @@ function nestShapes(o){
 
 const api={nestShapes,turn};
 if(typeof module!=='undefined')module.exports=api;else root.CutShape=api;
-})(this);
+}
+cutShapeLib(this);
