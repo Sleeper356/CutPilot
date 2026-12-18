@@ -67,8 +67,8 @@ tr:last-child td{border-bottom:0}th{font-size:13px;color:var(--mute);font-weight
     <div class="bar"><select id="gd"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select><span class="mute" id="gsum"></span></div>
     <div class="card" style="padding:0;overflow:hidden"><div id="gmap" style="height:460px"></div></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px">
-      <div class="card tw"><table id="gc"></table></div><div class="card tw"><table id="gp"></table></div><div class="card tw"><table id="gpg"></table></div></div>
-    <p class="mute">Website visits, one per browser per session. Places are a rough guess from the internet address, made by the internet provider's records, so they can be off by hundreds of miles (phones and some providers often show a far-away city). Visits from any browser where you opened this admin page are not counted. No addresses are stored. The CutPilot app itself is not counted.</p>
+      <div class="card tw"><table id="gc"></table></div><div class="card tw"><table id="gp"></table></div><div class="card tw"><table id="gpg"></table></div><div class="card tw"><table id="gtz"></table></div></div>
+    <p class="mute">Website visits, one per browser per session. Places are a rough guess from the internet address, made by the internet provider's records, so they can be off by hundreds of miles (phones and some providers often show a far-away city). When the browser's time zone doesn't match that guess, the dot is moved to the time zone's main city and marked “time zone”. Visits from any browser where you opened this admin page are not counted. No addresses are stored. The CutPilot app itself is not counted.</p>
   </section>
   <section id="t-subs" hidden><div class="card tw"><table id="st"></table></div><p class="mute">Stripe subscriptions the server has heard about. Test-mode ones are marked “test”.</p></section>
 </div>
@@ -159,6 +159,7 @@ async function geoLoad(){$('gsum').textContent='Loading…';
   $('gsum').textContent=`${total} visit${total===1?'':'s'} from ${C.length} countr${C.length===1?'y':'ies'}`;
   $('gc').innerHTML='<tr><th>Country</th><th>Visits</th></tr>'+(C.map(([c,n])=>`<tr><td>${esc(c==='??'||c==='XX'?'Unknown':cName(c))}</td><td>${n}</td></tr>`).join('')||'<tr><td colspan=2 class=mute>No visits yet.</td></tr>');
   $('gp').innerHTML='<tr><th>City</th><th>Visits</th></tr>'+(P.slice(0,50).map(p=>`<tr><td>${esc([p.city,p.reg,p.cc].filter(Boolean).join(', '))}</td><td>${p.n}</td></tr>`).join('')||'<tr><td colspan=2 class=mute>No visits yet.</td></tr>');
+  $('gtz').innerHTML='<tr><th>Time zone</th><th>Visits</th></tr>'+(Object.entries(r.tz||{}).sort((a,b)=>b[1]-a[1]).map(([z,n])=>`<tr><td>${esc(z.replace(/_/g,' '))}</td><td>${n}</td></tr>`).join('')||'<tr><td colspan=2 class=mute>No time zones yet.</td></tr>');
   $('gpg').innerHTML='<tr><th>Page</th><th>Visits</th></tr>'+(Object.entries(r.pg).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<tr><td>${esc(p)}</td><td>${n}</td></tr>`).join('')||'<tr><td colspan=2 class=mute>No visits yet.</td></tr>');
   try{await needLeaflet()}catch(e){$('gsum').textContent+=' (map could not load)';return}
   if(!gMap){gMap=L.map('gmap',{worldCopyJump:true}).setView([30,-40],2);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'&copy; OpenStreetMap contributors'}).addTo(gMap)}
