@@ -158,6 +158,6 @@ $('#f').addEventListener('submit',async e=>{e.preventDefault();const err=$('#err
     if(!r.ok)throw 0;$('#f').hidden=true;$('#to').textContent=d.email;$('#done').hidden=false}
   catch(x){err.textContent='Sorry, the message did not send. Please try again in a minute.';err.hidden=false;b.disabled=false;b.textContent='Send message'}});
 </script>
-<script>/* visit count for the owner's map: one per browser session, city/country only (see privacy page) */try{if(!sessionStorage.cpv){sessionStorage.cpv=1;fetch('https://cutpilot-help.manuelmichealmmm.workers.dev/hit',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({page:location.pathname}),keepalive:true}).catch(()=>{})}}catch(e){}</script>
+<script>/* visit count for the owner's map: one per browser session, city/country only (see privacy page) */try{if(!sessionStorage.cpv&&!localStorage.cpOwner){sessionStorage.cpv=1;fetch('https://cutpilot-help.manuelmichealmmm.workers.dev/hit',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({page:location.pathname}),keepalive:true}).catch(()=>{})}}catch(e){}</script>
 </body>
 </html>
