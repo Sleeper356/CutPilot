@@ -115,7 +115,7 @@ footer a{color:#cfd5da}
 </nav>
 <main class="pp">
   <h1>Privacy policy</h1>
-  <p class="lead">Last updated December 16, 2026</p>
+  <p class="lead">Last updated December 18, 2026</p>
   <p>CutPilot is a cutting list and sheet nesting calculator for metal and wood shops. We keep as little about you as we can. This page says what we keep and why.</p>
   <h2>Your jobs stay on your device</h2>
   <p>Part lists, cut plans, sheet nests, order lists, saved sizes and settings are stored on your own computer or phone. They are not sent to us. Order emails are sent by your own email program.</p>
@@ -124,7 +124,7 @@ footer a{color:#cfd5da}
     <li><b>Your account.</b> When you sign in, we keep your email address, your name if you sign in with Google, when you signed up and last signed in, your trial start date and your license.</li>
     <li><b>Sign-in with Google.</b> We only ask Google for your name and email address, to know who you are. We get no access to your Gmail, files, contacts or anything else.</li>
     <li><b>Trial check.</b> To give each computer one free trial, we keep a one-way code made from your computer's ID (Windows program) or from your internet address and basic screen and hardware details (browser). The code can't be turned back into those details.</li>
-    <li><b>Visit counts.</b> When you open our website, we count the visit by the rough city and country that Cloudflare guesses from your internet address. We keep only those daily counts, not your internet address, and set no cookie.</li>
+    <li><b>Visit counts.</b> When you open our website, we count the visit by the rough city and country that Cloudflare guesses from your internet address, and by the time zone your browser reports (no location pop-up). We keep only those daily counts, not your internet address, and set no cookie.</li>
     <li><b>Help messages.</b> If you write to us through the help page, we keep your name, email, message and browser type so we can answer you.</li>
   </ul>
   <h2>What we don't do</h2>
@@ -144,6 +144,6 @@ footer a{color:#cfd5da}
 <footer>
   <div class="wrap"><span>CutPilot · cutting calculator for metal and wood shops</span><span><a href="../">Home</a> · <a href="../help/">Help</a></span></div>
 </footer>
-<script>/* visit count for the owner's map: one per browser session, city/country only (see privacy page) */try{if(!sessionStorage.cpv&&!localStorage.cpOwner){sessionStorage.cpv=1;fetch('https://cutpilot-help.manuelmichealmmm.workers.dev/hit',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({page:location.pathname}),keepalive:true}).catch(()=>{})}}catch(e){}</script>
+<script>/* visit count for the owner's map: one per browser session, city/country only (see privacy page) */try{if(!sessionStorage.cpv&&!localStorage.cpOwner){sessionStorage.cpv=1;fetch('https://cutpilot-help.manuelmichealmmm.workers.dev/hit',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({page:location.pathname,tz:(Intl.DateTimeFormat().resolvedOptions().timeZone||"")}),keepalive:true}).catch(()=>{})}}catch(e){}</script>
 </body>
 </html>
