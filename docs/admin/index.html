@@ -68,7 +68,7 @@ tr:last-child td{border-bottom:0}th{font-size:13px;color:var(--mute);font-weight
     <div class="card" style="padding:0;overflow:hidden"><div id="gmap" style="height:460px"></div></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px">
       <div class="card tw"><table id="gc"></table></div><div class="card tw"><table id="gp"></table></div><div class="card tw"><table id="gpg"></table></div></div>
-    <p class="mute">Website visits, one per browser per session. Places are Cloudflare's rough guess from the internet address (often the nearest big city). No addresses are stored. The CutPilot app itself is not counted.</p>
+    <p class="mute">Website visits, one per browser per session. Places are a rough guess from the internet address, made by the internet provider's records, so they can be off by hundreds of miles (phones and some providers often show a far-away city). Visits from any browser where you opened this admin page are not counted. No addresses are stored. The CutPilot app itself is not counted.</p>
   </section>
   <section id="t-subs" hidden><div class="card tw"><table id="st"></table></div><p class="mute">Stripe subscriptions the server has heard about. Test-mode ones are marked “test”.</p></section>
 </div>
@@ -76,6 +76,7 @@ tr:last-child td{border-bottom:0}th{font-size:13px;color:var(--mute);font-weight
 </main>
 <script>
 // CutPilot admin portal (view-only). Data comes from the cutpilot-help Worker /admin/* routes, which only answer for emails in ADMIN_EMAILS.
+try{localStorage.cpOwner='1'}catch(e){}// this browser belongs to the owner: website visits from it are not counted on the map
 const API='https://cutpilot-help.manuelmichealmmm.workers.dev/',TRIAL=14*864e5,$=id=>document.getElementById(id);
 const post=(p,b)=>fetch(API+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>({}));j._s=r.status;return j});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
