@@ -124,6 +124,12 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .chip button{border:0;background:none;color:var(--ink);font:500 14px Barlow,sans-serif;min-height:36px;padding:0 12px;cursor:pointer;white-space:nowrap}
 .chip button.del{padding:0 10px 0 4px;color:var(--mute);font-size:18px}
 .chip.mine{border-color:var(--acc2)}
+/* 1.23.0: total length the job needs (Bars), and the "something is missing" box before a line goes on the order list */
+.need{border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;background:var(--card);padding:10px 14px;margin:0 0 16px}
+.need span{display:block;font-size:14px;color:var(--mute)}.need b{display:block;font:700 clamp(28px,6vw,40px)/1.1 "Barlow Condensed",sans-serif}.need b small{font-size:.6em;color:var(--mute)}
+#miss-box{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;display:flex;align-items:center;justify-content:center;padding:16px}#miss-box[hidden]{display:none}
+#miss-box>.card{max-width:440px;width:100%;max-height:100%;overflow:auto;margin:0;background:var(--bg);box-shadow:0 10px 40px rgba(0,0,0,.3)}#miss-list{margin:0 0 4px;padding-left:20px}#miss-list li{font-weight:600;margin:4px 0}
+.missing{outline:3px solid var(--bad)!important;outline-offset:2px;border-radius:10px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
 @media(min-width:600px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .stat{border-top:3px solid var(--ink);padding-top:6px}
@@ -394,7 +400,7 @@ nav a[aria-current=page]{color:var(--acc2)}
         <p class="note" id="sample">Filled with a sample job. Replace it with yours.</p>
       </div>
     </div></div>
-    <div><div id="b-out" aria-live="polite"></div></div>
+    <div><div class="need" id="b-need" hidden></div><div id="b-out" aria-live="polite"></div></div>
   </div>
 </section>
 
@@ -509,6 +515,15 @@ nav a[aria-current=page]{color:var(--acc2)}
   </div>
   <p class="note" id="o-attnote" hidden style="color:var(--acc2)"></p>
 </section>
+
+<div id="miss-box" role="alertdialog" aria-modal="true" aria-labelledby="miss-title" aria-describedby="miss-list" hidden>
+  <div class="card">
+    <h2 style="margin-top:0" id="miss-title">Something is missing</h2>
+    <p class="note" style="margin-top:0">Check this before it goes on the order list:</p>
+    <ul id="miss-list"></ul>
+    <div class="acts" style="margin-top:14px"><button class="btn pri" id="miss-fix">Go back and fix it</button><button class="btn" id="miss-go">Add anyway</button></div>
+  </div>
+</div>
 
 <div id="lic-box" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px">
   <div class="card" style="max-width:440px;width:100%;background:var(--bg);box-shadow:0 10px 40px rgba(0,0,0,.3)">
@@ -777,13 +792,23 @@ function bWDone(e){const d=e.data,j=bWJob;if(!j||d.id!==j.id)return;bWJob=null;
 // a button under the plan clicked while a new plan is on its way: work it out now, then press the new button
 $('#b-out').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[id]');if(!bWJob||!b)return;
   e.stopImmediatePropagation();e.preventDefault();const j=bWJob;bWStop();bPC={key:j.key,r:optimizeBars(j.args,fmtMM)};bRender();const nb=document.getElementById(b.id);if(nb)nb.click()},true);
+// Total length this job needs (Manuel 2026-12-28): all parts plus one blade cut per part. Works before a bar length is entered.
+function bNeed(){let len=0,n=0;const skip=[];
+  bs.parts.forEach((p,i)=>{const q=Math.round(parse(p.qty)),l=p.lenBad?NaN:+p.len,any=!blank(p.len)||p.lenBad||String(p.qty??'').trim()!=='';
+    if(l>0&&q>0){len+=l*q;n+=q}else if(any)skip.push(p.tag||String.fromCharCode(65+i))});
+  const cuts=n*(+bs.kerf>0?+bs.kerf:0);return{len,n,cuts,total:len+cuts,skip}}
+const needNum=mm=>(unit==='in'?+(mm/IN).toFixed(2):Math.round(mm)).toLocaleString()+(unit==='in'?'″':' mm');
+const needLong=mm=>{if(unit!=='in')return`${(mm/1000).toFixed(2)} m`;const i=Math.round(mm/IN*16)/16,ft=Math.floor(i/12);return ft?`${ft}′ ${inTxt((i-ft*12)*IN)}″`:''};
+const needTxt=t=>`${needNum(t.total)}${needLong(t.total)?` (${needLong(t.total)})`:''}${t.cuts?`: parts ${needNum(t.len)} + blade cuts ${needNum(t.cuts)}`:''}`;
+function bNeedDraw(){const el=$('#b-need'),t=bNeed();el.hidden=!t.n;if(!t.n)return;
+  el.innerHTML=`<span>Total ${unit==='in'?'inches':'length'} needed for this job</span><b>${esc(needNum(t.total))}${needLong(t.total)?` <small>= ${esc(needLong(t.total))}</small>`:''}</b><span>${t.cuts?`Parts ${esc(needNum(t.len))} + ${t.n} blade cut${t.n>1?'s':''} ${esc(needNum(t.cuts))}`:`${t.n} part${t.n>1?'s':''}, blade cuts not counted (no blade thickness)`}</span>${t.skip.length?`<span class="err">Not counted: part ${esc(t.skip.join(', '))} (check length and quantity)</span>`:''}`}
 const planMode=pm=>pm==='best'||pm==='mix'?'best':'order';
 function bRender(){
   const o=$('#b-out'),errs=[];
   const parts=bs.parts.map((p,i)=>({tag:p.tag||String.fromCharCode(65+i),len:p.lenBad?NaN:p.len,qty:p.qty})).filter(p=>!(p.len===''&&String(p.qty).trim()===''));
   const mode=planMode(bs.pmode),onHand=bOnHand(),args={stock:bs.stock,kerf:bs.kerf,trim:bs.trim,drop:bs.drop,parts:parts.filter(p=>p.len!==''),inOrder:mode==='order',onHand:bs.noInv?null:onHand};
   const r=bPlan(args);
-  bInvDraw();
+  bInvDraw();bNeedDraw();
   if(!r){o.classList.add('busy');if(!o.querySelector('.stats'))o.innerHTML='<p class="empty">Working out the cutting plan…</p>';return}// the worker sends it, then this runs again
   o.classList.remove('busy');
   if(blank(bs.stock)&&!bs.parts.some(p=>!blank(p.len))){o.innerHTML='<p class="empty">Pick the material, enter the bar length and your parts to see the cutting plan.</p>';return}
@@ -825,7 +850,7 @@ function bRender(){
   <div id="b-cutmsg"></div>
   <p class="note">${mode==='order'?'Cut in order starts a new bar when the next part does not fit.':'Best fit: best-fill search per bar, checked against first-fit decreasing.'} Offcut is what is left after the last cut.</p>`;
   $('#b-copy').onclick=()=>{
-    const lines=[...(document.body.classList.contains('simple')?[]:[matInfo().desc+(bs.mat.note?', '+bs.mat.note:'')]),`Cut list: ${plan.count} × ${fmtMM(r.stock)} bars, ${saws.some(w=>w.name===bs.saw)&&$('#saws [aria-pressed=true]')?'saw '+bs.saw+', ':''}blade ${fmtMM(r.kerf)}, start trim ${fmtMM(r.trim)}${r.drop?`, end drop ${fmtMM(r.drop)}`:''}`,`Waste ${(plan.waste*100).toFixed(1)}%`,mode==='order'?'Cut in order':'Best fit',''];
+    const lines=[...(document.body.classList.contains('simple')?[]:[matInfo().desc+(bs.mat.note?', '+bs.mat.note:'')]),`Cut list: ${plan.count} × ${fmtMM(r.stock)} bars, ${saws.some(w=>w.name===bs.saw)&&$('#saws [aria-pressed=true]')?'saw '+bs.saw+', ':''}blade ${fmtMM(r.kerf)}, start trim ${fmtMM(r.trim)}${r.drop?`, end drop ${fmtMM(r.drop)}`:''}`,`Total needed ${needTxt(bNeed())}`,`Waste ${(plan.waste*100).toFixed(1)}%`,mode==='order'?'Cut in order':'Best fit',''];
     plan.list.forEach((pat,i)=>lines.push(`Pattern ${i+1} × ${pat.n}: `+counts(pat).map(([g,k])=>`${g.tag} ${fmtMM(g.len)}×${k}`).join(', ')+` | offcut ${offTxt(pat)}`));
     copy(lines.join('\n'))};
   document.querySelectorAll('#b-pmode [data-pm]').forEach(b=>b.onclick=()=>{bs.pmode=b.dataset.pm;bSave();bRender()});
@@ -834,7 +859,7 @@ function bRender(){
   $('#b-add').onclick=()=>{const simple=document.body.classList.contains('simple'),m=simple?{desc:(bs.sdesc||'').trim()||(WOOD?'Lumber':'Bar stock'),kgPerMM:null}:matInfo();
     if(!plan.count){toast('Everything comes from stock. Nothing to order.');return}
     // with stock on hand, only the parts that need new bars go on the order line (so a new stock length works out right)
-    oAdd({job:JSON.parse(JSON.stringify({trade:WOOD?'wood':'metal',simple:simple,bs})),kind:'bar',desc:m.desc,note:simple?'':bs.mat.note||'',len:r.stock,qty:plan.count,kgPerMM:m.kgPerMM,cut:{pmode:mode,kerf:r.kerf,trim:r.trim,drop:r.drop,parts:r.stockPieces?r.newParts:parts.filter(p=>p.len!=='').map(p=>({tag:p.tag,len:p.len,qty:Math.round(parse(p.qty))}))}});};
+    missAsk(bMissing(),()=>oAdd({job:JSON.parse(JSON.stringify({trade:WOOD?'wood':'metal',simple:simple,bs})),kind:'bar',desc:m.desc,note:simple?'':bs.mat.note||'',len:r.stock,qty:plan.count,kgPerMM:m.kgPerMM,cut:{pmode:mode,kerf:r.kerf,trim:r.trim,drop:r.drop,parts:r.stockPieces?r.newParts:parts.filter(p=>p.len!=='').map(p=>({tag:p.tag,len:p.len,qty:Math.round(parse(p.qty))}))}}));};
 }
 
 /* ================= STANDARD SIZES ================= */
@@ -1225,6 +1250,44 @@ const iText=()=>{const L=['Material in stock',''],by=new Map();
 $('#i-copy').onclick=()=>copy(iText());
 $('#i-print').onclick=()=>{const w=window.open('','_blank');if(!w){toast('Pop-up was blocked');return}
   w.document.write(`<pre style="font:14px/1.5 Arial,sans-serif">${esc(iText())}</pre>`);w.document.close();w.print()};
+
+/* ---- Warn before a line goes on the order list with something left out (Manuel 2026-12-28: "so we don't have to go back and redo it") ----
+   Each item is [text, selector of the box to fill in]. Grade or note, start trim, end drop and edge margin are optional, so they are not asked for. */
+function bMissing(){const L=[],d=bs.mat,sh=shapeOf();
+  if(document.body.classList.contains('simple')){if(!(bs.sdesc||'').trim())L.push(['Material (what to order)','#b-sdesc'])}
+  else{
+    if(!metalOf(d.metal))L.push([WOOD?'Wood species':'Metal (steel, stainless, aluminum...)','#m-metal']);
+    if(sh.custom){if(!(d.ctext||'').trim())L.push([sh.name+': size','#m-ctext'])}
+    else{const id=sh.dims.some(x=>x[0]==='i');
+      sh.dims.forEach(([k,l])=>{if(k!=='i'&&!(d[k]>0))L.push([`${sh.name}: ${k==='t'&&id?'wall or ID':l==='OD'?'OD (diameter)':l.toLowerCase()}`,'#m-'+k])});
+      if(tubeBad())L.push([sh.name+': the wall is too thick for this size','#m-t'])}}
+  if(blank(bs.kerf))L.push(['Blade thickness (counted as 0)','#kerf']);
+  bs.parts.forEach((p,i)=>{if(blank(p.len)&&String(p.qty??'').trim()!=='')L.push([`Part ${p.tag||String.fromCharCode(65+i)}: length (part not counted)`,`#parts input[data-i="${i}"][data-f=len]`])});
+  return L}
+function sMissing(){const L=[];
+  if(!document.body.classList.contains('simple')&&!metalOf(ss.metal,SHEET_MATS()))L.push([WOOD?'Sheet material (plywood, MDF...)':'Metal (steel, stainless, aluminum...)','#s-metal']);
+  if(!(ss.thick>0))L.push(['Sheet thickness','#thick']);
+  if(blank(ss.gap))L.push(['Kerf / gap between parts (counted as 0)','#gap']);
+  const chk=(p,tag,q)=>{if(sPartOk(p)||(blank(p.l)&&blank(p.w)&&blank(p.qty)))return;
+    const m=[!(p.l>0)&&[p.round?'diameter':'length','l'],!p.round&&!(p.w>0)&&['width','w'],!(p.qty>0)&&['quantity','qty']].filter(Boolean);
+    L.push([`Part ${tag}: ${m.map(x=>x[0]).join(', ')} (part not counted)`,q(m[0][1])])};
+  chk({l:ss.partL,w:ss.partW,qty:ss.qty,round:sRound()},'A',k=>({l:'#partL',w:'#partW',qty:'#qty'})[k]);
+  (ss.more||[]).forEach((p,i)=>chk(p,p.tag||'?',k=>`#s-more input[data-mi="${i}"][data-mf=${k}]`));
+  if(sLast.multi&&sLast.bad&&sLast.bad.length)L.push([`Part ${sLast.bad.join(', ')} does not fit on this sheet (not counted)`,'#sheetL']);
+  return L}
+let missDo=null,missEl='',missBack=null;
+function missAsk(list,add){if(!list.length){add();return}
+  missDo=add;missEl=list[0][1];missBack=document.activeElement;$('#miss-list').innerHTML=list.map(x=>`<li>${esc(x[0])}</li>`).join('');
+  document.querySelectorAll('.missing').forEach(e=>e.classList.remove('missing'));
+  list.forEach(x=>{const e=$(x[1]);if(e)e.classList.add('missing')});
+  $('#miss-box').hidden=false;$('#miss-fix').focus()}
+const missClose=()=>{$('#miss-box').hidden=true;missDo=null};
+$('#miss-fix').onclick=()=>{missClose();const e=$(missEl);if(!e)return;e.scrollIntoView({block:'center'});(e.matches('input')?e:e.querySelector('button')||e).focus({preventScroll:true})};
+$('#miss-go').onclick=()=>{const add=missDo;missClose();document.querySelectorAll('.missing').forEach(e=>e.classList.remove('missing'));if(add)add();if(missBack&&missBack.isConnected)missBack.focus()};
+$('#miss-box').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('#miss-fix').click()}
+  else if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('#miss-fix')?$('#miss-go'):$('#miss-fix')).focus()}});
+// the red outline goes away once that box is touched
+['input','change','click'].forEach(t=>document.addEventListener(t,e=>{const m=e.target.closest&&e.target.closest('.missing');if(m&&(t!=='click'||!m.matches('input')))m.classList.remove('missing')}));
 
 /* ================= ORDER LIST ================= */
 let order=load('cc.order',[]);order.forEach(o=>{if(o.desc)o.desc=o.desc.replace(/\bdOM\b/g,'DOM')}); // 1.14.2: old lines said dOM
@@ -1761,7 +1824,7 @@ function sCalcMulti(){
     sDeepT=setTimeout(()=>{if(sCache.key!==key)return;sCache={key,R:sNest(list,shapes,true),deep:true};sCalc()},350)}
   const n=R.sheets.length;if(sSel>=n)sSel=0;
   const cur=n?R.sheets[sSel]:{parts:[],usage:0};
-  const r={multi:true,count:R.count,parts:cur.parts,sheets:n||undefined,usageTotal:R.usageTotal||0,list,all:R.sheets,shapes};sLast=r;
+  const r={multi:true,count:R.count,parts:cur.parts,sheets:n||undefined,usageTotal:R.usageTotal||0,list,all:R.sheets,shapes,bad:R.bad||[]};sLast=r;
   const pct=v=>(v*100).toFixed(1)+'%';
   $('#s-count').textContent=R.count;$('#s-count-l').textContent='parts in job';
   $('#s-sheets').textContent=n||'–';$('#s-use').textContent=pct(R.usageTotal||0);
@@ -1821,7 +1884,7 @@ $('#s-add').onclick=()=>{const r=sLast;if(!r.count){toast('Nothing to add yet');
   const buy=ss.cutDone?r.sheets:sStock(r.sheets).buy;if(!buy){toast('Everything comes from stock. Nothing to order.');return}
   const t=ss.thick>0?ss.thick:0;
   const mt=metalOf(ss.metal,SHEET_MATS());
-  oAdd({sjob:JSON.parse(JSON.stringify({trade:WOOD?'wood':'metal',ss})),kind:'sheet',desc:withMetal(ss.metal,'Sheet',SHEET_MATS())+(t?' '+fmtMM(t)+' thick':''),note:ss.note||'',len:ss.sheetL,wid:ss.sheetW,qty:buy,kgEach:t?ss.sheetL*ss.sheetW*t*dens(mt):null})};
+  missAsk(sMissing(),()=>oAdd({sjob:JSON.parse(JSON.stringify({trade:WOOD?'wood':'metal',ss})),kind:'sheet',desc:withMetal(ss.metal,'Sheet',SHEET_MATS())+(t?' '+fmtMM(t)+' thick':''),note:ss.note||'',len:ss.sheetL,wid:ss.sheetW,qty:buy,kgEach:t?ss.sheetL*ss.sheetW*t*dens(mt):null}))};
 custSetup('s','cc.mySheetMats',()=>mySheetMats,L=>mySheetMats=L,()=>ss.metal,v=>{ss.metal=v;store('cc.sheet3',ss)},()=>{$('#s-metal').innerHTML=metalHTML(ss.metal,visMats(SHEET_MATS(),'cc.hideSheetMats',ss.metal))});
 $('#s-copy').onclick=()=>{const r=sLast;if(!r.count){toast('Nothing to copy yet');return}
   if(r.multi){copy([`${withMetal(ss.metal,'Sheet',SHEET_MATS())} ${fmtMM(ss.sheetL)} × ${fmtMM(ss.sheetW)}, margin ${fmtMM(ss.margin)}, gap ${fmtMM(ss.gap)}`,
@@ -1937,7 +2000,7 @@ function barsPDF(r,plan,mode,parts){
   const d=pdfDoc('Cut list').newPage(),simple=document.body.classList.contains('simple');
   const matTxt=simple?(bs.sdesc||'').trim():(matInfo().desc+(bs.mat.note?', '+bs.mat.note:''));
   d.text(36,70,'Cut list summary',{size:16,bold:true});
-  let y=pdfTable(d,36,82,[{h:'Stock',w:110},{h:'',w:250}],[['Material',matTxt||'–'],['Bar length',fmtMM(r.stock)],['Blade thickness',fmtMM(r.kerf)],['Start trim',fmtMM(r.trim)],['End drop',fmtMM(r.drop||0)],['Plan',mode==='order'?'Cut in order':'Best fit (least waste)']]);
+  let y=pdfTable(d,36,82,[{h:'Stock',w:110},{h:'',w:250}],[['Material',matTxt||'–'],['Bar length',fmtMM(r.stock)],['Blade thickness',fmtMM(r.kerf)],['Start trim',fmtMM(r.trim)],['End drop',fmtMM(r.drop||0)],['Total needed',needNum(bNeed().total)+(needLong(bNeed().total)?` (${needLong(bNeed().total)})`:'')],['Plan',mode==='order'?'Cut in order':'Best fit (least waste)']]);
   const tot=pdfTable(d,420,82,[{h:'Part',w:60},{h:'Length',w:150},{h:'Qty',w:60}],parts.filter(p=>p.len!=='').map(p=>[p.tag,fmtMM(p.len),String(Math.round(parse(p.qty)))]));
   y=Math.max(y,tot)+24;
   d.text(36,y,`${r.stockPieces?`${r.stockPieces} piece${r.stockPieces>1?'s':''} from stock + ${plan.count} new`:plan.count} ${WOOD?'boards':'bars'} of ${fmtMM(r.stock)} · ${r.cuts} parts · waste ${(plan.waste*100).toFixed(1)}% incl. kerf`,{size:12,bold:true});y+=26;
