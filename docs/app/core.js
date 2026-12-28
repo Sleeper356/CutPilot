@@ -6,9 +6,10 @@ const MM_PER_IN=25.4;
 function parse(t){
   t=String(t??'').trim().replace(',','.');
   if(!t)return NaN;
-  const m=t.match(/^(\d+(?:\.\d+)?)?\s*(?:(\d+)\/(\d+))?$/);
-  if(!m||(!m[1]&&!m[2])||(m[3]&&+m[3]===0))return NaN;
-  return (m[1]?+m[1]:0)+(m[2]?m[2]/m[3]:0);
+  // whole or decimal number (.12 and 1. too), a fraction, or both with a space or dash between: 15/16 must never read as 1 5/16 (1.23.0)
+  const m=t.match(/^(?:(\d+\.?\d*|\.\d+)|(?:(\d+)(?:\s+|\s*-\s*))?(\d+)\/(\d+))$/);
+  if(!m||(m[4]&&+m[4]===0))return NaN;
+  return m[1]?+m[1]:(m[2]?+m[2]:0)+m[3]/m[4];
 }
 const gcd=(a,b)=>b?gcd(b,a%b):a;
 function toFraction(inches,den){
